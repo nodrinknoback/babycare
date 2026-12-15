@@ -93,7 +93,7 @@ flowchart TB
 │                     调用方（2个场景）                          │
 ├─────────────────────────────────────────────────────────────┤
 │  1. DashboardViewModel.buildDashboardData() - 首页展示       │
-│  2. ReminderNotifier.loadCandidates()       - 后台提醒通知   │
+│  2. ReminderPolicy.loadCandidates()         - 后台提醒通知   │
 └─────────────────────────────┬───────────────────────────────┘
                               │
                               ▼

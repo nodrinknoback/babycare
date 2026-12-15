@@ -251,7 +251,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                     } else {
                         binding.tvStatusTime.text = getString(
                             com.zero.common.R.string.awake_duration,
-                            formatDuration(awakeTime)
+                            formatStatusDuration(awakeTime)
                         )
                     }
                 } ?: run {
@@ -271,7 +271,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                 data.ongoingSleepDurationMillis?.let { duration ->
                     binding.tvStatusTime.text = getString(
                         com.zero.common.R.string.sleeping_duration,
-                        formatDuration(duration)
+                        formatStatusDuration(duration)
                     )
                 }
             }
@@ -285,7 +285,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                 data.ongoingFeedingDurationMillis?.let { duration ->
                     binding.tvStatusTime.text = getString(
                         com.zero.common.R.string.feeding_duration,
-                        formatDuration(duration)
+                        formatStatusDuration(duration)
                     )
                 }
             }
@@ -446,18 +446,11 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     }
 
     /**
-     * 格式化毫秒时长为 HH:MM:SS
+     * 状态卡时长与首页分钟级时钟（DashboardViewModel.CLOCK_TICK_MS）同精度：
+     * 时钟每分钟才推送一次，显示秒数会停住不动；秒级计时留在记录页。
      */
-    private fun formatDuration(durationMs: Long): String {
-        val hours = TimeUnit.MILLISECONDS.toHours(durationMs)
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60
-        return if (hours > 0) {
-            String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
-        }
-    }
+    private fun formatStatusDuration(durationMs: Long): String =
+        formatDurationMinutesCompact(TimeUnit.MILLISECONDS.toMinutes(durationMs))
 
     /**
      * 设置快速记录区域点击事件
