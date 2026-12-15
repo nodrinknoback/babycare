@@ -1,42 +1,33 @@
-./gradlew updateAllLanguages
-./gradlew generateLanguageJson
-./gradlew fetchInternationalLanguageList
-conda activate test
+# BabyCare
+
+离线婴儿生活记录 Android App。开发约定、构建命令与关键代码入口见 [AGENTS.md](AGENTS.md)，视觉规范见 [DESIGN.md](DESIGN.md) 与 [docs/ui-guidelines.md](docs/ui-guidelines.md)。
+
+多语言资源从 `tools/language/多语言对照表.xlsx` 生成，需要 Python 3 + pandas、openpyxl：
+
+```bash
+conda activate test   # 本机示例：切换到装有 pandas、openpyxl 的 Python 环境
+bash ./gradlew updateAllLanguages
+```
 
 ## 计时逻辑说明
 
-### 统一组件
-- 使用 `RecordView` 作为计时器展示，三态：INIT → RECORDING → PAUSE。
-- 时间输入使用 `TimeEditText`，输入 4 位数字自动格式化为 `MM-dd HH:mm:ss`，并做跨天与未来时间校验。
+计时规则与数据模型以 [docs/timer-rules-and-data-model-proposal-2026-09-20.md](docs/timer-rules-and-data-model-proposal-2026-09-20.md) 为准，界面表现见 `docs/ui-guidelines.md`「公共计时交互」。代码入口：
 
-### 喂奶/睡眠（FeedingRecord/SleepRecord）
-- INIT → RECORDING：若已填写开始时间，用当前时间与开始时间计算偏移；清空结束时间；启动后回填开始时间，并更新结束时间参考时间戳（用于跨天判断）。
-- RECORDING → PAUSE：结束时间自动填当前时间，记录 `pausedEndTimestamp`。
-- PAUSE → RECORDING：若结束时间被手动修改过，弹确认；确认后清空结束时间并继续计时。
-- 手动改开始时间：清空结束时间、重置计时器、更新结束时间参考时间戳。
-- 手动改结束时间：强制暂停计时器，校验时间区间并显示时长。
-- 时长显示：通过 `RecordView.showDurationWithoutTimer()` 显示“手动时间差”。
-- 进行中状态：喂奶/睡眠使用 `OngoingRecordManager` 记录进行中状态并支持恢复。
-
-### 事件记录（EventRecord，带时长事件）
-- 布局与喂奶/睡眠一致：`RecordView` + `TimeEditText` 的开始/结束时间输入。
-- INIT → RECORDING：按已填开始时间计算偏移，清空结束时间，回填开始时间并更新参考时间戳。
-- RECORDING → PAUSE：结束时间填当前时间，记录 `pausedEndTimestamp`，并显示时长。
-- PAUSE → RECORDING：若结束时间被手动修改过，弹确认；确认后清空结束时间并继续计时。
-- 手动改开始/结束时间：逻辑与喂奶/睡眠一致（重置计时器、校验时间区间、更新时长）。
+- `babydata/.../domain/TimerTransitions.kt`：计时状态转换与快照；Room 中的业务行是唯一计时事实。
+- `app/.../home/record/PersistentTimerEditor.kt`：喂养、睡眠、事件记录页共用的计时命令入口。
+- `app/.../home/record/SessionCommitCoordinator.kt`：冻结输入、停止、校验、确认与提交。
+- `components/.../widget/RecordTimerPanelView.kt`、`TimeEditText.kt`：计时面板与时间输入控件。
 
 ## 首页业务逻辑（喂奶/睡眠/预测）
 
 ### 数据流与刷新节奏
-- 页面可见时触发 `DashboardViewModel.loadDashboardData()` 拉取数据，页面隐藏/暂停时停止定时刷新。
-- 数据源来自：当天喂奶/睡眠记录、与当天重叠的记录（跨天统计用）、最近 N 条记录（预测用）、进行中状态（`OngoingRecordManager`）。
-- 两类定时器：
-  - 每秒：刷新状态卡的实时计时（喂奶/睡眠持续、醒着时长）。
-  - 每分钟：刷新“距上次”、预测剩余、进行中今日累计。
+- `DashboardViewModel` 对外提供 `dashboardUiState`（`Loading` / `NoBaby` / `Content` / `Error`）。当前宝宝变化（`setCurrentBaby`）、页面重新可见（`onVisible`）或 `BabyRecordChangeBus` 通知该宝宝（或全部宝宝）的记录变更时，重新查询。
+- 每次查询在 IO 线程读取：当天喂奶/睡眠记录、与当天重叠的记录（跨天统计用）、最近 15 条已完成的奶类喂养与睡眠（预测样本）、进行中会话（`OngoingRecordManager`）。
+- 时钟每分钟跳动一次，只更新相对时间（距上次、会话时长、预测剩余）；跨自然日或时区变化时才重新查询（`DashboardClockPolicy`）。
 
 ### 喂奶逻辑
-- 进行中状态由 `OngoingRecordManager` 持久化，页面恢复时可继续计时与显示。
-- 状态卡（喂奶中）按开始时间实时显示持续时长，每秒更新。
+- 进行中状态以 Room 中未结束的业务记录为准，`OngoingRecordManager` 只为首页和提醒提供只读投影。
+- 状态卡（喂奶中）显示持续时长，随分钟时钟更新。
 - “距上次喂奶”基于最近一次喂奶结束时间计算，并每分钟刷新。
 - 今日统计：
   - 次数：当天记录数。
@@ -44,7 +35,7 @@ conda activate test
   - 若正在喂奶，今日时长会叠加“从今天零点到当前”的进行中时长。
 
 ### 睡眠逻辑
-- 状态卡（睡觉中）显示实时睡眠时长；醒着时显示“距上次醒来”时长。
+- 状态卡（睡觉中）显示睡眠时长；醒着时显示“距上次醒来”时长，均随分钟时钟更新。
 - “距上次睡觉”基于最近一次睡眠结束时间计算，并每分钟刷新。
 - 今日统计：
   - 次数：当天记录数。
@@ -53,54 +44,40 @@ conda activate test
 
 ### 预测逻辑
 - 预测入口：`PredictionManager`，内部统一将历史记录按开始时间升序排序，避免间隔计算错误。
-- 预测输出：时间区间（最早/最晚）+ 置信度；展示时显示区间与“最晚还剩”时间。
+- 预测输出：时间区间（最早/最晚）+ 置信度；首页显示预测时间、剩余时长和预测依据。
 - 过期判断以“最晚时间”作为基准，避免中心点已过但区间仍有效导致误判。
-- 若预测过期，分钟定时器触发数据刷新并重新预测。
+- 区间已过时显示“已过”状态，提示以宝宝实际情况为准、记录后更新预测；不重新查询，也不把旧区间顺延为新预测。对应记录进行中时，该类预测暂停，结束后更新。
 
 ### 流程图
 ```mermaid
 flowchart TB
-    A[页面可见/恢复] --> B[refreshData]
-    B --> C[DashboardViewModel.loadDashboardData]
-    C --> D[查询当天记录]
-    C --> E[查询当天重叠记录]
-    C --> F[查询最近N条记录]
-    C --> G[读取进行中状态]
-    D --> H[今日次数]
-    E --> I[今日时长(跨天截断)]
-    F --> J[PredictionManager]
-    J --> K[预测时间区间/置信度]
-    G --> L[状态卡/进行中起止]
-    H --> M[UI更新]
-    I --> M
-    K --> M
-    L --> M
-
-    M --> N[每秒计时刷新]
-    M --> O[每分钟刷新: 距上次/预测剩余/进行中今日累计]
+    A[宝宝切换 / 页面可见 / 记录变更] --> B[DashboardViewModel 重新查询]
+    B --> C[当天记录与跨天重叠记录]
+    B --> D[最近 15 条已完成记录]
+    B --> E[进行中会话]
+    C --> F[今日次数与时长]
+    D --> G[PredictionManager]
+    G --> H[预测区间与置信度]
+    E --> I[状态卡]
+    F --> J[dashboardUiState]
+    H --> J
+    I --> J
+    J --> K[每分钟更新相对时间]
+    K -. 跨自然日或时区变化 .-> B
 ```
 
 ### 提醒通知流程图
 ```mermaid
 flowchart TB
-    A[定时触发提醒检查] --> B{提醒开关开启?}
-    B -- 否 --> Z[结束]
-    B -- 是 --> C{通知权限可用?}
-    C -- 否 --> Z
-    C -- 是 --> D[获取目标宝宝]
-    D --> E[查询最近N条喂养/睡眠记录]
-    E --> F{当前是否喂养中?}
-    F -- 否 --> G[预测下次喂养]
-    G --> H{是否到提醒时间?}
-    H -- 是 --> I[发送喂养提醒]
-    H -- 否 --> J
-    F -- 是 --> J
-    J --> K{当前是否睡眠中?}
-    K -- 否 --> L[预测下次睡眠]
-    L --> M{是否到提醒时间?}
-    M -- 是 --> N[发送睡眠提醒]
-    M -- 否 --> Z
-    K -- 是 --> Z
+    A[记录变更 / 回到前台 / 系统时间、时区或通知设置变化] --> B{提醒开关开启?}
+    B -- 否 --> Z[取消全部提醒任务]
+    B -- 是 --> C[ReminderScheduler 规划: 每个宝宝、每种类型]
+    C --> D{ReminderCandidatePolicy 给出候选?}
+    D -- 否 --> Y[不安排提醒]
+    D -- 是 --> E[WorkManager 一次性到期任务]
+    E --> F{到期时 ReminderNotifier 再次校验通过?}
+    F -- 是 --> G[发送通知]
+    F -- 否 --> Y
 ```
 
 ---
@@ -115,8 +92,8 @@ flowchart TB
 ┌─────────────────────────────────────────────────────────────┐
 │                     调用方（2个场景）                          │
 ├─────────────────────────────────────────────────────────────┤
-│  1. DashboardViewModel.loadDashboardData()  - 首页展示       │
-│  2. ReminderNotifier.checkAndNotify()       - 后台提醒通知   │
+│  1. DashboardViewModel.buildDashboardData() - 首页展示       │
+│  2. ReminderNotifier.loadCandidates()       - 后台提醒通知   │
 └─────────────────────────────┬───────────────────────────────┘
                               │
                               ▼
@@ -262,33 +239,29 @@ flowchart TB
 
 ### UI 展示逻辑 (DashboardFragment)
 
-1. **预测卡片展示**:
-   - 显示时间区间: "下次喂奶 10:30~11:00"
-   - 显示剩余时间: "还剩 1小时20分"
-   - 根据置信度调整文字透明度: `alpha = 0.5 + confidence × 0.5`
+1. **预测卡片**（状态由 `DashboardPredictionMapper` 计算）:
+   - `Ready`：显示预测时间与剩余时长，下方显示预测依据（参考月龄规律 / 基于 N 次有效记录间隔，规律较弱时附加提示）。
+   - `InProgress`：对应记录正在进行，该类预测暂停，提示结束后更新预测。
+   - `Expired`：区间已过，提示以宝宝实际情况为准、记录后更新预测。
+   - `Missing`：暂无可用预测。
 
 2. **刷新机制**:
-   - 页面可见时: 调用 `DashboardViewModel.loadDashboardData()` 获取预测
-   - 每分钟更新: 通过 `updatePredictionRemainTime()` 刷新剩余时间
-   - 预测过期时: 自动触发 `refreshData()` 重新预测
+   - 宝宝切换、页面重新可见或记录变更时重新查询并预测。
+   - 每分钟按同一状态快照时间更新剩余时长与过期判断。
 
 3. **过期判断**:
-   - 以 `latestTime`（区间最晚时间）作为基准
-   - `isExpired() = latestTime < currentTime`
+   - 以 `latestTime`（区间最晚时间）作为基准，截止时刻本身仍有效：`isExpired(now) = latestTime < now`。
 
-### 提醒通知逻辑 (ReminderNotifier)
+### 提醒通知逻辑
 
-**触发条件**:
-1. 提醒开关开启
-2. 通知权限可用
-3. 当前无对应的进行中记录
-4. 距上次提醒 >= 2小时（冷却期）
-5. 当前时间 >= 预测的最晚时间
+**规划**（`ReminderScheduler` + `ReminderCandidatePolicy`）:
+1. 提醒开关开启时，为每个宝宝、每种类型（喂养 / 睡眠）安排 WorkManager 一次性任务；记录变更、回到前台、系统时间或时区变化、通知设置变化后重新规划。开关关闭时取消全部提醒任务。
+2. 只使用已有预测区间：置信度 ≥ 0.6，在预测中心时间提醒；距上次提醒不足 2 小时则顺延，顺延后超过区间最晚时间就不提醒。
+3. 以下情况不安排提醒：还没有记录、没有预测结果（不使用固定回退间隔）、预测已过期、区间最晚时间不晚于上次记录结束或比它晚 24 小时以上、同一条记录已经提醒过。
 
-**防误触发机制**:
-- 预测时间早于上次结束时间则视为无效
-- 有进行中记录时跳过对应提醒
-- 无预测结果时使用回退间隔（喂养3小时/睡眠4小时）
+**发送**（`ReminderNotifier`）:
+- 到期时再次校验提醒开关、通知权限、最新记录、进行中状态与可信度，全部满足才发送。
+- `ReminderDeliveryGate` 让撤回与发送互斥，已撤回的任务不会补发旧通知。
 
 ### 数据安全与边界处理
 
@@ -318,8 +291,10 @@ flowchart TB
 | Predictor | `app/.../home/prediction/` | 预测器接口定义 |
 | LocalRulePredictor | `app/.../home/prediction/` | 本地规则预测器实现 |
 | PredictionResult | `app/.../home/prediction/` | 预测结果数据模型 |
-| LocalRulePredictorTest | `app/.../prediction/` (test) | 预测器单元测试（10个用例） |
+| LocalRulePredictorTest | `app/.../prediction/` (test) | 预测器单元测试 |
 | DashboardViewModel | `app/.../home/` | 首页ViewModel，调用预测 |
 | DashboardFragment | `app/.../home/` | 首页UI，展示预测结果 |
 | DashboardData | `app/.../home/bean/` | 首页数据模型，包含预测字段 |
-| ReminderNotifier | `app/.../reminder/` | 后台提醒，基于预测触发通知 |
+| ReminderScheduler | `app/.../reminder/` | 用 WorkManager 规划每个宝宝、每种类型的提醒任务 |
+| ReminderCandidatePolicy | `app/.../reminder/` | 根据预测区间决定提醒时间 |
+| ReminderNotifier | `app/.../reminder/` | 到期再校验后发送提醒通知 |

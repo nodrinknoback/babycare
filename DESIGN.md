@@ -3,8 +3,9 @@ version: "alpha"
 name: BabyCare
 description: "Soft Care + Data Clarity design system for a baby life tracker Android app."
 colors:
-  primary: "#0B7185"
+  primary: "#2A74B8"
   on-primary: "#FFFFFF"
+  primary-foreground: "#1F5F99"
   primary-boy: "#2A74B8"
   primary-boy-dark: "#1F5F99"
   primary-boy-light: "#D9EAF8"
@@ -106,9 +107,9 @@ components:
     height: "48px"
     padding: "16px"
   chip-selected:
-    backgroundColor: "{colors.control-surface}"
-    textColor: "{colors.primary}"
-    borderColor: "{colors.primary}"
+    backgroundColor: "{colors.control-surface-selected}"
+    textColor: "{colors.primary-foreground}"
+    borderColor: "{colors.primary-foreground}"
     typography: "{typography.body-sm}"
     rounded: "{rounded.full}"
     height: "40px"
@@ -149,7 +150,7 @@ UI 修改以整屏舒适、协调，信息清楚、操作自然为目标。审�
 
 ## Colors
 
-默认品牌色使用冷静的青蓝色，表达可信、干净和健康。男孩主题使用可读的海洋蓝，女孩主题使用低饱和花瓣玫瑰色。主题色只影响品牌强调、主按钮、选中态和少量装饰，不改变喂养、睡眠、健康等功能色。
+品牌色只有男孩、女孩两套：男孩主题使用可读的海洋蓝，女孩主题使用低饱和花瓣玫瑰色。未识别性别时使用男孩主题，因此 frontmatter 中的 `primary`、`primary-foreground` 取男孩主题的行动色与品牌前景色。主题色只影响品牌强调、主按钮、选中态和少量装饰，不改变喂养、睡眠、健康等功能色。
 
 男女主题色必须拆分为行动色与柔和背景色：
 
