@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BabyCare UI 重构方案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F4F0,#121110);--paper:light-dark(#FFFFFF,#1B1A18);--ink:light-dark(#1C1B19,#ECE6DE);--ink2:light-dark(#56514A,#B6AEA4);
+--line:light-dark(#E3DDD4,#34312D);--soft:light-dark(#EFEBE5,#24221F);--band:light-dark(#17335D,#0E213D);--acc:light-dark(#B65A0C,#FFB067);
+--pri:light-dark(#2A6CB0,#A8C8F5);--bad:light-dark(#A8281F,#FFB4AB);--good:light-dark(#2E6B2A,#A6D79A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;overflow-wrap:break-word}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+html{scroll-padding-top:72px}
+a{color:var(--pri)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.1;margin:0 0 18px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(25px,3vw,32px);line-height:1.2;margin:0 0 10px}
+h3{font-size:20px;line-height:1.35;margin:30px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+ul,ol{padding-left:1.2em}li{margin-bottom:6px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.lede{font-size:18px;color:var(--ink2);max-width:72ch;margin-bottom:22px}
+.note{font-size:13.5px;color:var(--ink2)}
+.num{font-family:Inter,"Noto Sans SC",sans-serif;font-weight:600}
+/* 顶部色带 */
+.top{background:var(--band);color:#F2F5FA;padding:44px 0 40px}
+.top .lede{color:#C9D4E6}
+.badge{display:inline-block;font-size:13.5px;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#DCE4F1;margin-bottom:16px}
+.top-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.fig{background:rgba(255,255,255,.07);border-radius:14px;padding:14px 14px 12px}
+.fig b{display:block;font:700 30px/1.1 Inter,"Noto Sans SC",sans-serif;color:#FFFFFF}
+.fig span{font-size:14px;line-height:1.45;color:#DCE4F1;display:block;margin-top:6px}
+.ba{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap}
+.ba figure{margin:0;text-align:center}
+.ba figcaption{font-size:14px;color:#C9D4E6;margin-top:10px;max-width:314px}
+.shot{width:286px;border-radius:28px;border:6px solid #0A0A0A;display:block;background:#000}
+.nav{position:relative;background:var(--paper);border-bottom:1px solid var(--line);z-index:5}
+.nav .scroll{display:flex;gap:4px;white-space:nowrap;padding:8px 0}
+.nav a{text-decoration:none;color:var(--ink2);font-size:15px;padding:8px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--soft);color:var(--ink)}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+/* 卡片 */
+.decide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p{font-size:15.5px;margin-bottom:8px}
+.card .note{margin:6px 0 0}
+.ok{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px;background:light-dark(#E3F0DE,#1F3319);color:var(--good);margin-right:8px;vertical-align:2px}
+.changes{grid-column:1/-1;margin-top:6px}
+.changes ul{margin:4px 0 0}
+/* 诊断 */
+.diag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:start;margin-top:34px}
+.diag + .diag{border-top:1px dashed var(--line);padding-top:30px}
+.diag ul{margin:6px 0 0}
+.diag li{margin:0 0 8px;max-width:72ch}
+.shots{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;max-width:376px}
+.shots figure{margin:0;width:176px}
+.shots img{width:100%;border-radius:18px;border:4px solid #111;display:block}
+.shots figcaption{font-size:13px;color:var(--ink2);line-height:1.45;margin-top:6px}
+.sev{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:8px;vertical-align:3px}
+.sev.h{background:light-dark(#FDE2DE,#4A1B17);color:var(--bad)}
+.sev.m{background:light-dark(#FFE9D1,#46300F);color:var(--acc)}
+.bars{margin:14px 0 6px;display:grid;gap:7px;max-width:560px}
+.bars .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.bars .tk{position:relative;display:block;height:14px;border-radius:7px;background:var(--soft)}
+.bars .bar i{display:block;height:14px;border-radius:7px;background:var(--pri)}
+.bars .bar.bad i{background:var(--bad)}
+.bars.th .tk::after{content:"";position:absolute;left:60%;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink)}
+.bars .bar em{font-style:normal;font-family:Inter,sans-serif;text-align:right}
+.iconsheet{width:100%;max-width:640px;border-radius:14px;border:1px solid var(--line);display:block}
+.keep{background:light-dark(#EAF3E6,#1C2A19);border-radius:18px;padding:20px 24px;margin-top:34px}
+.keep h3{margin-top:0;color:var(--good)}
+.keep ul{margin:0}
+/* 表格 */
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--paper);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+td.n{font-family:Inter,"Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px;border:1px solid light-dark(rgba(0,0,0,.18),rgba(255,255,255,.35))}
+/* 设计语言 */
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 8px}
+.pr{background:var(--paper);border-radius:16px;padding:16px 18px;border:1px solid var(--line)}
+.pr b{display:block;font-size:17px;margin-bottom:4px}
+.pr span{font-size:15px;color:var(--ink2)}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.cols2 .card ul{margin:4px 0 0;font-size:15.5px}
+/* 类别色 */
+.sw9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.sw9 .sw{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.sw9 .rw{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.sw9 .rw.l{background:#FFFFFF;color:#1C1C1E}.sw9 .rw.k{background:#1C1C1E;color:#F5F5F7}.sw9 .rw.n{background:#000000}
+.sw9 .tl{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.sw9 .tl svg{width:21px;height:21px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw9 .pl{font-size:12.5px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.sw9 p{margin:0;padding:10px 14px;font-size:13.5px;line-height:1.55}
+.sw9 p b{font-size:15px}
+/* 字阶 */
+.type-scale{display:grid;gap:6px;margin-top:10px;background:var(--paper);border-radius:16px;padding:16px 20px;border:1px solid var(--line)}
+.type-scale div{display:grid;grid-template-columns:11em minmax(0,1fr);align-items:baseline;gap:12px}
+.type-scale small{color:var(--ink2);font-size:13px}
+.type-scale span{font-family:Inter,"Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* 概念稿画廊与页面规格 */
+.mocks{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+.mocks figure{margin:0;text-align:center}
+.mocks figcaption{font-size:14px;color:var(--ink2);margin:12px auto 0;max-width:314px}
+.scr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:start;margin-top:34px}
+.scr + .scr{border-top:1px dashed var(--line);padding-top:30px}
+.scr h3{margin-top:0}
+.scr ul{margin:6px 0 0}.scr li{max-width:72ch}
+.scr figure{margin:0;text-align:center}
+.scr figcaption{font-size:13.5px;color:var(--ink2);margin:10px auto 0;max-width:314px}
+.code{font-size:14px;color:var(--ink2);margin-top:8px}
+.hud-demo{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.hud-demo span.h{background:rgba(28,28,30,.94);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:9px 8px 9px 16px;font-size:14px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-demo span.h b{color:#9CC7F2;font-weight:600;background:rgba(255,255,255,.12);padding:4px 11px;border-radius:12px}
+/* 路线图 */
+.road{display:grid;gap:12px;margin-top:20px}
+.ph-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.ph-row .w{font-family:Inter,"Noto Sans SC",sans-serif}
+.ph-row .w b{display:block;font-size:22px;color:var(--pri)}
+.ph-row .w span{font-size:13px;color:var(--ink2)}
+.ph-row h3{margin:0 0 4px;font-size:18px}
+.ph-row ul{margin:4px 0 0;font-size:15px}
+.ph-row li{margin-bottom:4px}
+.flow{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;font-size:14px}
+.flow li{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+.flow li b{color:var(--pri);margin-right:6px;font-family:Inter,"Noto Sans SC",sans-serif}
+.flow li.ar{border:0;background:none;padding:0 2px;color:var(--ink2)}
+.ph-row li.done{list-style:none;margin-left:-1.2em;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--ink2);font-size:14px}
+.chart{width:100%;height:300px;display:block;--grow:#28843E}
+.chart text{fill:var(--ink2);font-size:12px;font-family:Inter,"Noto Sans SC",sans-serif}
+.chart .g{stroke:var(--line)}
+.chart .b1{fill:var(--ink);fill-opacity:.07}
+.chart .b2{fill:var(--ink);fill-opacity:.14}
+.chart .p50{fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:5 4}
+.chart .ms{fill:none;stroke:var(--grow);stroke-width:2.4}
+.chart .mp{fill:var(--grow);stroke:var(--paper);stroke-width:1.5}
+.chart .lb{fill:var(--ink);font-size:12px;font-weight:600}
+.chart .lb-bg{fill:var(--paper);stroke:var(--line);stroke-width:1}
+.chart .plb{fill:var(--ink2);font-size:10.5px;opacity:.85}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.checks ul{margin:0}
+details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-top:12px}
+summary{cursor:pointer;font-weight:700}
+details h4{font-size:15px;margin:16px 0 6px}
+.src{columns:2;column-gap:32px;font-size:14.5px}
+.src li{break-inside:avoid}
+footer{padding:36px 0 60px;color:var(--ink2);font-size:14px;border-top:1px solid var(--line)}
+
+/* ===== 概念稿：iOS 式外观，色值即方案色值 ===== */
+.io{width:314px;height:654px;border-radius:44px;border:7px solid #0B0B0C;overflow:hidden;position:relative;font-family:Inter,"Noto Sans SC",sans-serif;line-height:normal;text-align:left;box-shadow:0 18px 40px rgba(0,0,0,.18);-webkit-font-smoothing:antialiased;flex:none}
+.io{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--l1:#1C1C1E;--l2:#5E5E66;--l3:#6E6E73;--sep:#D9D9DE;--tint:#2A74B8;--tt:#1F5F99;--tc:#D9EAF8;--otc:#123E66;
+ --feed:#BA560F;--sleep:#5E5CE6;--diaper:#0D8079;--health:#D63744;--growth:#28843E;--mile:#9E7600;--care:#2B6CC4;--act:#9442B8;--other:#6C6C74}
+.io.dk{--bg:#000000;--card:#1C1C1E;--fill:#2C2C2E;--l1:#F5F5F7;--l2:#A1A1A9;--l3:#85858C;--sep:#38383A;--tint:#2A74B8;--tt:#86C5F4;--tc:#1B3550;--otc:#D9EAF8;
+ --feed:#E6AA7E;--sleep:#B2ACE6;--diaper:#82C4B9;--health:#EB9B9B;--growth:#93C492;--mile:#E8C970;--care:#96B4DC;--act:#CA9FD0;--other:#B6B0AE}
+.io.nt{--bg:#000000;--card:#1C1C1E;--fill:#2C2C2E;--l1:#F5F5F7;--l2:#A1A1A9;--l3:#85858C;--sep:#38383A;--tint:#9C5C21;--tt:#FFF5EB}
+.io.nt .s::after{content:"";position:absolute;inset:0;background:rgba(255,176,103,.06);pointer-events:none;z-index:10}
+.io .s{position:absolute;inset:0;background:var(--bg);color:var(--l1);display:flex;flex-direction:column}
+.io svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.io .sb{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 0;font-size:12.5px;font-weight:600;height:30px;box-sizing:border-box}
+.io .sb i{display:inline-block;width:40px;height:9px;border-radius:3px;background:currentColor;opacity:.8}
+.io .bd{flex:1;overflow:hidden;padding:0 14px;position:relative}
+.io .nb{display:flex;align-items:center;justify-content:space-between;height:40px}
+.io .ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--l1)}
+.io .ib svg{width:18px;height:18px}
+.io .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;color:#fff;background:var(--tint)}
+.io .lt{font-size:27px;font-weight:700;letter-spacing:-.2px;line-height:1.15;margin:2px 2px 0}
+.io .st{font-size:12.5px;color:var(--l2);margin:2px 2px 12px}
+.io .cd{background:var(--card);border-radius:20px;padding:13px 14px}
+.io .row{display:flex;align-items:center;gap:8px}
+.io .grow{flex:1}
+.io .pdot{width:8px;height:8px;border-radius:50%;background:var(--sleep)}
+.io .k{font-size:12.5px;color:var(--l2)}
+.io .big{font-size:42px;font-weight:600;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums}
+.io .big small{font-size:15px;font-weight:500;color:var(--l2);margin-left:3px;letter-spacing:0}
+.io .pbar{height:6px;border-radius:3px;background:var(--fill);margin:10px 0 6px;overflow:hidden}
+.io .pbar i{display:block;height:100%;width:51%;background:var(--sleep);border-radius:3px}
+.io .cap{font-size:11px;color:var(--l2);line-height:1.45}
+.io .btns{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:11px}
+.io .btn{height:42px;border-radius:21px;border:0;display:flex;align-items:center;justify-content:center;gap:6px;font:600 14px Inter,"Noto Sans SC",sans-serif}
+.io .btn svg{width:17px;height:17px}
+.io .p{background:var(--tint);color:#fff}
+.io .tn2{background:var(--tc);color:var(--tt)}
+.io .tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
+.io .tile svg{width:17px;height:17px;stroke-width:2}
+.io .tile.sm{width:24px;height:24px;border-radius:7px}
+.io .tile.sm svg{width:14px;height:14px}
+.io .last{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}
+.io .last div{background:var(--card);border-radius:16px;padding:9px 9px 8px}
+.io .last b{display:block;font-size:12.5px;font-weight:600;margin-top:6px}
+.io .last small{display:block;font-size:10.5px;color:var(--l2);margin-top:1px}
+.io .sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 7px}
+.io .sh b{font-size:17px;font-weight:700}
+.io .sh span{font-size:12.5px;color:var(--tt)}
+.io .trk{position:relative;height:16px;border-radius:5px;background:var(--fill)}
+.io .trk span{position:absolute;top:0;bottom:0;border-radius:4px}
+.io .trk .z{background:var(--sleep)}
+.io .trk .f{background:var(--feed);width:3px;top:-2px;bottom:-2px;border-radius:2px;box-shadow:0 0 0 1px var(--card)}
+.io .trk .n{background:var(--l1);width:2px;top:-4px;bottom:-4px}
+.io .wk-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.io .wk-hd b{font-size:13px;font-weight:600}
+.io .wk-st{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--l2);background:var(--fill);padding:3px 7px;border-radius:999px}
+.io .wk-st svg{width:11px;height:11px;stroke-width:2.2}
+.io .ax{display:flex;justify-content:space-between;font-size:9.5px;color:var(--l3);margin-top:4px}
+.io .li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:.5px solid var(--sep);font-size:13px}
+.io .li .tm{width:36px;color:var(--l2);font-size:11.5px;font-variant-numeric:tabular-nums}
+.io .li small{margin-left:auto;color:var(--l2);font-size:11.5px}
+.io .fb{position:absolute;left:12px;right:12px;bottom:14px;height:62px;border-radius:31px;background:rgba(255,255,255,.88);box-shadow:0 6px 24px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(0,0,0,.06);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;z-index:3}
+.io .fb div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--l1)}
+.io .fb .tile{width:30px;height:30px;border-radius:10px}
+.io .scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:2}
+.io .side{position:absolute;top:0;bottom:0;left:0;width:252px;background:var(--bg);z-index:4;border-radius:0 30px 30px 0;padding:40px 12px 0;box-sizing:border-box;box-shadow:8px 0 30px rgba(0,0,0,.18)}
+.io .gh{font-size:11px;color:var(--l2);margin:12px 10px 5px}
+.io .grp{background:var(--card);border-radius:14px;overflow:hidden}
+.io .gw{display:flex;align-items:center;gap:10px;padding:0 10px;height:42px;font-size:13.5px;position:relative}
+.io .gw+.gw::before{content:"";position:absolute;left:50px;right:0;top:0;border-top:.5px solid var(--sep)}
+.io .gw .chev{margin-left:auto;color:var(--l3);width:15px;height:15px}
+.io .gw .ed{color:var(--l3);width:15px;height:15px}
+.io .gw .ck{color:var(--tt);width:17px;height:17px}
+.io .gw .rt-i{margin-left:auto;display:inline-flex;align-items:center;gap:10px}
+.io .gw .live-tag{font-size:10px;font-weight:600;color:var(--l2);background:var(--fill);padding:1px 6px;border-radius:999px;white-space:nowrap}
+.io.set-pg .gh{margin:8px 10px 4px}
+.io.set-pg .gw{height:35px}
+.io.set-pg .sws{padding:2px 12px 9px 50px}
+.io.set-pg .ft{margin:4px 10px 0;line-height:1.38}
+.io .chips{display:flex;gap:6px;overflow:hidden;margin:6px 0 12px}
+.io .chips span{font-size:11.5px;font-weight:500;padding:5px 10px;border-radius:999px;background:var(--card);color:var(--l2);white-space:nowrap}
+.io .chips span.on{background:var(--tc);color:var(--tt);font-weight:600}
+.io .step-box{background:var(--card);border-radius:20px;padding:16px 14px;text-align:center}
+.io .step-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+.io .step-btn{width:42px;height:42px;border-radius:50%;background:var(--fill);color:var(--l1);display:grid;place-items:center;flex:none}
+.io .step-btn svg{width:18px;height:18px;stroke-width:2.2}
+.io .step-val{font-size:40px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.io .step-val small{font-size:15px;font-weight:500;color:var(--l2);margin-left:3px}
+.io .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.io .presets span{font-size:11.5px;font-weight:500;padding:6px 0;border-radius:999px;background:var(--fill);color:var(--l1);font-variant-numeric:tabular-nums}
+.io .presets span.on{background:var(--tc);color:var(--tt);font-weight:600}
+.io .ev-sec{font-size:11px;font-weight:600;color:var(--l2);margin:10px 2px 6px}
+.io .ev-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;background:var(--card);border-radius:16px;padding:10px 6px}
+.io .ev-item{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:var(--l1);text-align:center}
+.io .ev-item .ci{width:38px;height:38px}
+.io .ev-item .ci svg{width:19px;height:19px}
+.io .gw .v{margin-left:auto;color:var(--l2);font-size:12.5px}
+.io .gw small{display:block;font-size:10.5px;color:var(--l2);margin-top:1px;line-height:1.2}
+.io .gw .avs{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex:none}
+.io .gw.on{background:var(--tc)}
+.io .gw.on span{color:var(--otc);font-weight:600}
+.io .foot{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--l2);margin:14px 10px}
+.io .foot svg{width:13px;height:13px}
+.io .tnav{display:flex;justify-content:space-between;align-items:center;height:40px}
+.io .tnav b{font-size:15px;font-weight:600}
+.io .pill{font-size:11px;padding:4px 9px;border-radius:12px;background:var(--fill);color:var(--l2);display:flex;align-items:center;gap:4px}
+.io .pill.on{background:rgba(184,96,28,.24);color:#F2B47A;font-weight:500}
+.io .pill svg{width:12px;height:12px}
+.io .ring{width:212px;height:212px;margin:18px auto 4px;border-radius:50%;background:conic-gradient(#B8601C 0 68%,#2A2420 68% 100%);display:grid;place-items:center;position:relative}
+.io .ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg)}
+.io .ring div{position:relative;text-align:center}
+.io .dg{font-size:54px;font-weight:300;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1}
+.io .ring small{display:block;font-size:11.5px;color:var(--l2);margin-top:8px}
+.io .sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 14px}
+.io .sd{border-radius:22px;padding:12px 10px;background:var(--card);text-align:center}
+.io .sd.on{background:#3A2513;box-shadow:inset 0 0 0 2px #B8601C}
+.io .sd span{font-size:12px;color:var(--l2)}
+.io .sd.on span{color:#E9B98F}
+.io .sd b{display:block;font-size:23px;font-weight:500;font-variant-numeric:tabular-nums;margin:3px 0}
+.io .sd small{font-size:10.5px;color:var(--l3)}
+.io .acts{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.io .acts .btn{height:54px;border-radius:27px;font-size:15px}
+.io .ghost{background:var(--card);color:var(--l1)}
+.io .hint{font-size:10.5px;color:var(--l3);text-align:center;margin-top:12px;line-height:1.55}
+.io .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:10px;padding:2px;margin:0 0 12px}
+.io .seg span{text-align:center;font-size:12.5px;padding:5px 0;border-radius:8px;color:var(--l1);font-weight:500}
+.io .seg .on{background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+.io .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.io .kp div{background:var(--card);border-radius:14px;padding:9px 10px}
+.io .kp b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.io .kp b u{text-decoration:none;font-size:11px;font-weight:500;color:var(--l2);margin-left:2px}
+.io .kp small{font-size:10.5px;color:var(--l2)}
+.io .wr{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:center;margin:5px 0;font-size:10.5px;color:var(--l2)}
+.io .wr .trk{height:14px}
+.io .lg{display:flex;gap:14px;font-size:10.5px;color:var(--l2);margin:8px 0 0;align-items:center}
+.io .lg span{display:inline-flex;align-items:center;gap:5px}
+.io .lg i{display:inline-block;width:12px;height:7px;border-radius:3px}
+.io .lg i.tk-m{width:3px;height:11px;border-radius:2px}
+.io .ins{margin-top:10px;background:var(--card);border-radius:16px;padding:10px 12px;font-size:11.5px;line-height:1.5;color:var(--l2)}
+.io .ins b{display:block;font-size:13px;color:var(--l1);margin-bottom:2px}
+.io.lock .s{background:linear-gradient(170deg,#1D2B3A 0%,#2E3F52 45%,#4C5B6B 100%);color:#fff}
+.io .chip{display:inline-flex;align-items:center;gap:4px;background:#A85408;color:#fff;border-radius:10px;padding:2px 8px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.io .chip svg{width:11px;height:11px;stroke-width:2.4}
+.io .clk{text-align:center;margin-top:28px}
+.io .clk small{font-size:13px;opacity:.85;font-weight:500}
+.io .clk b{display:block;font-size:68px;font-weight:600;letter-spacing:-2px;line-height:1.05;font-variant-numeric:tabular-nums}
+.io .lu{margin:26px 10px 0;border-radius:24px;background:rgba(20,22,26,.62);padding:12px 14px}
+.io .lu .hd{display:flex;align-items:center;gap:7px;font-size:11px;opacity:.88}
+.io .lu .ai{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center}
+.io .lu .ai svg{width:12px;height:12px;stroke-width:2.1}
+.io .lu .mn{display:flex;align-items:baseline;justify-content:space-between;margin-top:7px}
+.io .lu .mn b{font-size:15px;font-weight:600}
+.io .lu .mn span{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.5px;color:#F2B47A}
+.io .lu .sub{font-size:11.5px;opacity:.75;margin-top:1px}
+.io .lu .ac{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.io .lu .ac span{background:rgba(255,255,255,.14);border-radius:14px;text-align:center;font-size:12px;font-weight:600;padding:7px 0}
+.io .lnote{margin:10px 10px 0;border-radius:20px;background:rgba(20,22,26,.5);padding:10px 14px;font-size:11.5px;color:#fff;opacity:.9}
+.io .lnote b{display:block;font-size:12.5px}
+.io .sws{display:flex;gap:11px;padding:4px 12px 12px 50px}
+.io .sws span{width:28px;height:28px;border-radius:50%;position:relative}
+.io .sws span.on::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--l1)}
+.io .sws+.gw::before{content:"";position:absolute;left:50px;right:0;top:0;border-top:.5px solid var(--sep)}
+.io .tg{margin-left:auto;width:42px;height:26px;border-radius:13px;background:var(--tint);position:relative;flex:none}
+.io .tg::after{content:"";position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.io .tg.off{background:var(--fill)}
+.io .tg.off::after{right:auto;left:2px}
+.io .ft{font-size:10.5px;color:var(--l2);margin:5px 10px 0;line-height:1.45}
+.io .sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--bg);z-index:4;padding:8px 14px 22px;box-shadow:0 -6px 30px rgba(0,0,0,.18)}
+.io .co{display:flex;align-items:center;gap:8px;margin-top:8px;padding:9px 12px;border-radius:16px;background:var(--card);font-size:12px;color:var(--l1)}
+.io .co .dot-c{width:7px;height:7px;border-radius:50%;flex:none}
+.io .co b{font-weight:600;font-variant-numeric:tabular-nums}
+.io .co em{font-style:normal;color:var(--l2);margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums}
+.io .co svg{width:14px;height:14px;color:var(--l3)}
+.io .grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 8px}
+.io .shh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.io .shh b{font-size:17px;font-weight:700}
+.io .tt4{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.io .tt4 div{background:var(--card);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;font-weight:600}
+.io .tt4 .tile{width:40px;height:40px;border-radius:12px}
+.io .tt4 .tile svg{width:22px;height:22px}
+/* 第 3 版：浅底圆形类别图标、中性导航图标、极简首页 */
+.io .ci{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
+.io .ci svg{width:18px;height:18px;stroke-width:2}
+.io .tt4 .ci{width:44px;height:44px}
+.io .tt4 .ci svg{width:22px;height:22px}
+.io .ic{width:30px;height:30px;display:grid;place-items:center;color:var(--l2);flex:none}
+.io .ic svg{width:19px;height:19px}
+.io .hdr{display:flex;align-items:center;gap:10px;height:52px}
+.io .nm2 b{display:block;font-size:15px;font-weight:600;line-height:1.2}
+.io .nm2 small{display:block;font-size:11px;color:var(--l2);margin-top:1px}
+.io .pl0{margin-left:auto;width:34px;height:34px;display:grid;place-items:center;color:var(--l2)}
+.io .hero{background:var(--card);border-radius:22px;padding:14px 16px 13px;margin-top:6px}
+.io .hc{margin-top:6px;font-size:11.5px;color:var(--l2)}
+.io .btn.wide{width:100%;height:42px;border-radius:21px;margin-top:11px;box-sizing:border-box}
+.io .fc{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;padding-top:11px;border-top:.5px solid var(--sep);position:relative}
+.io .fc::after{content:"";position:absolute;left:50%;top:14px;bottom:3px;width:.5px;background:var(--sep)}
+.io .fc-i{padding:0 10px 0 0;min-width:0}
+.io .fc-i+.fc-i{padding:0 0 0 12px}
+.io .fc-k{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--l2);line-height:1.25}
+.io .fc-k i{width:6px;height:6px;border-radius:50%;flex:none}
+.io .fc-t{display:block;font-size:14.5px;font-weight:600;color:var(--l1);line-height:1.2;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.2px;white-space:nowrap}
+.io .fc-b{display:block;font-size:10.5px;color:var(--l3);line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.io .fc.one{display:flex;align-items:center;gap:7px}
+.io .fc.one::after{display:none}
+.io .fc.one .fc-t{margin-top:0;font-size:13.5px}
+.io .fc.one .fc-b{margin-top:0;margin-left:auto}
+.io .lbl{font-size:12px;color:var(--l2);margin:14px 4px 6px}
+.io .lst{background:var(--card);border-radius:18px;padding:0 12px}
+.io .lr{display:flex;align-items:center;gap:11px;min-height:52px;padding:9px 0;position:relative}
+.io .lr+.lr::before{content:"";position:absolute;left:43px;right:0;top:0;border-top:.5px solid var(--sep)}
+.io .lr .tx{flex:1;min-width:0}
+.io .lr .tx b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.io .lr .tx b em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--l2);margin-left:5px;font-variant-numeric:tabular-nums}
+.io .lr .tx .n4{font-weight:500}
+.io .lr .tx small{display:block;font-size:11px;color:var(--l2);margin-top:2px;line-height:1.35}
+.io .lr .rt{font-size:12.5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.io .lr .rt small{display:block;font-size:10.5px;color:var(--l2);margin-top:2px}
+.io .lr .rt.mu{color:var(--l2)}
+.io .lr .add{width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--l1);flex:none}
+.io .lr .add svg{width:16px;height:16px;stroke-width:2.2}
+.io .lr .chev{width:15px;height:15px;color:var(--l3)}
+.io .tt4 small{font-size:10.5px;color:var(--l2);font-weight:400;margin-top:-5px}
+.wg{display:grid;gap:14px;width:342px;padding:14px;border-radius:28px;background:light-dark(#E5E8EE,#23262E);font-family:Inter,"Noto Sans SC",sans-serif;line-height:normal;text-align:left}
+.wg .w{border-radius:24px;background:#FFFFFF;color:#1C1C1E;padding:14px 15px;box-shadow:0 6px 20px rgba(0,0,0,.09)}
+.wg .w.s{width:150px;height:150px;display:flex;flex-direction:column}
+.wg .w .hd{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#5E5E66}
+.wg .tile{width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
+.wg .tile svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.wg .nm{font-size:30px;font-weight:600;letter-spacing:-.8px;font-variant-numeric:tabular-nums;margin-top:auto;line-height:1.05}
+.wg .nm small{font-size:13px;font-weight:500;color:#5E5E66;margin-left:2px;letter-spacing:0}
+.wg .w.s .wc{font-size:11px;color:#5E5E66;margin-top:4px}
+.wg .w.m{height:150px;display:flex;flex-direction:column}
+.wg .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.wg .cols b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.wg .cols small{font-size:10.5px;color:#5E5E66}
+.wg .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.wg .qa span{border-radius:13px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;padding:7px 4px;color:#1C1C1E;background:#F2F2F7;white-space:nowrap}
+.wg .qa span svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wg .row2{display:flex;gap:14px;align-items:flex-start}
+.wg .cols b small{font-size:11px;font-weight:500;color:#5E5E66;letter-spacing:0;margin:0 1px}
+.wg .nm small.u{font-size:13px;margin:0 1px}
+
+@media(max-width:1100px){.top-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.diag,.scr{grid-template-columns:minmax(0,1fr)}.shots{justify-content:flex-start}.sw9{grid-template-columns:repeat(2,minmax(0,1fr))}.checks{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.decide,.principles,.cols2{grid-template-columns:minmax(0,1fr)}.ph-row{grid-template-columns:minmax(0,1fr)}.shots figure{width:calc(50% - 6px)}.shot{width:220px}.sw9{grid-template-columns:minmax(0,1fr)}.src{columns:1}.type-scale div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(max-width:400px){.wg{zoom:.86}}
+@media(max-width:360px){.io{transform:scale(.92);transform-origin:top center;margin-bottom:-52px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M9.5 2.5h5M10.3 2.5v2.1c0 .5-.3 1-.7 1.3l-1 .8A3.6 3.6 0 0 0 7.2 9.6V19a2.5 2.5 0 0 0 2.5 2.5h4.6a2.5 2.5 0 0 0 2.5-2.5V9.6c0-1.1-.5-2.2-1.4-2.9l-1-.8c-.4-.3-.7-.8-.7-1.3V2.5M7.2 12.5h3.3M7.2 16h3.3"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.3 8.3 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6Z"/></symbol>
+ <symbol id="i-diaper" viewBox="0 0 24 24"><path d="M3.5 6.5h17v2.8c0 4.4-3.1 8-7.2 8.9l-.3 2.3h-2l-.3-2.3C6.6 17.3 3.5 13.7 3.5 9.3V6.5Z"/><path d="M3.5 9.5h3.2M17.3 9.5h3.2"/></symbol>
+ <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.6a6 6 0 0 1-12 0c0-4.2 6-10.6 6-10.6Z"/></symbol>
+ <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10c2.7-2.7 5.3 2.7 8 0s5.3 2.7 8 0M4 15c2.7-2.7 5.3 2.7 8 0s5.3 2.7 8 0"/></symbol>
+ <symbol id="i-mix" viewBox="0 0 24 24"><path d="M8 4s4 4.3 4 7.2A4 4 0 0 1 4 11.2C4 8.3 8 4 8 4Z"/><path d="M13 15c1.7-1.6 3.3 1.6 5 0s1.7 1.6 3 0M13 19c1.7-1.6 3.3 1.6 5 0s1.7 1.6 3 0"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.5-5.7 1.6L12 17.5l-1.8-5.4-5.7-1.6L10.2 9 12 3.5ZM18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/></symbol>
+ <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6Z"/><path d="M8 12h2.2l1.2-2.3 1.7 4.4 1.1-2.1H16"/></symbol>
+ <symbol id="i-growth" viewBox="0 0 24 24"><path d="M12 21v-8.5M12 12.5c0-3.6 2.9-6.5 6.5-6.5h1v1c0 3.6-2.9 6.5-6.5 6.5h-1M12 12.5c0-3-2.4-5.4-5.4-5.4H5.5v1c0 3 2.4 5.4 5.4 5.4H12"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></symbol>
+ <symbol id="i-bath" viewBox="0 0 24 24"><path d="M4 12.5h16v1.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-1.5Z"/><path d="M6.5 12.5V6.8a2.3 2.3 0 0 1 4.3-1.2M8 19l-1 1.8M16 19l1 1.8"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="17.5" cy="12" r="1.4" fill="currentColor"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z"/></symbol>
+ <symbol id="i-steth" viewBox="0 0 24 24"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+ <symbol id="i-clip" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14h6"/><path d="M12 17v-6"/></symbol>
+ <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/></symbol>
+ <symbol id="i-syringe" viewBox="0 0 24 24"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></symbol>
+ <symbol id="i-scale" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.5-2"/></symbol>
+ <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M16 3 3 16l5 5L21 8Z"/><path d="m13 6 2 2M10 9l2 2M7 12l2 2"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-5h-5v5H6A1.5 1.5 0 0 1 4.5 19v-8.5Z"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20.5a7.2 7.2 0 0 1 14.4 0"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2 2 0 0 0 4 0"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10ZM3 4.5h18v4H3zM10 12.5h4"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+ <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5Z"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></symbol>
+ <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></symbol>
+ <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.9 1.4-1.9-.5-1.1.3-2.1 1.4-2.1H17a3.5 3.5 0 0 0 3.5-3.5c0-5.3-3.8-9.5-8.5-9.5Z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.8" r="1"/></symbol>
+ <symbol id="i-dark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></symbol>
+ <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></symbol>
+</defs></svg>
+
+<header class="top" id="conclusion">
+ <div class="wrap top-grid">
+  <div>
+   <span class="badge">第 11 版（封版） · 2026-12-16 · 只出方案，未改代码</span>
+   <h1>BabyCare UI 重构方案：极简但守住仪表盘底线，参考 iOS 细化，计时延伸到锁屏</h1>
+   <p class="lede">把 BabyCare 的界面重做成极简、参考 iOS 细节、行为保持 Android 的样子：首页只留状态卡、最近记录和「今天的记录」三块；组件用 MDC 1.14 做底层，外观全部自定；计时延伸到通知、锁屏、小组件和磁贴。当前方案不要求改表，但因 App 尚未上线，落地时若需修改数据库，不用考虑旧版本兼容与迁移；文案按项目流程先写 Excel 再生成；不估工期，方案里的功能按文末的实施顺序一次做完。</p>
+   <div class="figs">
+    <div class="fig"><b>79%</b><span>主题属性从未被引用（223 / 284）</span></div>
+    <div class="fig"><b>11 MB</b><span>未被引用的位图（119 张），多是笔记应用遗留素材</span></div>
+    <div class="fig"><b>4 / 9</b><span>类别色在白底上低于 3:1，图标看不清</span></div>
+    <div class="fig"><b>0</b><span>触感反馈、页面转场、撤销操作</span></div>
+    <div class="fig"><b>4 次点击</b><span>记一次母乳的最少点击，其中一次是确认框</span></div>
+    <div class="fig"><b>实测</b><span>底部弹层末项被导航栏盖住，点到系统键</span></div>
+   </div>
+  </div>
+  <div class="ba">
+   <figure><img class="shot" src="img/home.jpg" alt="当前首页截图：桃色状态卡、青色与淡紫摘要卡、预测卡、快速记录四个彩色圆形图标"><figcaption>现在：风格简洁，但主操作不明显</figcaption></figure>
+   <figure>
+    <div class="io" role="img" aria-label="概念稿：今天页。顶部是宝宝头像、名字和月龄；状态卡上部显示醒着 42 分钟、今日已睡 9小时5分和开始睡觉按钮，底部用 0.5dp 细线隔出双列预测带：预计小睡 17:32–18:13，38分钟后；预计喂奶 19:38–20:26，2小时44分后；最近记录是等高双行的喂奶、尿布和其他记录，前两行右侧有加号；最下面是今天的记录入口">
+     <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+      <div class="bd">
+       <div class="hdr"><div class="av">M</div><div class="nm2"><b>Momo</b><small>4个月5天</small></div></div>
+       <div class="hero">
+        <div class="row"><span class="k">醒着 · 16:12 醒来</span><span class="grow"></span><span class="k">今日已睡 9小时5分</span></div>
+        <div class="big" style="margin-top:4px">42<small>分钟</small></div>
+        <span class="btn p wide"><svg><use href="#i-moon"/></svg>开始睡觉</span>
+        <div class="fc">
+         <div class="fc-i"><span class="fc-k"><i style="background:var(--sleep)"></i>预计小睡</span><b class="fc-t">17:32–18:13</b><small class="fc-b">38分钟后</small></div>
+         <div class="fc-i"><span class="fc-k"><i style="background:var(--feed)"></i>预计喂奶</span><b class="fc-t">19:38–20:26</b><small class="fc-b">2小时44分后</small></div>
+        </div>
+       </div>
+       <div class="lbl">最近</div>
+       <div class="lst">
+        <div class="lr"><span class="ci" style="background:#FAF0E6;color:#BA560F"><svg><use href="#i-bottle"/></svg></span><div class="tx"><b>喂奶<em>13分钟前</em></b><small>今日 6次 · 1小时11分</small></div><span class="add"><svg><use href="#i-plus"/></svg></span></div>
+        <div class="lr"><span class="ci" style="background:#E1F3F2;color:#0D8079"><svg><use href="#i-diaper"/></svg></span><div class="tx"><b>尿布<em>2小时前</em></b><small>今日 5次 · 3湿 2脏</small></div><span class="add"><svg><use href="#i-plus"/></svg></span></div>
+        <div class="lr"><span class="ci" style="background:#EEEEF0;color:#6C6C74"><svg><use href="#i-more"/></svg></span><div class="tx"><b>其他记录</b><small>健康、成长、里程碑等</small></div><svg class="chev"><use href="#i-chev"/></svg></div>
+       </div>
+       <div class="lst" style="margin-top:12px"><div class="lr"><span class="ic"><svg><use href="#i-cal"/></svg></span><div class="tx"><b class="n4">今天的记录</b></div><span class="rt mu">12条</span><svg class="chev"><use href="#i-chev"/></svg></div></div>
+      </div>
+     </div>
+    </div>
+    <figcaption>改后（第 11 版概念稿）：预测带第三行是倒计时，依据点开再看；时长按中文格式显示；「最近」三行等高双行</figcaption>
+   </figure>
+  </div>
+ </div>
+</header>
+
+<nav class="nav" aria-label="章节"><div class="wrap scroll">
+ <a href="#decide">已确认的决定</a><a href="#diagnosis">现状诊断</a><a href="#baseline">业内基线</a><a href="#language">设计语言</a><a href="#system">设计规范</a><a href="#screens">页面规格</a><a href="#interaction">交互规则</a><a href="#outside">App 外能力</a><a href="#tech">技术方案</a><a href="#roadmap">路线图</a><a href="#acceptance">验收与风险</a><a href="#appendix">方法与来源</a>
+</div></nav>
+
+<main>
+<section id="decide"><div class="wrap">
+ <h2>已确认的决定</h2>
+ <p class="lede">以下决定都已确认，后面各节按它们展开；每张卡片写明这个决定带来的直接后果。前 8 张定于第 2–3 版，中间 4 张定于第 4–5 版，接着 3 张是第 6 版按你对审查结果的意见定的，再 3 张是第 7 版在开始实现前确认的默认值，接着是第 9 版按审查结果定的取舍和第 10 版补充的数据库策略，最后 1 张是第 11 版开工前的收口。</p>
+ <div class="decide">
+  <div class="card"><h3><span class="ok">已定</span>继续 XML，Material Components 升到 1.14</h3>
+   <p>1.14.0（2026-05-13）是目前的最新版本；2026-05-19 起 MDC-Android 进入维护模式（项目 README 与 Android 开发者博客「Compose first」）。所以这次只把它当组件引擎：无障碍、手势、inset 和预测性返回交给它，外观全部由我们自己的样式覆盖，不指望以后再有新组件。</p>
+   <p>项目已满足升级门槛：库要求 minSdk 23（项目 24）、compileSdk 35 及以上（项目 36）；1.14.0 用 AGP 8.11.1 构建，库本身不限制 AGP 版本（项目 8.13.0）。升级会把 AppCompat 带到 1.7.0、core 带到 1.16.0；Live Updates 还要 core 1.17 或 1.18。</p>
+   <p class="note">AGENTS.md「新页面沿用 XML + ViewBinding」不用改。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>保留极简骨架，守住仪表盘信息底线</h3>
+   <p>底子是现在 App 的样子：浅色底、白卡、浅底圆形里的线条图标、留白多，一屏保持状态卡、最近记录、「今天的记录」3 块骨架。iOS 只取让界面更安静的做法：字号层级和大号数字、分组圆角列表、细分隔线、弹簧动效和触感。</p>
+   <p>同时守住 <code>DESIGN.md</code>「第一层是生活规律仪表盘」的底线：首屏保留预测时间区间和倒计时、低置信度或按月龄估算时明说、显示今日睡眠总时长、喂养总量与尿布湿脏拆分。两项预测收在状态卡底部的双列带里，不加新卡片，也不撑高下方的「最近」列表。系统交互保持 Android；字体用系统字体，图标用开源 Lucide。</p>
+   <p class="note">首页现在只有喂奶和睡眠的统计，尿布次数、湿脏拆分和今日奶量要新增查询（数据已在表里，不改表结构）。</p>
+   <p class="note">DESIGN.md 的 Soft Utility 2.0 方向不变；DESIGN.md、docs/ui-guidelines.md 在P1（设计系统）按本方案补全。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>主题色可选，默认值不变</h3>
+   <p>设置里新增「主题色」：跟随宝宝性别（默认）、海蓝、玫瑰、鼠尾草、石墨。海蓝、玫瑰沿用现有色值 <code>#2A74B8</code>、<code>#B8526C</code>，不改设置的用户看到的颜色和现在一样。</p>
+   <p>这是全局一个设置，不按宝宝分别保存：「跟随宝宝性别」时，多宝宝随当前宝宝切换；选了具体颜色后，所有宝宝都用它（第 2 版审阅后确认）。</p>
+   <p>第 1 版提的「杏色」换成「石墨」：杏色和喂养类别的橙色色相太近，主题色会被误认成喂养。</p>
+   <p class="note">偏好存 MMKV，不动数据库。AGENTS.md「宝宝主题只有 AppTheme.Boy 和 AppTheme.Girl」要改成 4 个主题色 overlay。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>保留侧滑抽屉</h3>
+   <p>抽屉改成分组列表：最上面直接切换宝宝，再加「统计」「成长」入口（统计页现在只能从首页的状态卡和「今天的记录」卡进入，抽屉里没有）。</p>
+   <p>抽屉从左上角头像打开，去掉自定义的 120dp 边缘滑动：它和系统返回手势抢同一条屏幕边缘，Google 的预测性返回设计指南也要求不要在系统手势区域加触摸手势。平板宽屏时抽屉常驻成侧边栏。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>App 外能力本轮做</h3>
+   <p>常驻计时通知（Android 16 QPR2，即 API 36.1 起申请 Live Updates，锁屏和状态栏可见）、两种尺寸的桌面小组件、快捷方式、快速设置磁贴，并给提醒通知加操作按钮。</p>
+   <p>计时仍以 Room 为唯一事实源，通知和小组件只是投影；按钮操作经 BroadcastReceiver 交给 WorkManager（AGENTS.md 规则）。计时通知本身不需要前台服务，系统会自己走秒；只有 Android 12 以下的加急任务可能以前台服务运行，要实现 <code>getForegroundInfo()</code>。</p>
+   <p class="note">Live Updates 要新声明 <code>POST_PROMOTED_NOTIFICATIONS</code>：普通权限，不弹窗，用户可以在系统设置里关掉。第 7 版已确认新增，实现前先改隐私政策，见下方「新增 Live Updates 权限，先改隐私政策」。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>图标用 Lucide + Lucide Lab</h3>
+   <p>界面图标和业务图标都用开源的 Lucide 主库，奶瓶、尿布取自官方的 Lucide Lab，两者画法一致：24 网格、2px 线、圆头圆角。两边都没有的约 14 个婴儿图形（母乳、大便、头围、翻身 / 坐 / 爬 / 站、拍嗝、吐奶等）按同一规格补画；启动图标单独设计：P1 先画 2–3 个候选，你选定后再做单色层和通知小图标。</p>
+   <p class="note">SVG 转 VectorDrawable 放进 common，不引入依赖库；「关于」页附 ISC 许可声明。逐个替换见「设计规范 · 图标」。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>类别色换色相</h3>
+   <p>喂养蓝 → 橙、尿布橙 → 青、健康青 → 红、里程碑玫红 → 暖金。最高频的喂养不再和主题色同是蓝色，4 个类别的对比度也都达标。</p>
+   <p class="note">老用户熟悉的颜色会变，发版说明里写明。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>大号数字暂不打包字体</h3>
+   <p>计时、状态卡和统计的大号数字用手机的系统字体，开等宽数字，计时跳动时宽度不变；不打包 Inter 等字体文件。</p>
+   <p class="note">P1（设计系统）在组件展示页上看几台常见机型（含厂商字体）的数字效果；宽度跳动或细体发虚时再议。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>深色即纯黑，夜里靠定时护眼调光</h3>
+   <p>只维护浅色、深色（纯黑 OLED）两套颜色，取消第 3 套夜间主题。设置里的「深夜护眼调光」在时段内打开计时页时：调低窗口亮度、叠 6% 暖色滤镜、放大主按钮，不重建页面。</p>
+   <p>手机处在浅色模式时，调光时段内的计时页也单独换成深色配色（只覆盖这一页的配置），半夜不会被白底晃眼。</p>
+   <p class="note">第 4 版定；第 6 版补浅色模式下的处理。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>二级页改按需页面栈</h3>
+   <p>只有首页常驻；喂奶、睡眠、统计、设置等二级页按需创建、进返回栈，接系统预测性返回。现在 9 个页面启动时一次建好、用 show / hide 硬切，做跟手返回会层级错乱。</p>
+   <p>Manifest 去掉 <code>configChanges</code> 和换页面栈放在同一步：先换栈再放开旋转重建，不在旧结构上修两遍。</p>
+   <p class="note">第 4 版定；第 6 版调整了顺序。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>计时保存不做删除式撤销</h3>
+   <p>一键尿布、删除、编辑这类瞬时操作，5 秒内可撤销。「结束并保存」后的胶囊提示只给一个动作「继续计时」：误点了结束就接着计；要改数据就点首页那条新记录。半夜误点不会把一整段喂奶或睡眠删掉。</p>
+   <p class="note">第 4 版定；第 6 版改成单个动作，因为 Snackbar 只支持一个按钮。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>作息图起点只改显示</h3>
+   <p>统计页作息图的横轴起点可设为 0 点、6 点或 20 点，让一整段夜觉画在同一行；日历、每日次数和首页的今日统计仍按 0 点到 24 点的自然日计算。</p>
+   <p class="note">第 4 版定。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>现有功能按新方案取舍，保持极简</h3>
+   <p>新方案和现有功能不一致的地方以新方案为准；有用的现有能力换成更安静的形式留下：母乳手动补记收进「补记」，体温保留「偏低」一档，健康卡只显示不为 0 的分项，成长「较上次」挪到成长页列表，首页预测第三行改回倒计时。</p>
+   <p class="note">第 6 版定，逐项见「页面规格 · 现有功能的去留」。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>文案先写 Excel，再用脚本生成</h3>
+   <p>新增或修改的文案先写进 <code>tools/language/多语言对照表.xlsx</code>，简中、英文、繁中、日文、韩文 5 列补齐，再运行 <code>bash ./gradlew updateAllLanguages</code> 生成各语言资源，不手改生成的文件。时长、次数这类格式也走这条路：中文显示「9小时5分」，不用「9h 5m」。</p>
+   <p class="note">第 6 版定，流程见「技术方案 · 文案与多语言」。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>不估工期，一次做完</h3>
+   <p>方案里的功能本轮全部实现，不分先做后做。路线图改成按依赖排列的实施顺序，每一步写清完成标志；方案定稿后由 AI 一次做完。</p>
+   <p class="note">第 6 版定。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>App 外默认不显示宝宝名字</h3>
+   <p>计时通知、小组件和快速设置磁贴默认都不出现宝宝名字，通知标题只写「喂奶计时」「睡眠计时」。设置 ›「锁屏与通知」加一个开关「通知和小组件显示名字」，默认关；打开后这三处的标题前加上当前宝宝的名字（「Momo · 喂奶计时」），多个宝宝时看得清按下去记给了谁。</p>
+   <p>显示完整名字，不用首字：中文名的首字多半是姓，同胞同姓，首字区分不开。通知另备一份不带名字的公开版本，用户把锁屏设成隐藏敏感内容时显示它。</p>
+   <p class="note">第 7 版确认（2026-12-16）。之前写的「首字 / 昵称」不再采用，App 里也没有昵称字段。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>护眼调光默认开启，20:00–07:00</h3>
+   <p>默认开启，时段 20:00–07:00，可以在设置里关掉或改时段；时段跨午夜按跨天算。</p>
+   <p>只在进入或回到计时页时判断在不在时段内；停在计时页期间跨过边界不切换，免得喂到一半屏幕突然变亮或变暗。</p>
+   <p class="note">第 7 版确认（2026-12-16）。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>新增 Live Updates 权限，先改隐私政策</h3>
+   <p>Manifest 新增 <code>POST_PROMOTED_NOTIFICATIONS</code>：普通权限，安装时自动授予，不弹窗；用户可以在系统的应用通知设置里关掉，关掉后退回普通常驻通知。</p>
+   <p>实现 Live Updates 之前，先按 <code>docs/privacy/README.md</code> 改隐私政策：正文写进 Excel 再生成，步骤见「App 外能力 · 隐私政策怎么改」。数据仍只在本机处理，Play 数据安全表预计不用改，但要复核。</p>
+   <p class="note">第 7 版确认（2026-12-16）。AGENTS.md 硬约束 3「Manifest 只声明通知权限」同步改成三项：通知、推广通知，以及第 9 版为开机补发计时通知写明的开机启动（见下一张卡片）。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>计时、年趋势与开机恢复的取舍</h3>
+   <p><b>配方奶、辅食、其他不再计时</b>，只记时间；母乳和混合照旧计时，计时中可以在这两种之间切换，计时不中断。现在 5 种方式都能计时，这一项写进了「现有功能的去留」。</p>
+   <p><b>统计保留年趋势</b>：分段改成「日 / 周 / 月 / 年」，年视图只放 KPI 和 12 根按月的柱子。</p>
+   <p><b>开机后补发计时通知</b>：App 自己的 Manifest 写明 <code>RECEIVE_BOOT_COMPLETED</code>。WorkManager 本来就把它带进了安装包，隐私政策的修改计划里也已列出，不是新权限；但 App 声明的权限从两项变成三项。</p>
+   <p class="note">第 9 版确认（2026-12-16），按你对第 8 版审查结果「按建议写进本地方案」的答复。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>未上线前，修改数据库不考虑旧库兼容</h3>
+   <p>当前方案所需的数据都已在现有表里（首页尿布次数 / 湿脏与今日奶量只增查询，新偏好存 MMKV），不强制改表。但如果在实现过程中需要修改实体、字段、索引或版本号，<b>因为 App 尚未上线，无需考虑旧版本数据库兼容，也不必编写 <code>Migration</code></b>，可直接修改表结构并重建库（同步更新 <code>BabyDatabase.createBuilder</code> 的破坏性重建配置，并提交 <code>babydata/schemas/</code> 最新 JSON 即可）。改表前，装着真实记录的手机先在「数据备份」里导出一份：破坏性重建会清空本机数据库。</p>
+   <p class="note">第 10 版确认（2026-12-16）。此决定与 <code>AGENTS.md</code> 硬约束 2（「数据库以 version 10 为对外基线、修改必须写 Migration」）冲突：落地若涉及改库，需先同步更新 <code>AGENTS.md</code> 硬约束 2，并在真正对外上线发版前重新锁定正式基线版本、关闭破坏性重建。</p></div>
+  <div class="card"><h3><span class="ok">已定</span>开工前收口：重启不暂停计时，P1 后停一次</h3>
+   <p><b>重启后计时继续走</b>：开机任务不改库、不调用 <code>pause()</code>，运行中的计时照常补发通知、继续走秒，按钮只留「结束」（睡眠是「醒了」），点了再进入待核对。第 10 版在开机时暂停，可开机广播要等重启后第一次解锁才送达，计时会停在解锁那一刻，宝宝没醒，睡眠里也会多出一段「夜醒」。混合喂养在后台结束时奶量留空，不记 0。</p>
+   <p><b>先改 AGENTS.md</b>：挪到 P1 第一步，并加一行临时说明「UI 重构期间以本方案为准」。AGENTS.md 把 <code>docs/product-audit-*</code> 定为过程记录、不作为现行规范，不先改，实现时遇到冲突会按旧规范给替代方案。</p>
+   <p><b>P1 后停一次</b>：颜色、图标和组件都在 P1 定型，后面每个页面都建在上面。启动图标先画 2–3 个候选；你看过组件展示页、选定启动图标后再继续 P2，其余步骤照旧一次做完。</p>
+   <p class="note">第 11 版确认（2026-12-16），按你对第 10 版审查结果「按建议修改方案」的答复。</p></div>
+  <div class="card changes"><h3>改了什么</h3>
+   <p><b>第 11 版</b>（2026-12-16，按第 10 版审查结果改 2 处、调整开工顺序、3 处小修）：</p>
+   <ul>
+    <li><b>改准</b>：重启后不再在开机时暂停运行中的计时，改为继续走秒、按钮只留「结束 / 醒了」，点了再进入待核对（「开机与改时间」、验收和 P3 同步改）；混合喂养后台结束时奶量留空，不记 0。</li>
+    <li><b>开工顺序</b>：「更新 AGENTS.md」挪到 P1 第一步，并加临时说明以本方案为准；P1 做完停一次，启动图标先画 2–3 个候选由你选；P0 的前置写明方案进 git 和开发分支的基线。</li>
+    <li><b>小修</b>：6 种活动计时通知的图标定为复用 <code>ic_stat_babycare</code>；设置概念稿把「语言」挪到「深色模式」下面，调光说明紧跟调光两行；改表前先导出备份。</li>
+   </ul>
+   <p><b>第 10 版</b>（2026-12-16，封版收口，补齐 2 条后台计时边界、未上线数据库策略与 4 处图文一致性）：</p>
+   <ul>
+    <li><b>后台计时边界</b>：手机重启后 <code>TimerClockSnapshot.sharesMonotonicClock</code> 恒为假，开机收到 <code>BOOT_COMPLETED</code> 时对运行中的计时不再补发带「暂停 / 换侧 / 结束」的走秒通知，改为先调 <code>TimerTransitions.pause()</code> 落成待核对，发静态「重启后请核对时间」通知且仅给「去核对」；锁屏 / 通知 / 磁贴点「结束」结束喂奶时，若累计超 2 小时（沿用 <code>SessionCommitCoordinator</code> 保护，睡眠不限）不静默入库，落为 <code>STOPPED</code> 并切为「已计时超过 2 小时，请核对」+「去核对」；明确混合喂养后台结束先按母乳计时保存（奶量记 0，可后续补填）。其中开机暂停和奶量记 0 两处，第 11 版已改。</li>
+    <li><b>未上线数据库策略</b>：明确因 App 尚未上线，实施过程中若需修改数据库结构，无需考虑旧库兼容与编写 <code>Migration</code>（可直接改表重建并刷新 schema JSON；与 <code>AGENTS.md</code> 硬约束 2 冲突，改库前同步更新约束，正式上线前再锁定基线）。</li>
+    <li><b>图文与表格对齐</b>：设置概念稿「外观」分组末尾补入「语言 · 简体中文 ›」行；系统表层图标表注明 6 种活动 / 护理计时通知复用 <code>ic_stat_babycare</code>（或单加 <code>ic_stat_timer</code>）；组件表「选项面板」去掉已迁走分段面板的「单位」；<code>#screens</code> 导语补全配方奶与「其他记录」概念稿位置；删除参考来源中已无正文的 <code>setBackdropRenderEffect</code> 链接。图标二选一第 11 版定为只复用。</li>
+   </ul>
+   <p><b>第 9 版</b>（2026-12-16，按第 8 版审查结果的 29 条）：</p>
+   <ul>
+    <li><b>改准</b>：「待核对」不是第 5 种状态，而是挂在已暂停或待保存上的标记，提示复用现有文案；首次启动名字必填，通知已开就跳过第 3 步；删掉最后一个宝宝后回到欢迎页；截图淡出的位图由新 Activity 接管回收；过敏提示沿用现有三个条件；平板统计双栏按视图分；「其他记录」概念稿按 6 组 30 项重画；里程碑保留描述和「保存」，就医的医嘱写进通用备注。</li>
+    <li><b>取舍</b>：配方奶、辅食、其他不再计时，计时中只在母乳和混合之间切换；统计加「年」，承接现有年趋势；头像取名字最后一个字（字母名取首字母）；「现有功能的去留」补齐 8 行。</li>
+    <li><b>补充</b>：App 外按钮分「后台写库」和「打开页面」两类；App 外的「开始喂奶」和首页「+」共用分发规则；开机后补发计时通知（Manifest 写明 <code>RECEIVE_BOOT_COMPLETED</code>）；睡眠和 6 种活动计时的通知按钮；两个宝宝同时计时时提示一次；抽屉「计时中」改中性灰并画进概念稿；新增危险、提醒两个状态色；4 条文案去掉 emoji；≥840dp 常驻侧栏的返回规则。</li>
+    <li><b>优化</b>：计时环按图表处理、用类别色，验收加「海蓝 × 护理蓝」；配方奶常用量的来源、时间合成一行、首页和喂奶页共用一个表单；调光时段复用日期时间面板；磁贴添加提示挪到第一次计时保存后；字号样张去掉「42 分钟」的空格，统计 KPI 的平均值格式写进格式表；「语言」挪到外观；删去查不到出处的 Android 17 模糊接口一句；AGENTS.md「通用 UI」一行换新组件名。</li>
+   </ul>
+   <p><b>第 8 版</b>（2026-12-16，全 App 14 个界面逐页完备性审查补全）：</p>
+   <ul>
+    <li><b>抽屉去重与多宝宝状态</b>：删除抽屉中并不对应独立页面的「提醒」项（统一收口在「设置 › 锁屏与通知」）；宝宝列表每行行尾统一提供编辑入口（消除「宝宝资料」重复项），并明确非当前宝宝正在计时时行尾展示「计时中」状态标。</li>
+    <li><b>补全记录高频多态 UI + 新增 2 张概念稿</b>：明确计时环非运行 4 态（未开始 / 已暂停 / 待保存 / 待核对）外观、混合喂养紧凑布局、辅食折叠结构、睡眠夜醒分段摘要、「其他记录」常用 4 项规则与 6 种活动单环计时页；新增「配方奶记录」与「其他记录分层面板」两张概念稿。</li>
+    <li><b>统计与成长职责闭环</b>：明确月视图不画 30 行作息图（聚焦趋势柱状图 + 结构占比 + 两行健康卡，柱状图支持点按气泡）；日视图右上角改为「今天」按钮（周/月为周期选择）消除与页内月历重复；独立成长页新增 <code>NavTarget.Growth</code> 路由并从统计页移除旧成长区块，补填性别/生日后直返成长页刷新百分位带。</li>
+    <li><b>设置二级弹层与首次启动流转</b>：定死「单位（3 行分段面板）」「护眼调光时段（起止时间 + 预设面板）」「开源许可（全高可滚动面板）」形态；首次启动从备份恢复成功后直接跳过「添加宝宝」进通知引导，新建宝宝时出生档案默认折叠。</li>
+    <li><b>工程边界、平板细则与文档微调</b>：补齐截图淡出换主题的抽屉收拢/内存释放/尺寸变化跳过保护、提醒通知「开始喂奶」按钮分发规则、平板 ≥600dp 统计 42%/58% 双栏与 BottomSheet 560dp 限宽、≥840dp 常驻侧栏返回键规则；同步修正设置概念稿底部边距、字阶 <code>12:41</code> 与版本号标注。</li>
+   </ul>
+   <p><b>第 7 版</b>（2026-12-16，开始实现前确认的 3 项）：</p>
+   <ul>
+    <li><b>宝宝名字</b>：计时通知、小组件和磁贴默认不显示；设置里的开关打开后显示完整名字。之前写的「首字」对中文名不可靠（同胞同姓），不再采用。</li>
+    <li><b>护眼调光</b>：默认开启，20:00–07:00；跨午夜按跨天算；只在进入或回到计时页时判断。</li>
+    <li><b>Live Updates 权限</b>：确认新增 <code>POST_PROMOTED_NOTIFICATIONS</code>，补「隐私政策怎么改」的步骤。权限表里计时通知一行原写「隐私文档不变」，其实现在的政策只写了提醒，已改为要更新。</li>
+    <li><b>顺带改准</b>：锁屏只在用户设了隐藏敏感内容时才显示公开版本；测试一条写明按你的规则默认不动；「待你确认」一节删除。</li>
+   </ul>
+   <p><b>第 6 版</b>（2026-12-16，按你对审查结果的 4 条意见）：</p>
+   <ul>
+    <li><b>事实修正</b>：Live Updates 要 Android 16 QPR2（API 36.1）；锁屏按钮可能仍会要求解锁；快捷方式图标改为浅灰圆底加彩色图形；App 内深色设置要配合 <code>setApplicationNightMode</code>；页面转场只用 AndroidX Transition 或 Animator；换主题的重建改用截图淡出；计时只有 4 种存储状态加「待核对」标记；「继续计时」改为换新的 sessionId；夜间琥珀按钮调亮到 <code>#9C5C21</code>；4 个图标名、深色下的色盲近色对和多处数字按仓库与官方文档改准。</li>
+    <li><b>现有功能逐项定去留</b>：母乳手动补记、体温「偏低」、健康分项、成长「较上次」、预测倒计时、首页尿布与奶量（后两项是新增查询）。</li>
+    <li><b>补充</b>：浅色模式下的深夜计时页、配方奶宝宝的「+」、多宝宝时的小组件 / 磁贴 / 快捷方式、快捷方式的启动方式、删除最后一个宝宝、首页空状态；时长按语言格式显示；界面上统一叫「尿布」「成长」。</li>
+    <li><b>路线图</b>：去掉全部工期，改为一次做完的 6 步实施顺序；页面栈与去 <code>configChanges</code> 合到同一步；每一步都走 Excel 文案流程；验收去掉伪 RTL。</li>
+   </ul>
+   <p><b>第 5 版</b>（Antigravity 会话，按 UI 界面、主题、图标、交互四个角度核查全仓库）：补齐宝宝出生档案、备份合并 / 覆盖与历史报告、首次启动「从文件恢复」、统计月历与结构 / 健康区块；图标分「应用内」「系统表层」两层；交互补键盘安全滚动、<code>imeOptions</code>、编辑时防误丢、防连点和自绘图表的无障碍；12-16 又按整体审查做了 13 处 UI 微调（预测带、深色首页、面板贴底等）。</p>
+   <p><b>第 4 版</b>（Antigravity 会话）：首页守住仪表盘信息底线；取消夜间主题，改纯黑深色加定时调光；二级页改按需页面栈；计时保存不做删除式撤销；作息图起点与自然日解耦；喂养、尿布浅色图标对比度提到 4.1:1 以上，里程碑统一为暖金。</p>
+   <p><b>第 3 版</b>（按你对第 2 版首页的意见）：回到现在 App 的极简风格。首页只留状态卡、最近记录和「今天的记录」入口；类别图标改为浅底圆形里的线条图标；抽屉和设置的图标改为中性灰。</p>
+   <p><b>第 2 版</b>：技术路线从 Compose 改为 XML + MDC 1.14；视觉改为参考 iOS；保留并改进抽屉；主题色杏色换石墨；类别色补到 9 个并换色相；图标改用 Lucide + Lucide Lab。</p></div>
+ </div>
+</div></section>
+
+<section id="diagnosis"><div class="wrap">
+ <h2>现状诊断</h2>
+ <p class="lede">与第 1 版相同，数据已复核。截图来自 ai-rules-refresh 分支（提交 bda7d7f）的 Debug 包，运行在 Pixel 7 规格的 Android 15 模拟器上，简体中文，数据是虚构的一周记录（宝宝 Momo，4 月龄）。</p>
+
+ <div class="diag">
+  <div>
+   <h3>主题建在笔记应用模板上 <span class="sev h">高</span></h3>
+   <ul>
+    <li>AppTheme 继承 Material 2 的 <code>Theme.MaterialComponents</code>，组件库停在 MDC 1.10.0、AppCompat 1.6.1。</li>
+    <li>父主题的 <code>colorPrimary</code> / <code>colorAccent</code> 还是模板留下的青色 <code>#2FB7C8</code>，靠男孩 / 女孩子主题逐项覆盖；<code>colorSecondary</code>、<code>colorOnSurface</code> 等 Material 颜色角色没有定义，以后引入的 Material 组件会落回库的默认色。</li>
+    <li>284 个主题属性里 223 个从未被引用；326 个颜色里 181 个没人用，253 个没有 <code>values-night</code> 映射（<code>colors_base.xml</code> 176 个、<code>colors.xml</code> 77 个）；414 个 drawable / mipmap 里 231 个未引用，其中 103 张 PNG 和 16 张 JPG 约 11 MB，是 <code>ruler</code>、<code>lasso</code>、<code>ic_canvas</code>、<code>bg_note_dir</code>、<code>ic_ball_pen</code> 这类笔记应用素材。Debug 包 31.9 MB，未签名 AAB 21.45 MiB。</li>
+    <li>此外：App 没有自己的深色开关，一直跟随系统（夜间主题的窗口底已经是深色，所以现在没有冷启动白闪）；<code>common/res/values-sw720dp*</code> 残留旧平板 20dp 圆角与 6/8 列配置；<code>colors_diaper_subtype.xml</code> 独立维护了一套与主题分离的尿布色表。</li>
+    <li>后果：新页面很容易用错 token，人和 AI 都分不清哪个颜色是现行的；包体虚胖。</li>
+   </ul>
+   <div class="bars" aria-label="未使用比例">
+    <div class="bar bad"><span>主题属性</span><span class="tk"><i style="width:79%"></i></span><em>79%</em></div>
+    <div class="bar bad"><span>drawable / mipmap</span><span class="tk"><i style="width:56%"></i></span><em>56%</em></div>
+    <div class="bar bad"><span>颜色</span><span class="tk"><i style="width:56%"></i></span><em>56%</em></div>
+   </div>
+   <p class="note">条形为未被任何布局、样式或代码引用的比例。</p>
+  </div>
+  <div class="shots"><figure><img src="img/settings.jpg" alt="设置页截图"><figcaption>设置页：提醒开关是旧式 SwitchCompat；「家庭共享 即将支持」与离线承诺冲突</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>颜色：色相太多，层级靠看不见的边 <span class="sev h">高</span></h3>
+   <ul>
+    <li>中性色偏青绿（背景 <code>#F7FBFA</code>、正文 <code>#12323A</code>），选中态是桃色 <code>#FFF3E8</code>，事件图标底是黄色 <code>#FFF2D9</code>，品牌是蓝或玫瑰，另有 9 个类别色。女孩主题的记录页同屏出现玫瑰保存键、蓝色选中卡、桃色分类 chip、橙色图标四种色相。</li>
+    <li>白色卡片对背景只有 1.04:1，分割线 1.31:1，选中底对常态底 1.08:1，所以整页发灰、发平，选中只靠 0.1dp 描边。</li>
+    <li>深色模式下状态卡是褐色，喂养卡深青，睡眠卡深紫，夜里一屏依旧很杂；也没有专门为半夜喂奶设计的低亮度模式。</li>
+   </ul>
+   <p style="margin-top:12px"><b>类别色在白底上的对比度</b>（图标和图表至少要 3:1）</p>
+   <div class="bars th">
+    <div class="bar bad"><span>排泄 #F59E32</span><span class="tk"><i style="width:43%"></i></span><em>2.14</em></div>
+    <div class="bar bad"><span>生长 #5FAE63</span><span class="tk"><i style="width:54%"></i></span><em>2.72</em></div>
+    <div class="bar bad"><span>健康 #1FAE9B</span><span class="tk"><i style="width:55%"></i></span><em>2.77</em></div>
+    <div class="bar bad"><span>护理 #4E9FE6</span><span class="tk"><i style="width:57%"></i></span><em>2.83</em></div>
+    <div class="bar"><span>活动 #9A72E6</span><span class="tk"><i style="width:71%"></i></span><em>3.55</em></div>
+    <div class="bar"><span>里程碑 #D95C75</span><span class="tk"><i style="width:73%"></i></span><em>3.66</em></div>
+    <div class="bar"><span>其他 #73808C</span><span class="tk"><i style="width:81%"></i></span><em>4.04</em></div>
+    <div class="bar"><span>喂养 #247BA0</span><span class="tk"><i style="width:95%"></i></span><em>4.76</em></div>
+    <div class="bar"><span>睡眠 #6E65B7</span><span class="tk"><i style="width:100%"></i></span><em>4.99</em></div>
+   </div>
+   <p class="note">竖线是 3:1 门槛，条长按 5:1 满格。深色模式的同名颜色都在 7:1 以上，没有问题。</p>
+  </div>
+  <div class="shots"><figure><img src="img/girl-event.jpg" alt="女孩主题记录事件页截图"><figcaption>女孩主题：玫瑰保存键配蓝色选中卡</figcaption></figure><figure><img src="img/home-dark.jpg" alt="深色模式首页截图"><figcaption>深色：褐、青、紫三块卡同屏</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>字体：小灰字是主体 <span class="sev m">中</span></h3>
+   <ul>
+    <li>布局里的文字样式统计：<span class="num">12sp</span> 的 Label 用了 86 次，<span class="num">14sp</span> 灰色 Body2 用了 76 次，Display 只用了 4 次，Heading1 只用了 1 次。</li>
+    <li>Heading3 和 Body1 都是 16sp 常规字重，标题和正文分不开。记录页的计时数字只有 20sp，下面的「点击开始计时」是 12sp。</li>
+    <li>首页摘要卡里「距上次」「今日 6次」「共 1小时11分」都是 12sp，预测卡的依据说明也是小灰字，一屏里能读清的只有两三个大数字。</li>
+    <li>做得好：150% 和 200% 字号下布局能自动重排，实测没有截断主内容。</li>
+   </ul>
+  </div>
+  <div class="shots"><figure><img src="img/font200.jpg" alt="200% 字号首页截图"><figcaption>200% 字号：能重排，图标不随字号放大</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>图标：自绘线稿，风格和语义都不统一 <span class="sev h">高</span></h3>
+   <ul>
+    <li>笔画宽度 1.5、1.6、1.65、1.8、2、2.27 混用；同一层级里返回、菜单、对勾这些旧图标是填充路径，其余是描边。</li>
+    <li>很多图形认不出来：尿布像盾牌或表情，头围像骷髅，翻身、坐、爬、站是比例各异的火柴人，「自定义」用了通常表示筛选的滑杆，「症状」和「哭闹」几乎是同一张难过脸，<code>ic_record</code> 画的其实是暂停符号。</li>
+    <li>两套尿布图标并存（<code>ic_event_diaper_*</code> 和 <code>ic_record_diaper_*</code>），记录页用的那套形似莲花。状态图标（醒着 / 喂奶 / 睡眠）又是另一种带色圆框风格。</li>
+    <li><b>一处隐藏的平台隐患</b>：110 个矢量图标中有 <b>103 个</b>在路径里硬编码了 <code>?attr/</code>，传给通知栏、快捷磁贴等 SystemUI 进程时脱离 App 主题，会变黑块、透明甚至崩溃；现在的提醒通知还在用 <code>ic_baby_default</code>。另外 110 个矢量都没开 <code>autoMirrored</code>，但支持的 5 种语言都不是从右往左书写，目前没有影响。</li>
+    <li>启动图标是蓝底上一个奶白色线描人形，男孩女孩共用，更像瑜伽或健康类应用。</li>
+   </ul>
+  </div>
+  <div><img class="iconsheet" src="img/icons.jpg" alt="当前项目 69 个业务图标总览"><p class="note" style="margin-top:6px">项目在用的 69 个业务图标（110 个矢量里被引用的共 82 个），按 VectorDrawable 原始路径渲染，主题属性颜色统一显示为灰色。</p></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>组件几乎全部手搓 <span class="sev h">高</span></h3>
+   <ul>
+    <li>60 个布局里有 215 个 TextView、148 个 LinearLayout、32 个 RadioButton、31 个裸 EditText（其中 <b>30 个</b>未设 <code>imeOptions</code>，生日/性别/血型还用 <code>EditText(textMultiLine)</code> 冒充选择行）；另残留原生 <code>Spinner</code>（用药单位）、<code>ProgressBar</code>（加载态）、<code>HorizontalScrollView</code>（辅食选择）；MaterialButton、TextInputLayout、Chip、Snackbar 都是 0，MaterialCardView 只有 2 个。按钮是 TextView 加纯色 shape。</li>
+    <li>约 25 个主要点击目标按下去没有任何反馈：首页各卡、快速记录、计时器、三个保存按钮、时间轴条目、所有单选 chip。</li>
+    <li>同一个记录页有三种选中样式：分类 chip 桃色底，排泄子类蓝底蓝边，健康子类灰底。</li>
+    <li>弹窗用 XPopup，底部弹层没有处理导航栏 inset（见下文实测缺陷）。</li>
+   </ul>
+  </div>
+  <div class="shots"><figure><img src="img/event-diaper.jpg" alt="排泄记录页截图"><figcaption>排泄：子类蓝底蓝边，详情选项几乎看不出边界</figcaption></figure><figure><img src="img/event-health.jpg" alt="健康记录页截图"><figcaption>健康：子类改为圆形图标，选中变灰底</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>布局与信息架构 <span class="sev h">高</span></h3>
+   <ul>
+    <li><b>首页</b>：六块卡片纵向堆叠，看不出主操作。开始喂奶要点「喂养」摘要卡，而这张卡看起来是只读数据；快速记录只有排泄、生长、健康、里程碑，最常用的喂奶和睡觉反而不在里面。</li>
+    <li>状态卡整卡点击进入的是统计页；有计时在进行时，要点卡里的小胶囊「继续处理记录」才回到计时。</li>
+    <li><b>记录页</b>：计时器是一张大白卡里 48dp 的播放图标加一行「点击开始计时」小字，下面平铺开始 / 结束时间、类型、侧别、分钟数、备注，更像表单而不是计时器。点一下开始、再点暂停，没有「结束」键，保存时才停止计时。</li>
+    <li><b>统计页</b>：日历、摘要、时间轴、趋势、结构、生长、百分位、健康全在一条长列表里，实测要滑 9 屏。时间轴是纯列表，没有 24 小时节律图；趋势概览只有数字。</li>
+    <li><b>成长曲线</b>：画的是百分位随测量次序的变化，点等距排列，页面上自己注明「间距不代表时间」；P10 / P50 / P90 参考线是几乎看不见的浅灰细线，体重、身高的实际数值不在图上。WHO 生长曲线的通行画法是横轴月龄、纵轴测量值、背景是百分位带。</li>
+    <li><b>导航</b>：侧滑抽屉只有宝宝资料、所有宝宝、设置三项，点名字旁的下拉箭头打开的是抽屉；切换宝宝要点 3 次，性别不同还会整个 Activity 重建闪屏。</li>
+    <li>首次打开直接是「创建宝宝」表单，没有欢迎页，也没有说明数据只存在本机。</li>
+   </ul>
+  </div>
+  <div class="shots"><figure><img src="img/feed.jpg" alt="喂养记录页截图"><figcaption>喂养页：计时入口很小，表单平铺</figcaption></figure><figure><img src="img/stats-growth.jpg" alt="成长曲线百分位截图"><figcaption>成长曲线：点按次序等距排列，参考线几乎看不见</figcaption></figure><figure><img src="img/drawer.jpg" alt="侧滑抽屉截图"><figcaption>抽屉只有三项，入口是名字旁的下拉箭头</figcaption></figure><figure><img src="img/stats-timeline.jpg" alt="统计页时间轴截图"><figcaption>统计页时间轴：纯列表，排在长页面中段</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>交互与反馈 <span class="sev h">高</span></h3>
+   <ul>
+    <li>记一次母乳最少 4 次点击：喂养卡 → 开始计时 → 保存 → 确认。计时中离开页面每次都弹「提示」；喂养超过 120 分钟会连弹两次确认；确认框里写的是「喂奶时长 0.74 分钟」这种小数。</li>
+    <li>只点了一下喂养类型、什么都没填，返回时也会弹「有未保存的记录，确定退出吗？」。</li>
+    <li>37 处 Toast，Snackbar 和撤销都是 0；非法时间、结束早于开始、宝宝名为空这几种校验错误也用 Toast。删除记录和删除宝宝只有确认框，删除宝宝的按钮文字是「确定」（多宝宝时资料页底部已有删除按钮，单宝宝时仅剩「所有宝宝」页长按入口）。</li>
+    <li>触感反馈 0 处；没有页面转场，9 个页面在启动时一次性创建，用 show / hide 硬切；记录页选中子类后保存按钮突然出现，页面跳一下。</li>
+    <li>统计页每次切日期都整页转圈，刚点的日历本身也会闪没。</li>
+    <li>补录时间要用 6 列滚轮（含秒）；手输时间格式错了只弹 Toast。</li>
+   </ul>
+  </div>
+  <div class="shots"><figure><img src="img/leave-dialog.jpg" alt="计时中离开页面的提示弹窗截图"><figcaption>计时中返回：每次弹提示</figcaption></figure><figure><img src="img/save-confirm.jpg" alt="确认保存弹窗截图"><figcaption>保存喂奶：再确认一次，时长显示为 0.74 分钟</figcaption></figure></div>
+ </div>
+
+ <div class="diag">
+  <div>
+   <h3>系统集成与实测缺陷 <span class="sev h">高</span></h3>
+   <ul>
+    <li><b>底部弹层被三键导航栏盖住。</b>生日滚轮只露出两行；性别弹层（<code>BabyCareChoicePopup</code>）的「女」在导航栏下面，我点「女」时实际按到了系统键，App 直接退到后台。原因是 <code>StatusBarUtil</code> 只给根布局加了系统栏 padding，XPopup 的弹层挂在 decor 上，没有处理 inset。</li>
+    <li>在日期滚轮上向下拖动选日期，会把整个弹层拖下来关掉，手势冲突。面板基类其实已有防护 <code>protectSheetDragForContentTouch</code>（<code>BabyCareBottomSheetPopup</code> 第 35–45 行），实测仍会被拖走。</li>
+    <li>系统导航栏是一条灰带；抽屉顶部被重复加了一次状态栏高度。</li>
+    <li>返回已经走 <code>OnBackPressedCallback</code>，Android 16 上不会失效；但页面是硬切，返回时没有预览动画，Manifest 也没有开启 <code>enableOnBackInvokedCallback</code>，Android 14–15 上看不到系统的返回动画。</li>
+    <li>计时只在 App 里看得到：没有常驻通知、桌面小组件、快捷方式、快速设置磁贴，也没有锁屏或 Live Updates。提醒通知没有操作按钮，点开是一张空白的喂养或睡眠表单。</li>
+    <li>没有用 SplashScreen API；平板上只是限宽单列；Manifest 的 <code>configChanges</code> 吞掉了旋转和分屏，横屏资源不会生效。</li>
+   </ul>
+  </div>
+  <div class="shots"><figure><img src="img/sheet-covered.jpg" alt="性别选择弹层被导航栏遮挡截图"><figcaption>「女」压在导航栏下</figcaption></figure><figure><img src="img/birthday-picker.jpg" alt="生日滚轮被导航栏遮挡截图"><figcaption>生日滚轮只露两行</figcaption></figure></div>
+ </div>
+
+ <div class="keep">
+  <h3>做得好、重构时要保留的</h3>
+  <ul>
+   <li>离线、无账号、无统计上报。2026 年 5 月一项对 10 款热门孕育和婴儿应用的分析显示，80% 会与第三方共享数据，这应当成为看得见的卖点。</li>
+   <li>预测用时间区间展示并说明依据（「基于 8 次有效记录间隔」），正是竞品被批评「太泛」时缺的东西。</li>
+   <li>正文文字对比度合格：主文字 13:1，次要文字 7.3:1，提示文字 5.3:1。</li>
+   <li>150% / 200% 字号可以重排；已有深色模式和 monochrome 启动图标层。</li>
+   <li>数据层可靠：Room 里的计时快照、统一的 <code>RecordReferenceTime</code>，返回已用 <code>OnBackPressedCallback</code>。这次重做以 UI 层为主，现有表已覆盖所需数据；若实施中确需调整数据库，因 App 尚未上线，不必考虑旧库兼容。</li>
+  </ul>
+ </div>
+</div></section>
+
+<section id="baseline"><div class="wrap">
+ <h2>业内基线：竞品把记录做成一键，把计时放到 App 外</h2>
+ <p class="lede">资料来自 App Store、Google Play 页面与厂商帮助中心，属于厂商自述；Google Play 部分只看到了搜索摘要。</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>做法</th><th>谁在这样做</th><th>对 BabyCare 的意义</th></tr></thead>
+  <tbody>
+   <tr><td>首页是活动磁贴，可一键打点也可计时</td><td>Huckleberry、Nara Baby、月芽（「一触即记」）</td><td>首页要有喂奶、睡觉、尿布的直接入口，不经过摘要卡</td></tr>
+   <tr><td>计时显示在锁屏 / 通知栏，可直接结束</td><td>Huckleberry（Android 16 Live Updates）、Nara（Live Activity）、Dobbin（走秒常驻通知）</td><td>常驻计时通知是最低要求，Android 16 QPR2 起升级为 Live Updates</td></tr>
+   <tr><td>桌面小组件免解锁启停计时、显示距上次</td><td>Baby Daybook、BabyTime、Baby Tracker（Nighp）</td><td>小组件和快捷方式本轮一起做（实施顺序 P5）</td></tr>
+   <tr><td>夜间模式：纯黑或低亮度、按钮放大、触感确认</td><td>LilSense、MomoNest、月芽（按时段自动切换）</td><td>纯黑深色模式配合定时「深夜护眼调光」（不维护第 3 套色板）</td></tr>
+   <tr><td>一天的活动画在一张节律图上</td><td>Baby Tracker!（用户称赞）、Glow（用户要求从就寝时刻起算）</td><td>统计页用 24 小时作息图，横轴视觉起点可设（不改自然日统计口径）</td></tr>
+   <tr><td>不必填满字段也能保存，选项过多被批评</td><td>Nara Baby 好评与评测</td><td>详情字段默认折叠；瞬时记录可撤销，计时保存后可「继续计时」</td></tr>
+   <tr><td>预测给出时间区间，可隐藏，注明非医疗建议</td><td>Baby Tracker（Nighp）「What's Next」</td><td>保留现有区间与倒计时，依据点开可看，补「不是医疗建议」说明</td></tr>
+   <tr><td>同时提供中国与 WHO 生长标准</td><td>宝宝生活记录（国内）</td><td>成长页修正 WHO 曲线画法；中国标准不在本轮范围</td></tr>
+  </tbody>
+ </table></div>
+ <h3>平台硬性要求（targetSdk 36）</h3>
+ <ul>
+  <li>强制 edge-to-edge：以 API 36 为目标时，Android 16 上已经不能退出；系统栏下的内容要自己处理 inset。2026-08-31 起新应用和更新必须以 API 36 为目标。</li>
+  <li>预测性返回默认开启：Android 16 上 <code>onBackPressed</code> 不再被调用，返回要走 <code>OnBackPressedCallback</code>（项目已经是），并用返回进度做预览动画。</li>
+  <li>最短边 ≥600dp 的屏幕忽略方向锁定和宽高比限制；临时豁免属性在以 API 37 为目标后失效。</li>
+  <li>Android 14 起常驻通知可以被用户划掉（锁屏时和「全部清除」除外），计时通知不能假设一直都在。</li>
+  <li>无障碍：正文 4.5:1，图标和控件边界 3:1，触控目标 48dp，字号最大到 200%，不能只靠颜色区分状态。</li>
+ </ul>
+</div></section>
+
+<section id="language"><div class="wrap">
+ <h2>设计语言：极简为底，参考 iOS，行为保持 Android</h2>
+ <p class="lede">底子是现在 App 的极简风格：浅色底、白卡、浅底圆形里的线条图标、留白多，DESIGN.md 把它概括为「柔和承托面 + 清晰语义色 + 低噪音数据层级」。参考对象是 Apple 在 2025 年 6 月随 iOS 26 推出的 Liquid Glass：控件和导航浮在内容上方，内容层不用玻璃材质，Apple 也要求克制使用。iOS 26.1 加了可选的「着色」外观（默认仍是透明），WWDC26 又给了从极透明到全着色的滑块，两个方向都能调；我们取偏不透明的一端，这是按极简做的取舍，不是 Apple 的方向。我们只取让界面更安静的部分：字号层级和大号数字、分组圆角列表、细分隔线、同心圆角、弹簧动效和触感；半透明只用在顶栏的滚动底，面板和卡片都不透明。实色彩色方块、浮动工具条、多色节律条这类会让界面变花的做法不用。系统行为保持 Android。</p>
+ <div class="principles">
+  <div class="pr"><b>极简优先</b><span>每屏只放回答当下问题的内容：首页维持状态卡、最近记录和「今天的记录」3 块骨架，两项预测统一收口在状态卡底部对称双列带，下方列表保持等高双行。同一个入口不出现两次，层级靠字号和留白。</span></div>
+  <div class="pr"><b>大标题，分组列表</b><span>二级页面以大标题开头，滚动后收成顶栏小标题；首页顶部是宝宝名字。设置、资料、抽屉、备份都用圆角分组列表。</span></div>
+  <div class="pr"><b>颜色只表达含义</b><span>浅灰底配白卡；主题色只用在主按钮和选中态；9 个类别色只画浅底圆形里的线条图标和图表；导航、设置的图标用中性灰。</span></div>
+  <div class="pr"><b>数字是主角</b><span>计时、距上次、预测时间用大号等宽数字，说明文字退到第二层。</span></div>
+  <div class="pr"><b>有弹性，有触感</b><span>按下缩小、松开回弹；开始、换侧、保存、撤销各有触感；系统关闭动画时改为直接切换。</span></div>
+  <div class="pr"><b>夜里也好用</b><span>深色模式即纯黑 OLED 底，配合定时深夜护眼调光（降窗口亮度 + 浅暖滤镜 + 放大按钮）；浅色模式下调光时段的计时页也换深色。不建第三套主题，不重建页面。</span></div>
+ </div>
+
+ <h3>iOS 的做法怎么落到 Android</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>iOS 模式</th><th>在 BabyCare 里的样子</th><th>Android 实现</th></tr></thead>
+  <tbody>
+   <tr><td>大标题</td><td>二级页面以 30sp 粗体标题开头，下面一行副标题（日期、月龄）；首页不用大标题，顶部是宝宝名字和月龄。滚动后收成顶栏居中小标题，顶栏出现半透明底，下缘用渐隐代替分隔线（iOS 26 的「滚动边缘效果」）</td><td><code>BaseToolbar</code> 增加大标题模式，按列表滚动距离做淡入淡出</td></tr>
+   <tr><td>分组圆角列表</td><td>左右各留 16dp，组内细分隔线从文字处开始，组上方小标题、下方说明</td><td>components 新增 <code>GroupedInsetDecoration</code> 画组间距与缩进分隔线；首尾项通过 item 自身的 <code>ShapeAppearance</code> / <code>clipToOutline</code> 裁切水波纹，防止按压溢出直角</td></tr>
+   <tr><td>类别图标</td><td>每个类别一个浅底圆形，里面放类别色线条图标，沿用现在首页快速记录的样子；导航和设置里的图标不加底，用中性灰</td><td><code>CategoryIconView</code>（ImageView + 圆形浅底）</td></tr>
+   <tr><td>浮动工具条（不采用）</td><td>首页不加浮在内容上的快速记录条：它遮挡内容、要加阴影，还和页面里的入口重复。记录入口放在内容里：状态卡的主按钮、最近记录每行的「+」</td><td>—</td></tr>
+   <tr><td>分段控件</td><td>日 / 周 / 月、体重 / 身高 / 头围：灰轨道里一个白滑块，切换时滑块弹过去；按 HIG 最多 5 段、等宽、只放文字</td><td>自绘 <code>SegmentedControlView</code>，无障碍按单选组朗读；英文/韩文或 200% 大字号宽度放不下时允许两行或退化为可横滚 Chip</td></tr>
+   <tr><td>开关</td><td>胶囊开关，打开时轨道是主题色，滑块白色；只放在列表行里</td><td><code>MaterialSwitch</code> 换轨道和滑块图形，替换现有 2 处 SwitchCompat</td></tr>
+   <tr><td>底部面板</td><td>半屏和全屏两档，顶部抓手；顶部大圆角、底部贴边（规格见「组件」）</td><td><code>BottomSheetDialogFragment</code> + 自定义背景，<code>halfExpandedRatio</code> 做两档；替换 XPopup</td></tr>
+   <tr><td>提示框与操作菜单</td><td>提示框只用于不可逆操作：标题加粗、左对齐（iOS 26 的提示框改成了左对齐），按钮全宽、上下排列，删除用红字。长按时间线条目，在条目旁弹出「编辑 / 删除」菜单（iOS 26 的操作菜单也从触发它的控件处弹出）</td><td><code>MaterialAlertDialogBuilder</code> + 自定义主题；菜单用 <code>ListPopupWindow</code> 换圆角背景，锚定在条目上</td></tr>
+   <tr><td>轻提示</td><td>瞬时新增、编辑、删除后出现深色胶囊提示，带「撤销」；计时保存后带「继续计时」（要改数据就点那条记录）</td><td><code>Snackbar</code> 换胶囊外观，出现在导航栏上方</td></tr>
+   <tr><td>线性图标</td><td>统一 2dp 描边、圆头圆角，全 App 只用一种风格</td><td>开源图标库的 SVG 转 VectorDrawable，用 Lucide + Lucide Lab，见「图标」</td></tr>
+   <tr><td>弹簧动效</td><td>按下缩小、松开回弹；二级页入场与面板弹出轻柔自然</td><td><code>SpringAnimation</code>（MDC 1.14 已带 dynamicanimation 1.1.0）；页面转场由按需 Fragment 栈承载，用 AndroidX Transition 或 Animator 才能跟手预测返回</td></tr>
+   <tr><td>触感</td><td>开始、换侧、保存、撤销、滚轮刻度各有触感</td><td><code>ViewCompat.performHapticFeedback</code>，低版本自动降级</td></tr>
+   <tr><td>半透明材质</td><td>只用在顶栏滚动底与面板背后的压暗遮罩；卡片、面板与列表都不透明，克制且没有厂商兼容问题</td><td>见「材质」：顶栏用高不透明半透明底 + 下缘渐隐，面板用标准遮罩压暗，不做跨窗口模糊 <code>FLAG_BLUR_BEHIND</code></td></tr>
+  </tbody>
+ </table></div>
+
+ <div class="cols2">
+  <div class="card"><h3>保留 Android 的地方</h3><ul>
+   <li>返回：系统返回手势和预测性返回；顶栏左侧只放向上图标，不加 iOS 式「‹ 返回」文字按钮，也不做 iOS 式的边缘右滑返回。Google 的预测性返回设计指南要求不要在系统手势区域加触摸手势；核心应用质量指南要求支持系统返回、不另做屏幕上的返回提示。</li>
+   <li>导航：侧滑抽屉（你的决定），不做 iOS 底部标签栏。</li>
+   <li>系统栏：edge-to-edge；三键导航时保留系统默认的半透明底。</li>
+   <li>通知、小组件、快捷方式、磁贴、分享、权限弹窗按 Android 规范和系统模板。</li>
+   <li>字号用 sp，跟随系统字号到 200%；触控目标 48dp（iOS 是 44pt），列表行最低 48dp。</li>
+   <li>组件：核心应用质量指南建议尽量用 Material 组件。我们用 MDC 组件做底层、只换外观，系统的无障碍和手势行为都保留。</li>
+  </ul></div>
+  <div class="card"><h3>不照搬的东西</h3><ul>
+   <li>Apple 的字体和图标：SF 字体只许用来做 Apple 平台界面的设计稿，不许嵌进软件；SF Symbols 只许用于开发 Apple 平台的应用，协议还禁止在 App 图标和标志里用与之混淆的相似图形；苹方随 macOS 授权，只能在 Apple 软件里显示内容。Google Play 的知识产权政策也要求内容原创或有授权。</li>
+   <li>iOS 的二级文字色（secondaryLabel：<code>#3C3C43</code> 的 60%，按 Flutter Cupertino 公开的常量合成约 <code>#8A8A8E</code>）在白底上约 3.4:1，不到正文要求的 4.5:1；我们加深到 <code>#5E5E66</code>（6.4:1）。iOS 26 是否改了这个值没有公开资料，这里按旧值计算。</li>
+   <li>iOS 26 的系统色（HIG 公布的浅色值）直接配白色图形时，黄 1.5、薄荷 2.1、青 2.2、绿 2.2、橙 2.3:1，蓝和红也只有约 3.5:1，HIG 本身也要求不要把系统色值写死。我们的 9 个类别色按浅底圆形图标 3.82–4.75:1、白底图表 4.16–5.63:1、深底圆形 5.32–5.91:1 重新调过。</li>
+   <li>iOS 设置页那种每行一个彩色方块的图标、浮动标签栏和多色节律条：放在一起会让界面变花。导航和设置的图标用中性灰，首页不加浮动条，24 小时节律只放在统计页。</li>
+   <li>Apple 的品牌元素，以及 App 图标的玻璃质感。</li>
+  </ul></div>
+ </div>
+
+ <div class="mocks">
+  <figure>
+   <div class="io dk" role="img" aria-label="概念稿：纯黑 OLED 深色模式首页。睡眠进行中 38 分钟，同时在给宝宝喂奶计时；两类都没结束，所以状态卡不显示预测；卡片下方是喂奶计时次级条；最近记录是等高双行">
+    <div class="s"><div class="sb"><span>21:18</span><i></i></div>
+     <div class="bd">
+      <div class="hdr"><div class="av">M</div><div class="nm2"><b>Momo</b><small>4个月5天</small></div></div>
+      <div class="hero">
+       <div class="row"><span class="k">睡着 · 20:40 入睡</span><span class="grow"></span><span class="k">今日已睡 10小时18分</span></div>
+       <div class="big" style="margin-top:4px">38<small>分钟</small></div>
+       <span class="btn p wide"><svg><use href="#i-sun"/></svg>醒了</span>
+      </div>
+      <div class="co"><span class="dot-c" style="background:var(--feed)"></span><b>喂奶计时 · 左侧</b><em>06:14</em><svg><use href="#i-chev"/></svg></div>
+      <div class="lbl">最近</div>
+      <div class="lst">
+       <div class="lr"><span class="ci" style="background:#53331E;color:#E6AA7E"><svg><use href="#i-bottle"/></svg></span><div class="tx"><b>喂奶<em>进行中</em></b><small>今日 7次 · 1小时24分</small></div><span class="add"><svg><use href="#i-plus"/></svg></span></div>
+       <div class="lr"><span class="ci" style="background:#194140;color:#82C4B9"><svg><use href="#i-diaper"/></svg></span><div class="tx"><b>尿布<em>1小时前</em></b><small>今日 6次 · 4湿 2脏</small></div><span class="add"><svg><use href="#i-plus"/></svg></span></div>
+       <div class="lr"><span class="ci" style="background:#38383C;color:#B6B0AE"><svg><use href="#i-more"/></svg></span><div class="tx"><b>其他记录</b><small>健康、成长、里程碑等</small></div><svg class="chev"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="lst" style="margin-top:12px"><div class="lr"><span class="ic"><svg><use href="#i-cal"/></svg></span><div class="tx"><b class="n4">今天的记录</b></div><span class="rt mu">14条</span><svg class="chev"><use href="#i-chev"/></svg></div></div>
+     </div>
+    </div>
+   </div>
+   <figcaption>深色首页（纯黑 OLED）：睡眠和喂奶都没结束，两项预测都隐藏；喂奶计时显示为次级条</figcaption>
+  </figure>
+  <figure>
+   <div class="io" role="img" aria-label="概念稿：侧滑抽屉，清晰背景加标准遮罩（无模糊），分组列表依次是宝宝（每行带编辑入口，非当前宝宝计时中显示标记）、记录、管理（数据备份与设置，无重复提醒项），底部写着数据只保存在这台手机上">
+    <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+     <div class="bd">
+      <div class="hdr"><div class="av">M</div><div class="nm2"><b>Momo</b><small>4个月5天</small></div></div>
+      <div class="hero" style="height:178px"></div>
+      <div class="lst" style="height:166px;margin-top:34px"></div>
+     </div>
+     <div class="scrim"></div>
+     <div class="side">
+      <div class="gh">宝宝</div>
+      <div class="grp">
+       <div class="gw"><span class="avs" style="background:#2A74B8">M</span><div>Momo<small>4个月5天</small></div><span class="rt-i"><svg class="ck"><use href="#i-check"/></svg><svg class="ed"><use href="#i-pencil"/></svg></span></div>
+       <div class="gw"><span class="avs" style="background:#B8526C">安</span><div>安安<small>2岁1个月</small></div><span class="rt-i"><span class="live-tag">计时中</span><svg class="ed"><use href="#i-pencil"/></svg></span></div>
+       <div class="gw"><span class="ic" style="color:var(--tt)"><svg><use href="#i-plus"/></svg></span><span style="color:var(--tt)">添加宝宝</span></div>
+      </div>
+      <div class="gh">记录</div>
+      <div class="grp">
+       <div class="gw on"><span class="ic" style="color:var(--otc)"><svg><use href="#i-home"/></svg></span><span>今天</span></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-chart"/></svg></span>统计<svg class="chev"><use href="#i-chev"/></svg></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-growth"/></svg></span>成长<svg class="chev"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="gh">管理</div>
+      <div class="grp">
+       <div class="gw"><span class="ic"><svg><use href="#i-box"/></svg></span>数据备份<svg class="chev"><use href="#i-chev"/></svg></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-gear"/></svg></span>设置<svg class="chev"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="foot"><svg><use href="#i-lock"/></svg>数据只保存在这台手机上</div>
+     </div>
+    </div>
+   </div>
+   <figcaption>抽屉：去重「提醒」与「宝宝资料」重复项，每个宝宝行尾自带编辑入口；安安正在计时，行尾显示中性灰「计时中」</figcaption>
+  </figure>
+  <figure>
+   <div class="io nt" role="img" aria-label="概念稿：深色模式加深夜护眼调光下的喂奶计时。大号计时 12:41，60 秒周期环的弧度与秒数对应；顶部显示调光已开；左侧正在计时 08:53，右侧 03:48；底部是暂停和暖琥珀色的结束并保存按钮，下方提示保存后可点继续计时">
+    <div class="s"><div class="sb"><span>03:12</span><i></i></div>
+     <div class="bd">
+      <div class="tnav"><div class="ib"><svg><use href="#i-back"/></svg></div><b>喂奶</b><span class="pill on"><svg><use href="#i-moon"/></svg>调光已开</span></div>
+      <div class="ring"><div><div class="dg">12:41</div><small>开始于 02:59 ›</small></div></div>
+      <div class="sides">
+       <div class="sd on"><span>左侧 · 进行中</span><b>08:53</b><small>正在计时</small></div>
+       <div class="sd"><span>右侧</span><b>03:48</b><small>点一下换到右侧</small></div>
+      </div>
+      <div class="acts"><span class="btn ghost"><svg><use href="#i-pause"/></svg>暂停</span><span class="btn p" style="color:var(--tt)"><svg><use href="#i-check"/></svg>结束并保存</span></div>
+      <div class="hint">锁屏和通知栏也能看到并结束计时<br>保存后胶囊提示里可点「继续计时」</div>
+     </div>
+    </div>
+   </div>
+   <figcaption>深夜计时：纯黑底 + 暖色滤镜调光；主按钮暖琥珀 #9C5C21（对纯黑 3.97:1、对深卡 3.21:1）</figcaption>
+  </figure>
+  <figure>
+   <div class="io" role="img" aria-label="概念稿：尿布底部面板，Android 底部贴边与顶部 28dp 圆角、无背景模糊，四个大按钮小便、大便、混合、干净，点一下即保存">
+    <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+     <div class="bd">
+      <div class="hdr"><div class="av">M</div><div class="nm2"><b>Momo</b><small>4个月5天</small></div></div>
+      <div class="hero" style="height:178px"></div>
+      <div class="lst" style="height:166px;margin-top:34px"></div>
+     </div>
+     <div class="scrim"></div>
+     <div class="sheet">
+      <div class="grab"></div>
+      <div class="shh"><b>尿布</b><span class="pill" style="font-size:12px;color:var(--tt);background:var(--tc)">现在 ›</span></div>
+      <div class="tt4">
+       <div><span class="ci" style="background:#E1F3F2;color:#0D8079"><svg><use href="#i-drop"/></svg></span>小便<small>上次 2小时前</small></div>
+       <div><span class="ci" style="background:#E1F3F2;color:#0D8079"><svg><use href="#i-wave"/></svg></span>大便<small>上次 6小时前</small></div>
+       <div><span class="ci" style="background:#E1F3F2;color:#0D8079"><svg><use href="#i-mix"/></svg></span>混合<small>今天 1次</small></div>
+       <div><span class="ci" style="background:#E1F3F2;color:#0D8079"><svg><use href="#i-spark"/></svg></span>干净<small>今天 0次</small></div>
+      </div>
+      <div class="hint">点一下即保存 · 长按补充颜色、性状和量</div>
+     </div>
+    </div>
+   </div>
+   <figcaption>尿布面板：Android 底部贴边 + 顶部 28dp 圆角（无背景模糊），点一下即保存</figcaption>
+  </figure>
+  <figure>
+   <div class="io set-pg" role="img" aria-label="概念稿：设置页外观分组，左上返回箭头，主题色四个圆点与文案列 50px 缩进对齐，下方补齐分隔线，含深色模式、语言、深夜护眼调光（默认开，20:00–07:00）、锁屏实时计时、通知和小组件显示名字（默认关）、记录提醒、单位与数据分组露出">
+    <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+     <div class="bd">
+      <div class="nb"><div class="ib"><svg><use href="#i-back"/></svg></div></div>
+      <div class="lt">设置</div>
+      <div class="gh">外观</div>
+      <div class="grp">
+       <div class="gw"><span class="ic"><svg><use href="#i-palette"/></svg></span>主题色<span class="v">跟随宝宝性别</span></div>
+       <div class="sws"><span style="background:#2A74B8" class="on"></span><span style="background:#B8526C"></span><span style="background:#4A7361"></span><span style="background:#4B5563"></span></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-dark"/></svg></span>深色模式<span class="v">跟随系统</span><svg class="chev" style="margin-left:4px"><use href="#i-chev"/></svg></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-globe"/></svg></span>语言<span class="v">简体中文</span><svg class="chev" style="margin-left:4px"><use href="#i-chev"/></svg></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-moon"/></svg></span>深夜护眼调光<span class="tg"></span></div>
+       <div class="gw"><span style="width:30px"></span>时段<span class="v">20:00 – 07:00</span><svg class="chev" style="margin-left:4px"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="ft">时段内打开计时页：降亮度、叠暖滤镜、放大按钮；浅色模式下计时页也换深色。</div>
+      <div class="gh">锁屏与通知</div>
+      <div class="grp">
+       <div class="gw"><span class="ic"><svg><use href="#i-timer"/></svg></span>锁屏实时计时<span class="tg"></span></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-user"/></svg></span>通知和小组件显示名字<span class="tg off"></span></div>
+       <div class="gw"><span class="ic"><svg><use href="#i-bell"/></svg></span>记录提醒<span class="tg off"></span></div>
+      </div>
+      <div class="gh">记录</div>
+      <div class="grp">
+       <div class="gw"><span class="ic"><svg><use href="#i-gear"/></svg></span>单位<span class="v">ml · kg · cm</span><svg class="chev" style="margin-left:4px"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="gh">数据与关于</div>
+     </div>
+    </div>
+   </div>
+   <figcaption>设置：二级页返回箭头、主题色点对齐缩进线，底部露出下一组提示可滚动</figcaption>
+  </figure>
+ </div>
+ <p class="note" style="text-align:center;margin-top:12px">概念稿的颜色、字号、圆角都取自下文规范，数据是虚构的宝宝 Momo 的记录；夜间稿把时间改到凌晨演示场景。</p>
+</div></section>
+
+<section id="system"><div class="wrap">
+ <h2>设计规范：颜色、字体、形状、材质、动效、触感、组件、图标</h2>
+ <p class="lede">颜色、字体、尺寸和图标放在 <code>common</code>，组件样式、动效和触感放在 <code>components</code>。颜色只维护浅色、深色（纯黑 OLED）两套，主题色 4 种，不再维护冗余的第 3 套夜间主题色板；深夜护眼通过定时窗口降亮 + 极浅暖色滤镜实现。对比度均按 WCAG 2.2 计算，数字是对卡片底色的结果。</p>
+
+ <h3>中性色</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>角色</th><th>浅色</th><th>深色（纯黑 OLED）</th><th>用途与对比度</th></tr></thead>
+  <tbody>
+   <tr><td>页面底</td><td class="n"><span class="dot" style="background:#F2F2F7"></span>#F2F2F7</td><td class="n"><span class="dot" style="background:#000000"></span>#000000</td><td>白卡对页面底 1.12:1（现在是 1.04:1），分区靠底色、留白和组标题</td></tr>
+   <tr><td>卡片 / 分组</td><td class="n"><span class="dot" style="background:#FFFFFF"></span>#FFFFFF</td><td class="n"><span class="dot" style="background:#1C1C1E"></span>#1C1C1E</td><td>卡片、分组列表、面板</td></tr>
+   <tr><td>填充</td><td class="n"><span class="dot" style="background:#E9E9EE"></span>#E9E9EE</td><td class="n"><span class="dot" style="background:#2C2C2E"></span>#2C2C2E</td><td>分段轨道、进度槽、圆形图标按钮</td></tr>
+   <tr><td>主文字</td><td class="n"><span class="dot" style="background:#1C1C1E"></span>#1C1C1E</td><td class="n"><span class="dot" style="background:#F5F5F7"></span>#F5F5F7</td><td>17.0 / 15.6:1</td></tr>
+   <tr><td>二级文字</td><td class="n"><span class="dot" style="background:#5E5E66"></span>#5E5E66</td><td class="n"><span class="dot" style="background:#A1A1A9"></span>#A1A1A9</td><td>6.4 / 6.6:1（浅色页面底上 5.8:1）</td></tr>
+   <tr><td>三级文字</td><td class="n"><span class="dot" style="background:#6E6E73"></span>#6E6E73</td><td class="n"><span class="dot" style="background:#85858C"></span>#85858C</td><td>5.1 / 4.6:1，只用于图表刻度等辅助信息</td></tr>
+   <tr><td>分隔线</td><td class="n"><span class="dot" style="background:#D9D9DE"></span>#D9D9DE</td><td class="n"><span class="dot" style="background:#38383A"></span>#38383A</td><td>0.5dp 细线，只作装饰，不承担控件边界</td></tr>
+   <tr><td>控件描边</td><td class="n"><span class="dot" style="background:#8E8E93"></span>#8E8E93</td><td class="n"><span class="dot" style="background:#7C7C82"></span>#7C7C82</td><td>需要边界的控件（未选中的单选、输入框），3.3 / 4.1:1</td></tr>
+  </tbody>
+ </table></div>
+
+ <p class="note">页面底和卡片取了 iOS 分组列表背景的同一组值（浅色 <code>#F2F2F7</code> / <code>#FFFFFF</code>，深色 <code>#000000</code> / <code>#1C1C1E</code>，来自 Flutter Cupertino 的公开常量）；文字色比 iOS 深，原因见「不照搬的东西」。深夜护眼调光开启时，在计时页直接降低 <code>window.attributes.screenBrightness</code> 并叠加 6% 暖琥珀滤镜，不新增第 3 套颜色资源，避免与深色开关冲突和 Activity 重建闪屏。手机处在浅色模式时，调光时段内的计时页用深色资源渲染：这一页的 Fragment 用夜间配置的 <code>ContextThemeWrapper</code>（<code>uiMode</code> 设为 night）生成布局，状态栏图标改为浅色，离开页面恢复；调光状态在进入页面时判断，页面开着时跨过时段边界不切换。</p>
+
+ <h3>主题色：4 种，只用在可点的东西上</h3>
+ <p>主按钮、强调文字、开关、选中态、进度条和宝宝头像底色用主题色。海蓝、玫瑰的主色和强调文字沿用现有资源（<code>boy_brand</code>、<code>boy_brand_dark</code>、<code>boy_accent</code> 等）；选中底在深色模式下按新的深色卡片重调。</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>主题色</th><th>浅色：按钮 / 强调字 / 选中底</th><th>深色：按钮 / 强调字 / 选中底</th><th>对比度（WCAG 2.2 复算）</th></tr></thead>
+  <tbody>
+   <tr><td><span class="dot" style="background:#2A74B8"></span>海蓝<br><small class="note">男孩和性别未知的默认</small></td><td class="n">#2A74B8 / #1F5F99 / #D9EAF8</td><td class="n">#2A74B8 / #86C5F4 / #1B3550</td><td>白字 4.90；按钮/深卡边界 3.47；强调字 6.66（白卡）、9.16（深卡）</td></tr>
+   <tr><td><span class="dot" style="background:#B8526C"></span>玫瑰<br><small class="note">女孩的默认</small></td><td class="n">#B8526C / #94394F / #FADBE1</td><td class="n">#B8526C / #F0AFC0 / #4A2130</td><td>白字 4.71；按钮/深卡边界 3.61；强调字 7.10、9.40</td></tr>
+   <tr><td><span class="dot" style="background:#4A7361"></span>鼠尾草</td><td class="n">#4A7361 / #3A5C4D / #DCEBE3</td><td class="n">#4A7361 / #A9D1BC / #22382E</td><td>白字 5.36；按钮/深卡边界 3.17；强调字 7.45、10.15</td></tr>
+   <tr><td><span class="dot" style="background:#4B5563"></span>石墨</td><td class="n">#4B5563 / #374151 / #E3E6EB</td><td class="n">#64707F / #C9CFD8 / #2B3038</td><td>白字 7.56（深色 5.04）；按钮/深卡边界 3.38；强调字 10.31、10.86</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">石墨深色按钮提亮到 <code>#64707F</code> 以保证按钮边界 ≥3:1；第 4 版删除了原夜间模式按钮色（其对 <code>#141414</code> 卡片对比度仅 1.36–1.58:1），深夜计时页在调光下使用暖琥珀主按钮 <code>#9C5C21</code>：对纯黑页面底 3.97:1、对深卡 <code>#1C1C1E</code> 3.21:1，暖白字 <code>#FFF5EB</code> 4.92:1（第 5 版的 <code>#8F541E</code> 对深卡只有 2.80:1，标的 3.03:1 是对已删除的 <code>#141414</code> 算的）。另需在组件验收中实机核对「玫瑰主题 × 健康红」「鼠尾草主题 × 成长绿」同屏区分度。</p>
+ <ul style="margin-top:10px">
+  <li><b>系统输入与焦点主题属性</b>：4 套主题 overlay 同步映射 <code>colorControlActivated</code>（EditText 光标与文本选择手柄）、<code>android:textColorHighlight</code>（30% 主题色选中高亮底）、<code>colorControlHighlight</code>（按压水波纹）以及外接键盘焦点环（<code>2dp ?attr/colorBrand</code>）。滚动条样式两套 <code>styles.xml</code> 里已经设好，保留。</li>
+  <li><b>系统主题边界与色表清理</b>：<code>android:forceDarkAllowed="false"</code> 现在已经设了，保留，保护纯黑 OLED 手调对比度；明确<b>不开启 Android 12+ 壁纸动态取色（<code>DynamicColors</code>）</b>，避免壁纸色干扰 4 套可控主题色与 9 个固定业务色；桌面小组件独立跟随系统深浅色，不叠加 App 内深夜护眼调光滤镜。同时退役独立的 <code>colors_diaper_subtype.xml</code>（归入「尿布」青绿语义与统一选中态），清理 253 个没有夜间映射的历史遗留色。</li>
+ </ul>
+
+ <h3>类别色：9 个，只画图标线条和图表，不随主题变</h3>
+ <p>每个类别一个类别色，用来画线条图标和图表。图标放在同色系的「浅底」圆形里，沿用现在首页快速记录的样子。第 4 版把原方案边缘贴线的喂养（3.02:1）、尿布（3.01:1）进一步拉高余量，避免 18dp 线稿抗锯齿发虚：9 个类别在浅色浅底上均达 <b>3.82–4.75:1</b>，在白底图表上均达 <b>4.16–5.63:1</b>；深色模式下对深底圆 <b>5.32–5.91:1</b>，对深色卡片 <b>7.60–10.55:1</b>。</p>
+ <div class="sw9" id="swatches"></div>
+ <ul style="margin-top:14px">
+  <li><b>换了色相的 4 个类别</b>：喂养蓝 → 暖橙 <code>#BA560F</code>（最高频的类别用暖色，和主题色的蓝、玫瑰分开）；尿布橙 → 青绿 <code>#0D8079</code>；健康青 → 红 <code>#D63744</code>（医疗通行语义）；里程碑玫红 → 暖金 <code>#9E7600</code>（星标，直接统一为可用色，不再保留白底仅 1.82:1 的「幽灵黄」<code>#F2B705</code>，杜绝后续误用）。</li>
+  <li>类别色沿用 AGENTS.md 规则，不随主题色变化，也不做 Material 的 harmonize：MDC 的 <code>HarmonizedColors</code> 在 API 30 以下不生效，而且会让类别色跟着主题漂移。</li>
+  <li>护理（<code>#2B6CC4</code>）与海蓝、成长（<code>#28843E</code>）与鼠尾草、健康（<code>#D63744</code>）与玫瑰色相相近。严格遵守「类别色只进浅底圆形图标与图表，按钮和选中态只用主题色」，视觉职责不混淆。护理计时页会同时出现护理蓝的环和海蓝的按钮，验收时实机看一眼。</li>
+  <li><b>计时环算图表</b>：环用类别色（喂奶橙、睡眠靛、护理蓝、活动紫），按钮和选中态仍用主题色。</li>
+  <li><b>类别名称统一</b>：界面上统一叫「尿布」「成长」。现在混着用：分类叫「排泄」「生长」，统计页有「排泄结构」、趋势里的「尿布」、「生长趋势」和「成长曲线百分位」，记录标题是「换尿布（小便）」；改名走 Excel 文案流程，代码里的 <code>DIAPER</code>、<code>GROWTH</code> 不动。WHO 标准保留正式名称「儿童生长标准」。</li>
+  <li><b>色觉障碍（CVD）验算与非色觉冗余（WCAG 1.4.1）</b>：按 Machado 2009 模型（严重度 1.0）模拟红、绿、蓝色盲，算 9 个类别色两两之间的 CIELAB <code>ΔE</code>。最常用的三对都分得开：浅色下喂养–睡眠 <code>118.8 / 127.2 / 90.0</code>、喂养–尿布 <code>50.5 / 63.0 / 93.2</code>、睡眠–尿布 <code>69.1 / 65.2 / 20.8</code>（依次为红 / 绿 / 蓝色盲）；深色下三对最低 <code>25.2</code>。次要类别有几对在色盲下几乎分不开：浅色绿色盲「喂养–里程碑」<code>2.2</code>、「尿布–其他」<code>2.9</code>，红色盲「尿布–其他」<code>6.3</code>，蓝色盲「尿布–成长」<code>4.7</code>；深色绿色盲「健康–成长」<code>2.6</code>、「睡眠–护理」<code>3.8</code>，红色盲「护理–活动」<code>4.2</code>、「尿布–其他」<code>4.6</code>。因此立为硬规：<b>全 App 不只用颜色区分事件</b>——列表与选择器都是「图标形状 + 文字标签 + 类别色」三重编码；24 小时作息图用形状区分（睡眠是实心圆角横条，喂奶是竖刻度线）；体温提示与结构占比图都带状态文字与图标。</li>
+ </ul>
+
+ <h3>状态色：2 个，只用于警示</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>角色</th><th>浅色</th><th>深色（纯黑 OLED）</th><th>用在哪里与对比度</th></tr></thead>
+  <tbody>
+   <tr><td>危险</td><td class="n"><span class="dot" style="background:#D70015"></span>#D70015</td><td class="n"><span class="dot" style="background:#FF6961"></span>#FF6961</td><td>删除等破坏性按钮的红字、校验错误、高烧；白卡 5.38:1、页面底 4.83:1，深卡 6.03:1、纯黑 7.45:1</td></tr>
+   <tr><td>提醒</td><td class="n"><span class="dot" style="background:#B25000"></span>#B25000</td><td class="n"><span class="dot" style="background:#FFB340"></span>#FFB340</td><td>待核对提示、过敏提示、体温偏低和低烧；白卡 5.20:1、页面底 4.66:1，深卡 9.54:1、纯黑 11.77:1</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">放在 <code>common</code>，<code>values</code> 与 <code>values-night</code> 各一份，布局里通过 <code>?attr/colorDanger</code>、<code>?attr/colorWarning</code> 引用，不随主题色变。不借用健康红（那是类别色）和调光琥珀 <code>#9C5C21</code>（只给调光时的主按钮）。提示条用卡片底加状态色的图标和文字，不铺大面积色块；图标和文字同时出现，不只靠颜色。</p>
+
+ <h3>字体：沿用 TextAppearance.BabyCare.*，改数值、补 3 级</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>样式</th><th>iOS 参考（pt）</th><th>字号 / 行高</th><th>字重</th><th>用途</th><th>现在</th></tr></thead>
+  <tbody>
+   <tr><td><code>LargeTitle</code>（新增）</td><td>Large Title 34 / 41</td><td class="n">30 / 38</td><td>700</td><td>页面大标题</td><td>—</td></tr>
+   <tr><td><code>Timer</code>（新增）</td><td>—</td><td class="n">56 / 60</td><td>300，等宽数字</td><td>计时环中央</td><td>Heading1 20sp</td></tr>
+   <tr><td><code>Display1</code></td><td>—</td><td class="n">40 / 46</td><td>600，等宽数字</td><td>状态卡大数字</td><td>32sp Medium</td></tr>
+   <tr><td><code>Display2</code></td><td>Title 1 28 / 34</td><td class="n">26 / 32</td><td>600，等宽数字</td><td>统计 KPI</td><td>24sp Medium</td></tr>
+   <tr><td><code>Heading1</code></td><td>Title 3 20 / 25</td><td class="n">20 / 26</td><td>600</td><td>面板、卡片标题</td><td>20sp Medium</td></tr>
+   <tr><td><code>Heading2</code></td><td>Headline 17 / 22</td><td class="n">17 / 24</td><td>600</td><td>组标题、列表主行强调</td><td>18sp Medium</td></tr>
+   <tr><td><code>Heading3</code></td><td>Callout 16 / 21</td><td class="n">16 / 22</td><td>500</td><td>列表主行</td><td>16sp 常规，与 Body1 相同</td></tr>
+   <tr><td><code>Body1</code></td><td>Body 17 / 22</td><td class="n">16 / 24</td><td>400</td><td>正文</td><td>16sp + 4dp 行距</td></tr>
+   <tr><td><code>Body2</code></td><td>Subheadline 15 / 20</td><td class="n">15 / 21</td><td>400</td><td>二级信息</td><td>14sp</td></tr>
+   <tr><td><code>Label</code></td><td>Footnote 13 / 18</td><td class="n">13 / 18</td><td>400</td><td>辅助说明、时间</td><td>12sp</td></tr>
+   <tr><td><code>Caption</code>（新增）</td><td>Caption 1 12 / 16</td><td class="n">12 / 16</td><td>400</td><td>只用于图表刻度</td><td>—</td></tr>
+   <tr><td><code>Action</code></td><td>Headline 17 / 22</td><td class="n">17 / 22</td><td>600</td><td>按钮文字</td><td>14sp Medium</td></tr>
+  </tbody>
+ </table></div>
+ <div class="type-scale" aria-label="字阶示例">
+  <div><small>Timer · 56 / 300</small><span style="font-size:56px;font-weight:300;line-height:1.05;letter-spacing:-1px">12:41</span></div>
+  <div><small>LargeTitle · 30 / 700</small><span style="font-size:30px;font-weight:700">今天</span></div>
+  <div><small>Display1 · 40 / 600</small><span style="font-size:40px;font-weight:600;letter-spacing:-.5px">42<small style="font-size:16px;color:var(--ink2)">分钟</small></span></div>
+  <div><small>Heading2 · 17 / 600</small><span style="font-size:17px;font-weight:600">时间线 · 喂奶 6次</span></div>
+  <div><small>Body1 · 16 / 400</small><span style="font-size:16px">建议 17:32–18:13 小睡，依据最近 10次记录</span></div>
+  <div><small>Label · 13 / 400</small><span style="font-size:13px;color:var(--ink2)">13分钟前 · 140 ml</span></div>
+ </div>
+ <ul style="margin-top:12px">
+  <li>行高写进 TextAppearance：MDC 1.14 的 MaterialTextView 会从 textAppearance 读取 <code>lineHeight</code>（已在 1.14.0 的类文件里确认）。</li>
+  <li>字重用 <code>android:textFontWeight</code>（API 28+），系统没有对应字重时回落到最接近的一档。中文由系统的 CJK 字体渲染，实际粗细以实机截图为准。</li>
+  <li>数字统一开 <code>fontFeatureSettings="tnum"</code>，计时跳动时宽度不变。大号数字（Timer、Display1、Display2）也用系统字体，暂不打包字体文件（已确认）。不少国产机型把系统字体换成了厂商字体，数字宽度和细体效果各不相同；字体里没有 300 字重时，Timer 会用最接近的字重显示。P1（设计系统）在组件展示页上对比几台常见机型，效果不好再议。本文概念稿里的数字用 Inter 渲染，只作示意。</li>
+  <li>和 iOS 的差别：iOS 默认字阶只有 Headline 是半粗，其余是常规字重；我们的标题用 600–700，和 iOS 26 在提示框、引导页加粗的方向一致；大标题比 iOS 小 4（中文字面比拉丁字母满，34 显得过大）；正文用 16 而不是 17，沿用 Android 的正文习惯，中文另加大行高；最小 12，iOS 是 11。</li>
+  <li>Android 14 起大字号是非线性放大，56sp 的计时数字在 200% 下不会翻倍；最小字号 12sp 只给图表刻度。</li>
+ </ul>
+
+ <h3>数字、时长与时间格式</h3>
+ <p>带数字的文案一律用资源占位符拼接，格式字符串和其他文案一样先写 Excel（见「技术方案 · 文案与多语言」），中文界面不出现「9h 5m」这类英文缩写。中文沿用现有文案的写法：数字和紧跟的中文单位之间不加空格（「13分钟前」「9小时5分」）；前面的中文词和数字之间留一个空格（现有 <code>today_count</code> 是「今日 %1$d次」）；拉丁单位前加空格（「680 ml」「6.9 kg」）。</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>用途</th><th>中文</th><th>English</th><th>资源</th></tr></thead>
+  <tbody>
+   <tr><td>时长，1 小时以上</td><td class="n">9小时5分</td><td class="n">9 hr 5 min</td><td>复用 <code>hour_min_format</code></td></tr>
+   <tr><td>时长，紧凑位置（小组件、状态卡右上）</td><td class="n">9小时5分</td><td class="n">9h 5m</td><td>复用 <code>summary_duration_hours_minutes_compact</code>，英文从「9H 5m」改为「9h 5m」；代码没用到的 <code>duration_format_short</code> 从 Excel 删掉</td></tr>
+   <tr><td>时长，不到 1 小时</td><td class="n">42分钟</td><td class="n">42 min</td><td>复用 <code>min_format</code></td></tr>
+   <tr><td>计时中</td><td class="n">12:41 / 1:25:08</td><td class="n">同左</td><td>数字时钟，不翻译；满 1 小时显示时:分:秒</td></tr>
+   <tr><td>计时结果（胶囊提示、记录详情）</td><td class="n">12分08秒</td><td class="n">12 min 8 s</td><td>新增，替换确认框里的「0.74 分钟」</td></tr>
+   <tr><td>相对时间</td><td class="n">13分钟前 / 2小时前</td><td class="n">13 min ago / 2 hr ago</td><td>复用 <code>relative_time_minutes_ago_format</code>、<code>relative_time_hours_ago_format</code></td></tr>
+   <tr><td>预测倒计时</td><td class="n">38分钟后 / 2小时44分后 / 现在 / 已过预计时间</td><td class="n">in 38 min / in 2 hr 44 min / now / past expected time</td><td>新增，替换现在的 <code>remain_time</code>「最晚还有%1$s」：窗口开始前数到开始，窗口内显示「现在」，过了窗口显示「已过预计时间」</td></tr>
+   <tr><td>今日次数</td><td class="n">今日 6次</td><td class="n">Today: 6</td><td>复用 <code>today_count</code></td></tr>
+   <tr><td>尿布湿脏</td><td class="n">3湿 2脏</td><td class="n">3 wet · 2 dirty</td><td>新增；湿 = 小便 + 混合，脏 = 大便 + 混合，所以两数之和可以大于次数</td></tr>
+   <tr><td>奶量、体重、身高</td><td class="n">680 ml / 6.9 kg</td><td class="n">同左</td><td>单位跟随 <code>UnitConfig</code></td></tr>
+   <tr><td>统计 KPI 的平均值</td><td class="n">13.3小时 / 6.8次 / 7次</td><td class="n">13.3 hr / 6.8 / 7</td><td>新增，只用在统计 KPI 这类三列窄格：平均时长用小时、保留一位小数（「13小时18分」放不下）；平均次数保留一位小数，整数不带「.0」</td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>形状、间距与阴影</h3>
+ <div class="cols2">
+  <div class="card"><h3>圆角</h3><ul>
+   <li>类别图标：浅底圆形，列表里 32dp、面板里 44dp，图形 18–22dp。</li>
+   <li>输入行、分段轨道 10dp，分段滑块 8dp；分组列表 16dp；卡片 22dp。</li>
+   <li>底部面板顶部圆角 28dp、底部贴边并自动加导航栏 inset（不再四周悬空 8dp，避免在 Android 三键导航栏上方留缝）；提示框 24dp；按钮、chip 全圆角。</li>
+   <li>嵌套时内圆角 = 外圆角 − 间距，保持同心。</li>
+   <li>使用标准圆角（<code>ShapeAppearanceModel</code> / XML shape），首轮不做连续曲率 <code>graphics-shapes</code> 自定义 Drawable，降低维护成本。</li>
+  </ul></div>
+  <div class="card"><h3>间距与阴影</h3><ul>
+   <li>4dp 网格；页面左右 16dp；卡片内边距 14–16dp；分组之间 24dp；组标题到组 6dp。</li>
+   <li>列表行最低 48dp，首页的记录行 ≥56dp；图标到文字 12dp。</li>
+   <li>首页一屏维持三组骨架：状态卡、最近记录、「今天的记录」入口（仅在有第二条并发计时/待核对会话时动态展开次级提示条）；组之间 16dp 以上。</li>
+   <li>只有浮层有阴影：面板、胶囊提示、提示框，下移 6dp、模糊 24dp、黑色 12–18%。卡片不加阴影，只靠底色区分。</li>
+  </ul></div>
+ </div>
+
+ <h3>材质：高不透明浮层 + 标准遮罩，不做跨窗口模糊</h3>
+ <p>极简优先，浮层用不透明实色加轻量遮罩。Android 的跨窗口模糊（<code>FLAG_BLUR_BEHIND</code>，API 31+）只在部分设备上支持，AOSP 文档写明省电模式、多媒体隧道和设备或 GPU 不支持时会被关掉；国产 ROM 上的表现没有验证过。兼容成本高、用户感知低，所以第 4 版放弃跨窗口模糊与三方 BlurView。</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>位置</th><th>浅色</th><th>深色（OLED）</th><th>实现方式</th></tr></thead>
+  <tbody>
+   <tr><td>顶栏（滚动后）</td><td>白 88%，下缘 16dp 渐隐，不画分隔线</td><td><code>#1C1C1E</code> 88%，同样渐隐</td><td><code>BaseToolbar</code> 滚动透明底 + 渐变 Drawable</td></tr>
+   <tr><td>半屏面板</td><td>不透明白卡 <code>#FFFFFF</code>，背后压暗 24%</td><td>不透明深卡 <code>#1C1C1E</code>，背后压暗 45%</td><td>MDC <code>BottomSheetDialogFragment</code> 默认遮罩 + 自定义背景</td></tr>
+   <tr><td>全屏面板、提示框、长按菜单</td><td>不透明；提示框背后压暗 28%</td><td>不透明；背后压暗 48%</td><td><code>MaterialAlertDialogBuilder</code> / <code>ListPopupWindow</code></td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>动效：弹簧参数参照 iOS 的预设</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>名称</th><th>SpringForce 参数</th><th>参照 iOS</th><th>用在</th></tr></thead>
+  <tbody>
+   <tr><td>smooth</td><td class="n">刚度 158，阻尼比 1.0</td><td><code>.smooth</code>：0.5 秒，无回弹</td><td>页面切换、面板升起</td></tr>
+   <tr><td>snappy</td><td class="n">刚度 158，阻尼比 0.85</td><td><code>.snappy</code>：0.5 秒，小回弹（取 0.15）</td><td>分段滑块、开关</td></tr>
+   <tr><td>quick</td><td class="n">刚度 439，阻尼比 0.85</td><td>无对应预设：0.3 秒，回弹 0.15</td><td>按下缩到 0.97、松开回弹</td></tr>
+   <tr><td>bouncy</td><td class="n">刚度 158，阻尼比 0.7</td><td><code>.bouncy</code>：0.5 秒，较大回弹（取 0.3）</td><td>保存成功的对勾、里程碑</td></tr>
+  </tbody>
+ </table></div>
+ <ul style="margin-top:12px">
+  <li>换算：刚度 = (2π ÷ 时长)²，阻尼比 = 1 − 回弹（WWDC23《Animate with springs》给出的换算）。Apple 文档只写了三个预设默认 0.5 秒、回弹依次为无、小、较大；0.15 和 0.3 是我们取的值。</li>
+  <li>页面切换：改为按需 Fragment 栈（见「技术方案」）后，转场用 AndroidX Transition（1.5.0 起，MDC 1.14 已带）或 <code>R.animator</code> 资源，系统预测性返回才能跟手；<code>R.anim</code> 和框架自带的 Transition 不支持。同一个事务里的 Fragment 都要用这两类之一（Fragment 1.7.1 起的规则）。</li>
+  <li>系统「移除动画」打开时，弹簧和位移都改为直接切换：API 26 起用 <code>ValueAnimator.areAnimatorsEnabled()</code> 判断，API 24–25 读 <code>Settings.Global.ANIMATOR_DURATION_SCALE</code> 是否为 0。</li>
+  <li>我们在 components 里定义统一的 <code>BabyCareMotion</code>，集中管理弹簧预设与按下反馈。</li>
+ </ul>
+
+ <h3>触感</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>时机</th><th>常量</th><th>最低 API</th><th>iOS 对应</th></tr></thead>
+  <tbody>
+   <tr><td>开始计时、保存成功</td><td><code>CONFIRM</code></td><td class="n">30</td><td>通知反馈 success</td></tr>
+   <tr><td>撤销、删除、校验失败</td><td><code>REJECT</code></td><td class="n">30</td><td>通知反馈 error</td></tr>
+   <tr><td>换侧、分段切换</td><td><code>SEGMENT_TICK</code></td><td class="n">34</td><td>选择反馈 selectionChanged</td></tr>
+   <tr><td>开关</td><td><code>TOGGLE_ON</code> / <code>TOGGLE_OFF</code></td><td class="n">34</td><td>—</td></tr>
+   <tr><td>滚轮每经过一格</td><td><code>CLOCK_TICK</code></td><td class="n">21</td><td>选择反馈 selectionChanged</td></tr>
+   <tr><td>长按出菜单</td><td><code>LONG_PRESS</code></td><td>早于 24</td><td>冲击反馈 impact</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">统一走 <code>ViewCompat.performHapticFeedback</code> + <code>HapticFeedbackConstantsCompat</code>，低版本由 core 自动换成可用的常量。不需要 VIBRATE 权限，并遵守系统的触感开关。HIG 要求每种触感只用于它的本意，这里也只在表里这些时机触发。</p>
+
+ <h3>组件：MDC 只当引擎，外观都是自己的样式</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>组件</th><th>外观</th><th>基于</th><th>样式 / 类名</th></tr></thead>
+  <tbody>
+   <tr><td>主按钮</td><td>胶囊，高 50dp，主题色底白字</td><td>MaterialButton</td><td><code>Widget.BabyCare.Button.Filled</code></td></tr>
+   <tr><td>次按钮</td><td>胶囊，选中底 + 强调字</td><td>MaterialButton</td><td><code>Widget.BabyCare.Button.Tinted</code></td></tr>
+   <tr><td>文字按钮</td><td>无底，强调字</td><td>MaterialButton</td><td><code>Widget.BabyCare.Button.Plain</code></td></tr>
+   <tr><td>圆形图标按钮</td><td>34dp 填充色圆，触控区 48dp</td><td>MaterialButton</td><td><code>Widget.BabyCare.Button.Icon</code></td></tr>
+   <tr><td>分段控件</td><td>灰轨 + 白滑块（200% 字号溢出可两行或退化横滚）</td><td>自绘</td><td><code>SegmentedControlView</code></td></tr>
+   <tr><td>开关</td><td>胶囊开关</td><td>MaterialSwitch</td><td><code>Widget.BabyCare.Switch</code></td></tr>
+   <tr><td>选项 chip</td><td>胶囊；选中为选中底 + 强调字；放不下时一行横滑</td><td>Chip（Filter）+ ChipGroup，横滑时外包 HorizontalScrollView</td><td><code>Widget.BabyCare.Chip</code>；横滑行接扩展后的 <code>HorizontalNestedScrollTouchDelegate</code>（见「交互规则」）</td></tr>
+   <tr><td>分组列表</td><td>圆角组、缩进分隔线、首尾项独立圆角裁切水波纹</td><td>RecyclerView 装饰 + Item Shape</td><td><code>GroupedInsetDecoration</code></td></tr>
+   <tr><td>表单行</td><td>左标签右数值，点开编辑，错误写在行下（大字号可纵排）</td><td>TextInputLayout（无边框） / 选择行</td><td><code>FormRowView</code>（替换假输入 EditText 与原生 Spinner）</td></tr>
+   <tr><td>加载指示器</td><td>跟随主题色的圆形线性进度环</td><td>CircularProgressIndicator</td><td><code>Widget.BabyCare.Progress</code>（替换 <code>view_page_state</code> / 列表原生 ProgressBar；<code>BabyCareLoadingPopup</code> 的全屏转圈改为页面内局部转圈）</td></tr>
+   <tr><td>底部面板</td><td>两档高度、抓手、顶部 28dp 圆角、底部贴边并加导航栏 inset；手指在滚轮或列表上时不响应下拉</td><td>BottomSheetDialogFragment</td><td><code>BabyCareSheet</code>（替换 <code>BabyCareBottomSheetPopup</code>）</td></tr>
+   <tr><td>选项面板</td><td>分组列表式的单选面板，选中打勾；用于性别、血型、去重时间窗、导入方式</td><td>BottomSheetDialogFragment</td><td><code>BabyCareChoiceSheet</code>（替换 <code>BabyCareChoicePopup</code>）</td></tr>
+   <tr><td>日期时间面板</td><td>两列滚轮（时、分）+ 日期 chip；另有只选时间的模式（护眼调光时段用）</td><td>BottomSheetDialogFragment</td><td><code>BabyCareDateTimeSheet</code>（替换 <code>BabyCareDateTimePopup</code>）</td></tr>
+   <tr><td>提示框</td><td>标题左对齐，按钮全宽上下排列</td><td>MaterialAlertDialogBuilder</td><td><code>ThemeOverlay.BabyCare.Alert</code>（替换 <code>ConfirmPopup</code>）</td></tr>
+   <tr><td>胶囊提示</td><td>深色胶囊 + 一个动作（「撤销」或「继续计时」）</td><td>Snackbar</td><td><code>BabyCareSnackbar</code></td></tr>
+   <tr><td>大标题顶栏</td><td>大标题 ↔ 小标题</td><td>BaseToolbar</td><td>大标题模式</td></tr>
+   <tr><td>类别图标</td><td>浅底圆形 + 类别色线条图形</td><td>ImageView</td><td><code>CategoryIconView</code></td></tr>
+   <tr><td>首页记录行</td><td>左侧图标+严格等高双行文案（距上次 + 今日总量），右侧 48dp「+」</td><td>baby_recyclerview</td><td><code>item_dashboard_record_row</code></td></tr>
+   <tr><td>计时环</td><td>60 秒呼吸圆环 + 大号等宽数字（不画无上限的假总进度）</td><td>自绘</td><td><code>TimerRingView</code>（重写 RecordTimerPanelView）</td></tr>
+   <tr><td>时间线行</td><td>时间、类别图标、标题、数值</td><td>baby_recyclerview</td><td><code>item_timeline_row</code></td></tr>
+   <tr><td>页面状态</td><td>线性图标 + 一句说明 + 一个按钮</td><td>PageStateView</td><td>换外观</td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>图标：用 Lucide + Lucide Lab，补画约 14 个婴儿图形</h3>
+ <p>SF Symbols 不能用。已确认用 Lucide + Lucide Lab，并按同一网格补画库里没有的婴儿图形。下表是选型时比较的三个图标库，许可和图标名都按仓库目录逐个核对过：</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>图标库</th><th>许可</th><th>风格</th><th>婴儿相关（已核对的图标名）</th><th>缺的</th></tr></thead>
+  <tbody>
+   <tr><td><b>Lucide + Lucide Lab</b>（已选）</td><td>ISC</td><td>只有描边：24 网格、2px 线、圆头圆角，和 SF Symbols 常规字重的线性款最接近；概念稿就是这个风格</td><td>Lab：<a href="https://lucide.dev/icons/lab/bottle-baby"><code>bottle-baby</code></a>、<a href="https://lucide.dev/icons/lab/diaper"><code>diaper</code></a>、<a href="https://lucide.dev/icons/lab/pram"><code>pram</code></a>、<a href="https://lucide.dev/icons/lab/stroller"><code>stroller</code></a>、<a href="https://lucide.dev/icons/lab/baby-pacifier"><code>baby-pacifier</code></a>；主库：<a href="https://lucide.dev/icons/baby"><code>baby</code></a>、<a href="https://lucide.dev/icons/moon"><code>moon</code></a>、<a href="https://lucide.dev/icons/thermometer"><code>thermometer</code></a>、<a href="https://lucide.dev/icons/pill"><code>pill</code></a>、<a href="https://lucide.dev/icons/syringe"><code>syringe</code></a>、<a href="https://lucide.dev/icons/stethoscope"><code>stethoscope</code></a>、<a href="https://lucide.dev/icons/ruler"><code>ruler</code></a>、<a href="https://lucide.dev/icons/weight"><code>weight</code></a>、<a href="https://lucide.dev/icons/bath"><code>bath</code></a>、<a href="https://lucide.dev/icons/scissors"><code>scissors</code></a>、<a href="https://lucide.dev/icons/droplet"><code>droplet</code></a></td><td>母乳、婴儿床、牙齿；没有填充款</td></tr>
+   <tr><td>Material Symbols Rounded</td><td>Apache 2.0</td><td>可变字重和填充，圆角款，但造型仍是 Material 的</td><td><code>breastfeeding</code>、<code>crib</code>、<code>child_care</code>、<code>baby_changing_station</code>、<code>vaccines</code>、<code>monitor_weight</code>、<code>dentistry</code>、<code>pediatrics</code>，覆盖最全</td><td>奶瓶、尿布</td></tr>
+   <tr><td>Phosphor</td><td>MIT</td><td>6 种字重，含填充和双色，字重体系最像 SF Symbols</td><td><code>baby</code>、<code>baby-carriage</code>、<code>tooth</code>、<code>thermometer</code>、<code>syringe</code></td><td>奶瓶、母乳、尿布、婴儿床、体重秤</td></tr>
+  </tbody>
+ </table></div>
+ <ul style="margin-top:12px">
+  <li><b>为什么选 Lucide + Lucide Lab</b>：最常用的两个类别（奶瓶、尿布）只有它有现成图形；纯描边的图形好补画，自绘的图标容易和库里的保持一致；造型没有 Material 的痕迹。代价是没有填充款，选中态改用浅底和对勾表达。Lab 是社区收录的实验集，每个图标用之前要逐个审过。</li>
+  <li><b>规格与严格分层（消除 103/110 矢量 <code>?attr/</code> 平台陷阱）</b>：24 画布、2 描边、圆头圆角，放在类别浅底圆形里时显示为 18–22dp；全 App 只用这一种风格。所有矢量转成 VectorDrawable 放进 <code>common</code>，强制按渲染进程拆分为两层：
+   <ul>
+    <li><b>应用内图标（<code>ic_cat_*</code> 类别、<code>ic_sym_*</code> 通用）</b>：XML 路径统一写中性单色 <code>#FF000000</code>，<b>禁止在矢量路径内写 <code>?attr/</code></b>，着色一律交由调用方 <code>app:tint</code> 或 <code>DrawableCompat.setTint</code>，彻底杜绝深浅切肤缓存错色。</li>
+    <li><b>系统表层图标</b>：由 SystemUI 或桌面在 App 主题之外加载，矢量里不能有 <code>?attr/</code>，也不能靠 tint 着色。分两种：
+     <ul>
+      <li><code>ic_stat_*</code>（通知小图标）、<code>ic_qs_*</code>（快速设置磁贴）：纯白 <code>#FFFFFFFF</code> 单色轮廓、24dp 画布，没有渐变和背景色块（同步替换现在提醒通知里的 <code>ic_baby_default</code>）。</li>
+      <li><code>ic_shortcut_*</code>（快捷方式）：按 Android 快捷方式图标规范，44dp 浅灰圆底 <code>#F5F5F5</code> 加 24dp 图形，图形用启动图标的品牌色、颜色直接写进矢量（快捷方式图标不支持 tint）；做成自适应图标的前景和背景两层。纯白图形在快捷方式上会看不见。</li>
+     </ul>
+    </li>
+   </ul>
+  </li>
+  <li><b>方向镜像</b>：支持的 5 种语言都不是从右往左书写，镜像不作为验收项。布局继续用 Start / End；向前、向后类图标（<code>chevron-left</code>、<code>chevron-right</code>、<code>rotate-ccw</code>）顺手设 <code>android:autoMirrored="true"</code>，其余保持默认。</li>
+  <li><b>要补画的</b>：母乳、大便、混合（尿布）、混合（喂养）、头围、翻身、坐、爬、站、第一颗牙、清洁鼻子、趴卧练习、拍嗝、吐奶，再加新的启动图标。Lucide 里的 <code>person-sitting</code>、<code>person-walking</code> 是成人比例，不用于里程碑。</li>
+  <li><b>桌面自适应图标与品牌闭环</b>：旧的两套尿布图标、火柴人里程碑和莲花形图标全部删除。新启动图标严格遵循 Android Adaptive Icon 规范（108dp 画布、16.67% inset、66dp 安全圆、纯 Alpha <code>&lt;monochrome&gt;</code> 层无底色无阴影、不按性别与深浅色区分），并同步提取一份 24dp 极简轮廓作为通用通知小图标 <code>ic_stat_babycare</code>，打通「桌面图标 ↔ 启动画面 ↔ 通知栏」品牌一致性。图形方向还没定：P1 先画 2–3 个候选，每个附桌面、启动画面和通知栏 24dp 三处预览，你选定后再做单色层和 <code>ic_stat_babycare</code>。</li>
+ </ul>
+ <details><summary>业务图标替换表（按现有 EventType、FeedingType 和状态图标；点图标名在 lucide.dev 看图形）</summary>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>类别</th><th>类别图标</th><th>子类 → 新图形</th></tr></thead>
+   <tbody>
+    <tr><td>喂养</td><td>Lab <a href="https://lucide.dev/icons/lab/bottle-baby"><code>bottle-baby</code></a></td><td>母乳 → 自绘；配方奶 → <a href="https://lucide.dev/icons/lab/bottle-baby"><code>bottle-baby</code></a>；混合 → 自绘组合；辅食 → <a href="https://lucide.dev/icons/soup"><code>soup</code></a>；其他 → <a href="https://lucide.dev/icons/milk"><code>milk</code></a></td></tr>
+    <tr><td>睡眠</td><td><a href="https://lucide.dev/icons/moon"><code>moon</code></a></td><td>状态图标：醒着 → <a href="https://lucide.dev/icons/sun"><code>sun</code></a>；睡着 → <a href="https://lucide.dev/icons/moon"><code>moon</code></a>；喂奶中 → <a href="https://lucide.dev/icons/lab/bottle-baby"><code>bottle-baby</code></a></td></tr>
+    <tr><td>尿布</td><td>Lab <a href="https://lucide.dev/icons/lab/diaper"><code>diaper</code></a></td><td>小便 → <a href="https://lucide.dev/icons/droplet"><code>droplet</code></a>；大便 → 自绘；混合 → 自绘组合；干净 → <a href="https://lucide.dev/icons/sparkles"><code>sparkles</code></a>。删除 <code>ic_event_diaper_*</code>、<code>ic_record_diaper_*</code> 两套</td></tr>
+    <tr><td>健康</td><td><a href="https://lucide.dev/icons/heart-pulse"><code>heart-pulse</code></a></td><td>体温 → <a href="https://lucide.dev/icons/thermometer"><code>thermometer</code></a>；用药 → <a href="https://lucide.dev/icons/pill"><code>pill</code></a>；疫苗 → <a href="https://lucide.dev/icons/syringe"><code>syringe</code></a>；就医 → <a href="https://lucide.dev/icons/stethoscope"><code>stethoscope</code></a>；症状 → <a href="https://lucide.dev/icons/clipboard-plus"><code>clipboard-plus</code></a></td></tr>
+    <tr><td>成长</td><td><a href="https://lucide.dev/icons/sprout"><code>sprout</code></a></td><td>体重 → <a href="https://lucide.dev/icons/weight"><code>weight</code></a>；身高 → <a href="https://lucide.dev/icons/ruler"><code>ruler</code></a>；头围 → 自绘</td></tr>
+    <tr><td>里程碑</td><td><a href="https://lucide.dev/icons/star"><code>star</code></a></td><td>翻身、坐、爬、站 → 自绘一组同比例的婴儿姿态；走 → <a href="https://lucide.dev/icons/footprints"><code>footprints</code></a>；第一个词 → <a href="https://lucide.dev/icons/speech"><code>speech</code></a>；第一颗牙 → 自绘；自定义 → <a href="https://lucide.dev/icons/sparkles"><code>sparkles</code></a></td></tr>
+    <tr><td>护理</td><td><a href="https://lucide.dev/icons/bath"><code>bath</code></a></td><td>洗澡 → <a href="https://lucide.dev/icons/bath"><code>bath</code></a>；剪指甲 → <a href="https://lucide.dev/icons/scissors"><code>scissors</code></a>；护肤 → <a href="https://lucide.dev/icons/droplets"><code>droplets</code></a>；按摩 → <a href="https://lucide.dev/icons/hand-heart"><code>hand-heart</code></a>；清洁鼻子 → 自绘；清洁耳朵 → <a href="https://lucide.dev/icons/ear"><code>ear</code></a></td></tr>
+    <tr><td>活动</td><td><a href="https://lucide.dev/icons/sun"><code>sun</code></a></td><td>户外 → <a href="https://lucide.dev/icons/trees"><code>trees</code></a>；趴卧练习 → 自绘；游泳 → <a href="https://lucide.dev/icons/waves-horizontal"><code>waves-horizontal</code></a>；玩耍 → <a href="https://lucide.dev/icons/toy-brick"><code>toy-brick</code></a></td></tr>
+    <tr><td>其他</td><td><a href="https://lucide.dev/icons/ellipsis"><code>ellipsis</code></a></td><td>拍嗝 → 自绘；哭闹 → <a href="https://lucide.dev/icons/face-slightly-frowning"><code>face-slightly-frowning</code></a>；吐奶 → 自绘；自定义 → <a href="https://lucide.dev/icons/pencil"><code>pencil</code></a></td></tr>
+    <tr><td>通用操作</td><td>—</td><td>向上 <a href="https://lucide.dev/icons/chevron-left"><code>chevron-left</code></a>*、进入 <a href="https://lucide.dev/icons/chevron-right"><code>chevron-right</code></a>*、展开/收起 <a href="https://lucide.dev/icons/chevron-down"><code>chevron-down</code></a> / <a href="https://lucide.dev/icons/chevron-up"><code>chevron-up</code></a>、关闭 <a href="https://lucide.dev/icons/x"><code>x</code></a>、添加 <a href="https://lucide.dev/icons/plus"><code>plus</code></a>、完成 <a href="https://lucide.dev/icons/check"><code>check</code></a>、撤销 <a href="https://lucide.dev/icons/rotate-ccw"><code>rotate-ccw</code></a>*、改时间 <a href="https://lucide.dev/icons/clock-4"><code>clock-4</code></a>、设置 <a href="https://lucide.dev/icons/settings"><code>settings</code></a>、提醒 <a href="https://lucide.dev/icons/bell"><code>bell</code></a>、日历 <a href="https://lucide.dev/icons/calendar"><code>calendar</code></a>、计时 <a href="https://lucide.dev/icons/timer"><code>timer</code></a>、暂停 <a href="https://lucide.dev/icons/pause"><code>pause</code></a>、开始 <a href="https://lucide.dev/icons/play"><code>play</code></a>、删除 <a href="https://lucide.dev/icons/trash"><code>trash</code></a>、编辑 <a href="https://lucide.dev/icons/pencil"><code>pencil</code></a>、分享 <a href="https://lucide.dev/icons/share"><code>share</code></a>、本机数据 <a href="https://lucide.dev/icons/lock"><code>lock</code></a></td></tr>
+    <tr><td>状态、引导与预警</td><td>—</td><td>离线隐私盾 <a href="https://lucide.dev/icons/shield-check"><code>shield-check</code></a>、空日历 <a href="https://lucide.dev/icons/calendar-off"><code>calendar-off</code></a>、加载失败 <a href="https://lucide.dev/icons/circle-exclamation-point"><code>circle-exclamation-point</code></a>、通知被拦截 <a href="https://lucide.dev/icons/bell-off"><code>bell-off</code></a>、深夜护眼 <a href="https://lucide.dev/icons/moon-star"><code>moon-star</code></a>、过敏原/核对预警 <a href="https://lucide.dev/icons/triangle-exclamation-point"><code>triangle-exclamation-point</code></a>、高热警示 <a href="https://lucide.dev/icons/flame"><code>flame</code></a></td></tr>
+    <tr><td>档案、设置与备份</td><td>—</td><td>生日 <a href="https://lucide.dev/icons/cake"><code>cake</code></a>、出生体重 <a href="https://lucide.dev/icons/scale"><code>scale</code></a>、出生身高 <a href="https://lucide.dev/icons/ruler"><code>ruler</code></a>、血型 <a href="https://lucide.dev/icons/droplet"><code>droplet</code></a>、单位 <a href="https://lucide.dev/icons/sliders-horizontal"><code>sliders-horizontal</code></a>、语言 <a href="https://lucide.dev/icons/globe"><code>globe</code></a>、导出备份 <a href="https://lucide.dev/icons/upload"><code>upload</code></a>、导入备份 <a href="https://lucide.dev/icons/download"><code>download</code></a>、去重规则 <a href="https://lucide.dev/icons/copy-check"><code>copy-check</code></a>、历史导入报告 <a href="https://lucide.dev/icons/file-clock"><code>file-clock</code></a>、隐私与许可 <a href="https://lucide.dev/icons/file-lock"><code>file-lock</code></a></td></tr>
+    <tr><td>系统表层</td><td>—</td><td>纯白单色：<code>ic_stat_babycare</code>（通用通知，从新启动图标提取 24dp 轮廓；6 种活动 / 护理计时通知复用此图标，不另加）、<code>ic_stat_feeding</code>、<code>ic_stat_sleep</code>、<code>ic_qs_babycare</code>（快速设置磁贴）；浅灰圆底加品牌色图形：<code>ic_shortcut_feeding / sleep / diaper</code>（快捷方式）</td></tr>
+   </tbody>
+  </table></div>
+  <p class="note">带 <code>*</code> 标记的方向性图标设 <code>android:autoMirrored="true"</code>。未标 Lab 的都在 Lucide 主库。图标名按 2026 年 12 月的仓库目录核对（第 6 版把 <code>trash-2</code>、<code>circle-alert</code>、<code>triangle-alert</code>、<code>file-lock-2</code> 改成了仓库里的现名）；Lucide 会改名和合并图标，落地时以当时的版本为准。</p>
+ </details>
+</div></section>
+
+<section id="screens"><div class="wrap">
+ <h2>页面规格</h2>
+ <p class="lede">每页写结构、状态和要动的代码。首页、抽屉、计时、尿布面板、设置的概念稿在前文，配方奶、其他记录面板和统计的在下面。</p>
+
+ <div class="scr"><div>
+  <h3>今天（首页）</h3>
+  <ul>
+   <li><b>原则</b>：维持 3 块极简骨架（状态卡、最近记录、「今天的记录」），不加浮动条、不放 24 小时节律条、同一入口不出现两次；同时守住 <code>DESIGN.md</code>「第一层是生活规律仪表盘」底线：「现在」和「接下来」都在状态卡里，下方「最近」列表保持等高双行。</li>
+   <li><b>顶部</b>：左上头像和宝宝名字、月龄，点按打开抽屉。右上角不加统计图标（现在也没有）；统计从「今天的记录」和抽屉进入。不用大标题。</li>
+   <li><b>状态卡（现在 + 接下来）</b>：
+    <ul>
+     <li><b>上部（现在）</b>：左上是当前状态（醒着 · 16:12 醒来 / 睡着 / 喂奶中 / 已暂停 / 待保存 / 待核对），右上固定显示今日睡眠总量（「今日已睡 9小时5分」）；中央是大号等宽时长；下方是全宽主按钮（醒着「开始睡觉」、睡着「醒了」、计时中「结束」、待保存「去保存」、待核对「去核对」）。点上部主体进对应记录页（补记或调整计时）。首页现在已经能显示待保存和待核对，这里只换外观。</li>
+     <li><b>底部双列预测带（接下来）</b>：主按钮下方一条 0.5dp 细线，中间一条 0.5dp 竖线分成两列，不套边框或子卡片。每列三行：类别色 6dp 圆点加「预计小睡 / 预计喂奶」；等宽时间区间（17:32–18:13）；倒计时（「38分钟后」）。文字用主文字色和二级文字色，不用主题色冒充链接。</li>
+     <li><b>预测带规则</b>：
+      <ul>
+       <li>某类有没结束的计时（进行中、暂停、待保存、待核对）时，隐藏这一类的预测：喂奶中不显示「预计喂奶」，睡着时不显示「预计小睡」。</li>
+       <li>第三行平时是倒计时；进入窗口显示「现在」，过了窗口显示「已过预计时间」；低置信度或按月龄估算时改显示「按月龄参考」这类说明，代替倒计时。</li>
+       <li>点预测带弹出说明面板：依据（「基于最近 10次记录」）、置信度和「不是医疗建议」。</li>
+       <li>只剩一项时变成单行；两项都没有时整条隐藏。数据还不够预测时（如新宝宝的前几天）显示一行灰字「再记几次，这里会显示下次喂奶和小睡的预测」，够了就消失。</li>
+       <li>150% / 200% 字号或窄屏时两列改为上下两行（沿用 <code>AdaptiveRowLayout</code> 的做法），不拆字换行。</li>
+      </ul>
+     </li>
+    </ul>
+   </li>
+   <li><b>并发计时次级条（按需出现）</b>：有第二条没结束的计时时（如夜里边睡边亲喂，或 6 种活动 / 护理在计时、暂停、待保存、待核对），状态卡下方出现一条紧凑横条，点按直达对应计时页；没有时不占空间。</li>
+   <li><b>最近记录（等高双行）</b>：喂奶、尿布两行加「其他记录」。每行左侧 32dp 浅底圆图标，中间主副两行文字，右侧一个 48dp 的「+」或「›」：
+    <ul>
+     <li><b>喂奶行</b>：主行「喂奶 · 13分钟前」；副行「今日 6次 · 1小时11分」，当天有瓶喂时显示奶量「今日 6次 · 680 ml」。点行打开喂养页。「+」跟随上次的喂养方式：母乳或混合 → 选左 / 右开始计时；配方奶 → 打开奶量面板，预填上次奶量，确认即保存（和喂奶页的配方奶表单是同一个组件）；辅食或其他 → 打开对应的小表单。App 外的「开始喂奶」共用这条规则（见「App 外能力 · 快捷方式、磁贴、提醒」）。</li>
+     <li><b>尿布行</b>：主行「尿布 · 2小时前」；副行「今日 5次 · 3湿 2脏」。点行或「+」打开一键尿布面板。</li>
+     <li><b>其他记录行</b>：主行「其他记录」；副行「健康、成长、里程碑等」。点开其他事件分组面板（常用置顶 + 6 大类）。</li>
+    </ul>
+   </li>
+   <li><b>今天的记录</b>：一行入口，显示条数，点开进入统计的日视图（24 小时作息条 + 当天记录；点行编辑，长按出菜单删除或进编辑页删除，删除后 5 秒可撤销；不用边缘左滑删除，免得和全面屏返回手势冲突）。</li>
+   <li><b>空状态</b>：
+    <ul>
+     <li>一条记录都没有：状态卡的大数字位置换成「记第一次喂奶」按钮；预测带显示上面那行灰字；「最近」两行的副行写「还没有记录」，「+」照常可用；「今天的记录」显示 0条。</li>
+     <li>有喂奶、没有睡眠记录：状态卡不显示醒着 / 睡着，大数字改为距上次喂奶，主按钮是「开始睡觉」。</li>
+    </ul>
+   </li>
+  </ul>
+  <p class="code">涉及：<code>fragment_dashboard.xml</code>、<code>DashboardViewModel</code>、<code>DashboardData</code>（新增尿布次数、湿脏拆分和今日奶量字段，仓库加对应查询，不改表）、<code>DashboardDurationMapper</code>、<code>DashboardPredictionMapper</code>、<code>DashboardClockPolicy</code></p>
+ </div><div></div></div>
+
+ <div class="scr"><div>
+  <h3>抽屉</h3>
+  <ul>
+   <li>三组（严格遵守「同一入口不出现两次」）：<b>宝宝</b>（列表：点击非当前宝宝整行立即切换并关抽屉，<b>每个宝宝行尾均提供铅笔编辑入口</b>直达其资料页；若非当前宝宝正在计时，行尾额外显示中性灰的「计时中」小标签（不用类别色：喂奶、睡眠都可能在计时）；底部「添加宝宝」）、<b>记录</b>（今天、统计、成长）、<b>管理</b>（数据备份、设置）；底部一行「数据只保存在这台手机上」。<b>删除抽屉中无独立页面的「提醒」项</b>（提醒开关与权限状态统一收口在「设置 › 锁屏与通知」），也去掉重复的「宝宝资料」行和原「所有宝宝」页。</li>
+   <li>从头像按钮打开。删除 <code>MainActivity</code> 里自定义的左边缘 120dp 右滑：<code>dispatchTouchEvent</code> 的拦截（第 395–400 行）、手势处理（第 402–461 行）和配套的重置、取消与 <code>dpToPx</code>（第 463–484 行）一起删。Google 的预测性返回设计指南要求不要在系统手势区域加触摸手势；手势导航下 DrawerLayout 自带「长按边缘再滑」打开抽屉。</li>
+   <li>抽屉打开时返回先关抽屉，用返回进度驱动关闭动画。显式依赖 drawerlayout 1.2.0（现在经 MDC 传递的是 1.1.1）：1.2.0 起抽屉打开时自动拦截返回。我们的抽屉不是 NavigationView，跟手的关闭动画仍由自己的 <code>OnBackPressedCallback</code>（<code>handleOnBackProgressed</code>）实现。</li>
+   <li>切换宝宝：点了立即切换并关闭抽屉。主题色跟随性别、需要重建 Activity 时，用截图淡出过渡：<code>recreate()</code> 前把当前窗口画成位图，新 Activity 第一帧盖上这张图，再 200ms 淡出；系统关闭动画时直接切换。<b>三条工程防护</b>：① 等抽屉完全关闭（或截屏排除抽屉层）再触发重建，防止淡出时出现半开抽屉残影；② 位图只放进程内一次性的静态引用，不进 <code>Bundle</code>；<code>recreate()</code> 时旧 Activity 的 <code>onDestroy</code> 先于新 Activity 的 <code>onCreate</code>，所以由新 Activity 在 <code>onCreate</code> 取走引用并清空，动画结束或它自己 <code>onDestroy</code> 时回收，旧 Activity 不碰这张图；③ 重建前后窗口宽高变化（旋转/分屏）直接跳过淡出。不能用 <code>overrideActivityTransition</code>：它要 API 34，而且只管打开和关闭 Activity，对 <code>recreate()</code> 不起作用。</li>
+   <li>宽度 ≥840dp 时抽屉常驻在左侧，宽 280dp；此时首页隐藏左上角抽屉头像（名字和月龄照常显示），从常驻侧栏直接切入的顶层视图（今天 / 统计 / 成长 / 数据备份 / 设置）隐藏顶栏返回键。从侧栏切换顶层视图时替换当前视图、不压返回栈；在顶层视图按返回回到「今天」，在「今天」按返回退出。</li>
+  </ul>
+  <p class="code">涉及：<code>layout_nav_drawer.xml</code>（第 8 行的 <code>fitsSystemWindows</code> 与根布局的状态栏 padding 只留一处）、<code>MainActivity</code>、<code>AllChildrenFragment</code>、<code>ThemeManager</code></p>
+ </div><div></div></div>
+
+ <div class="scr"><div>
+  <h3>喂奶与睡眠：计时优先，兼顾完整业务与历史编辑</h3>
+  <ul>
+   <li>顶部一行胶囊 chip 选喂养方式：母乳、配方奶、混合、辅食、其他（即现有的 <code>FeedingType</code>），记住上次的选择；5 个中文选项放进分段控件在大字号下放不下，所以用 chip。<b>计时进行中方式行收成一行「母乳 ›」</b>，点开只在母乳和混合这两种计时方式之间切换，计时不中断（现在计时中就能换方式：<code>FeedingRecordFragment</code> 第 228–247 行会同步 <code>updateFeedingType</code>）；未开始时整行展示。</li>
+   <li><b>母乳与计时环外观</b>：计时环（60 秒周期环，弧度严格对应当前秒数，不画假的总时长进度）+ 大号数字 +「开始于 02:59 ›」（点开改开始时间）；左右两个大按钮（当前侧标注「正在计时」、另一侧「点一下换到右侧」，不再与底部暂停键重复文案）；底部「暂停」「结束并保存」。
+    <ul>
+     <li><b>未开始</b>：浅灰空轨 + 居中 <code>00:00</code>，点左侧或右侧直接启动；环下放「补记」文字按钮，点开展开开始时间和左、右两侧分钟数输入（默认收起；计时记下的分段记录在编辑时两侧分钟不可改）。</li>
+     <li><b>已暂停</b>：弧线降为中性灰静止、数字下显示「已暂停」，底部按钮切为「继续 / 结束并保存」。</li>
+     <li><b>待保存（<code>STOPPED</code>）</b>：静态展示总时长与起止时间，主按钮为「保存」，次按钮为「调整时间」。</li>
+     <li><b>待核对</b>：不是第 5 种状态，而是挂在「已暂停」或「待保存」上的 <code>requiresReview</code> 标记（重启或改系统时间后，暂停或结束时打上；代码里 <code>NEEDS_REVIEW</code> 是失败码和首页的显示状态）。环和按钮照下面那个状态画，环上方加一条提示：提醒色的 <code>triangle-exclamation-point</code> 图标加文字，文案复用现有的 <code>timer_review_title</code>「核对计时时间」和 <code>timer_review_required</code>，不新增。点提示进入核对，确认（<code>acknowledgeReview</code>）或改了结束时间后，才能继续或保存。</li>
+    </ul>
+   </li>
+   <li><b>配方奶与混合</b>：配方奶以居中大号奶量步进（<code>ml</code> 下 ±10 ml，<code>oz</code> 下 ±0.5 oz，从上次奶量开始）+ 4 个常用量 chip（近 30 天最常用的 4 个奶量；数据不够时用 60 / 90 / 120 / 150 ml，<code>oz</code> 下 2 / 3 / 4 / 5 oz）+ 时间 chip「现在 / 5 / 15 / 30分钟前」和一行「时间 今天 16:54 ›」（点开精确调整，不再另起「开始时间」一行）+ 折叠备注行 + 底部「保存」构成；首页「+」打开的奶量面板和这里是同一个表单组件，不做两套。<b>混合</b>上部沿用母乳计时环与左右侧，下方放紧凑单行奶量步进（默认 <code>0 ml</code>，可随时加减），不堆回旧长表单。<b>配方奶、辅食、其他不再计时</b>，只记时间（现在 5 种方式都能计时，计时面板不分方式；已写进「现有功能的去留」）；升级时如果正好有一条这三种方式的计时在进行，用单环计时页显示，能正常结束并保存。</li>
+   <li><b>辅食、其他</b>：辅食采用「9 大类横滑 Chip → 选中后下方展开二级子类 Chip → 食物名与自动单位数量行 → 『首次尝试』开关行」，完整保留 <code>SolidFoodType</code> 安全提示能力同时控制屏高。过敏原风险提示条的条件沿用现有的三项：选了具体食物、勾了「首次」、<code>SolidFoodType.isAllergenRisk</code> 为真；三项都满足才在开关下方内联显示（提醒色的图标和文字），苹果、米粉这类不报警。</li>
+   <li><b>睡眠</b>：同一个计时环，主结束按钮叫「醒了并保存」；<b>保留现有「夜间醒了 / 再次入睡」分段扣除能力</b>（次按钮暂停/继续自动记录清醒间隔，产生夜醒分段后在环下方显示一行轻摘要「已扣清醒 1次 · 共 15分钟」，点击可展开核对分段明细），备注收在「补充信息」里，并支持直接补记过去一段睡眠。</li>
+   <li><b>历史编辑态与去秒列保护</b>：从时间轴点击历史记录进入编辑时，隐藏实时大号计时环，改为展示起止时间、左右分段预览（复用 <code>CompletedTimerDurationPreview</code> 与 <code>RecordNumberInput</code> 单位精度保留）与完整详情字段。手动时间滚轮去掉「秒」列时，未改动的原时间戳保留秒级精度，且对不足 1 分钟的计时记录在编辑保存时不做误伤的 <code>end &lt;= start</code> 拦截。</li>
+   <li>时长显示为「12分08秒」，不再出现「0.74 分钟」。超过 2 小时不再连弹两次确认，改为在计时环下提示「已计时 2小时10分，时间对吗？」并给「调整结束时间」。</li>
+   <li>在深夜护眼调光时段内（默认开启，20:00–07:00）进入或回到计时页，自动降低窗口亮度、叠极浅暖色滤镜并放大主按钮（暖琥珀色 <code>#9C5C21</code>，对深卡 ≥3:1）；手机是浅色模式时，这一页改用深色资源渲染（做法见「设计语言 · 颜色」）。不重建 Activity；停在计时页期间跨过时段边界不切换，免得喂到一半突然变亮。</li>
+  </ul>
+  <p class="code">涉及：<code>fragment_feeding_record.xml</code>、<code>fragment_sleep_record.xml</code>、<code>RecordTimerPanelView</code>、<code>SessionCommitCoordinator</code>（去掉常规确认）、<code>PersistentTimerEditor</code></p>
+ </div>
+ <figure>
+  <div class="io" role="img" aria-label="概念稿：喂奶配方奶模式。顶部五个喂养方式 chip 选中配方奶；卡片内居中显示 120 ml 步进器和四个常用奶量 chip；下方是快捷时间 chip、时间行与备注入口，底部为主按钮保存">
+   <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+    <div class="bd">
+     <div class="tnav"><div class="ib"><svg><use href="#i-back"/></svg></div><b>喂奶</b><span style="width:34px"></span></div>
+     <div class="chips"><span>母乳</span><span class="on">配方奶</span><span>混合</span><span>辅食</span><span>其他</span></div>
+     <div class="step-box">
+      <div class="k">奶量</div>
+      <div class="step-row"><span class="step-btn"><svg><use href="#i-minus"/></svg></span><div class="step-val">120<small>ml</small></div><span class="step-btn"><svg><use href="#i-plus"/></svg></span></div>
+      <div class="presets"><span>90</span><span class="on">120</span><span>150</span><span>180</span></div>
+     </div>
+     <div class="chips" style="margin-top:12px;margin-bottom:0"><span class="on">现在</span><span>5分钟前</span><span>15分钟前</span><span>30分钟前</span></div>
+     <div class="lst" style="margin-top:8px">
+      <div class="lr" style="min-height:44px"><div class="tx"><b class="n4">时间</b></div><span class="rt mu">今天 16:54</span><svg class="chev"><use href="#i-chev"/></svg></div>
+      <div class="lr" style="min-height:44px"><div class="tx"><b class="n4">备注</b></div><span class="rt mu">选填</span><svg class="chev"><use href="#i-chev"/></svg></div>
+     </div>
+     <span class="btn p wide" style="margin-top:18px"><svg><use href="#i-check"/></svg>保存</span>
+    </div>
+   </div>
+  </div>
+  <figcaption>喂奶 · 配方奶态：大号步进 + 常用量 + 快捷时间，3–4 次点击完成补记</figcaption>
+ </figure></div>
+
+ <div class="scr"><div>
+  <h3>尿布与其他事件：高频一键，计时类走完整计时页</h3>
+  <ul>
+   <li><b>尿布</b>：底部面板四个大按钮（小便 / 大便 / 混合 / 干净），点一下即保存，面板收起，首页出现「已记录 小便 · 撤销」；右上「现在 ›」改时间；长按按钮（或从时间轴编辑进入）补充颜色、性状和量。</li>
+   <li><b>其他记录（30 个子项分层面板）</b>：半屏起步（支持上拉全屏）的 <code>BabyCareSheet</code>，结构为「<b>常用置顶 4 项横排</b> + <b>6 大类分组卡片（每组 4 列浅底圆图标网格）</b>」，避免 30 个按钮铺成无序图标墙。常用 4 项规则：冷启动默认置顶「体温、体重、洗澡、趴卧练习」，有记录后按近 30 天使用次数排序；只在打开面板时排一次，次数相同按默认顺序，面板开着时图标不跳位。6 组依次是健康 5、成长 3、里程碑 8、护理 6、活动 4、其他 4，每行 4 个、自动换行；里程碑是独立的一组，就医和症状是两个子项，合计 30 项。</li>
+   <li><b>瞬时/数值类</b>（体温、用药、疫苗、就医、症状、体重、身高、头围、里程碑、剪指甲/护肤/鼻耳护理、拍嗝/哭闹/吐奶）：点子项打开小表单面板（打开即自动聚焦数字键盘，全字段配 <code>imeOptions</code>）。按新方案保留并收敛现有能力：
+    <ul>
+     <li><b>体温</b>：保留 5 种测温部位（耳 / 额 / 腋 / 口 / 肛）和现有 4 档判断（偏低、正常、低烧、高烧，规则在 <code>EventTemperatureStatusResolver</code>：低于 36.0 为偏低，发烧按部位阈值判断，高于 38.5 为高烧）。输入时只在不正常时在数值旁显示一个状态词和图标，正常不显示；高烧用危险色，偏低和低烧用提醒色（见「设计规范 · 状态色」）。</li>
+     <li><b>体重、身高、头围</b>：输入框下方一行灰字提示上次的值和日期（「上次 6.6 kg · 11月20日」），方便对照；保存后不弹百分位（保存流程保持一步）。和上次比的变化与百分位放在成长页的测量列表里。</li>
+     <li><b>用药</b>：单位用 <code>FormRowView</code> + 选项面板，替换原生 <code>Spinner</code>。</li>
+     <li><b>疫苗</b>：5 个字段都保留；名称和剂次在上，接种部位、机构、批号收进「更多信息」折叠区。</li>
+     <li><b>里程碑</b>：8 项中已记录过的类型在副文标示达成日期；点开后日期默认今天，下面是默认折叠的「描述」（现有 <code>etDescription</code>）和通用备注，底部「保存」；「自定义」先填名称。</li>
+     <li><b>就医、症状</b>：时间 chip + 一个文字框，一步保存。症状用现有的症状描述框；就医现在没有详情区，「医嘱」写进现有的通用备注，不加字段。</li>
+    </ul>
+   </li>
+   <li><b>6 种带持久计时的活动/护理类</b>（户外、趴卧练习、游泳、玩耍、洗澡、抚触，即 <code>EventType.hasDuration</code>）：点子项进入完整计时页，复用单计时环（无左右侧卡片，圆环描边使用对应类别色「护理蓝 / 活动紫」，底部「暂停 + 结束并保存」与「补记」入口）与独立 Room 槽位，关闭页面后计时继续并在首页并发次级条可见，不塞进临时小面板。</li>
+  </ul>
+  <p class="code">涉及：<code>fragment_event_record.xml</code>、<code>EventCategory</code>、<code>EventType</code>、<code>item_event_subtype.xml</code>、<code>item_record_diaper_subtype.xml</code>、<code>EventTemperatureStatusResolver</code>（体温分档，不改规则）</p>
+ </div>
+ <figure>
+  <div class="io" role="img" aria-label="概念稿：其他记录底部面板，顶部置顶常用四项体温、体重、洗澡、趴卧，下方按健康 5 项、成长 3 项分组展示四列浅底圆图标网格，里程碑一组露出在面板底部，上拉可看其余各组">
+   <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+    <div class="bd">
+     <div class="hdr"><div class="av">M</div><div class="nm2"><b>Momo</b><small>4个月5天</small></div></div>
+     <div class="hero" style="height:120px"></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="sheet" style="top:150px;bottom:auto;padding-bottom:0">
+     <div class="grab"></div>
+     <div class="shh"><b>其他记录</b><span class="k">30 项分类</span></div>
+     <div class="ev-sec" style="margin-top:2px">常用</div>
+     <div class="ev-grid">
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-thermo"/></svg></span>体温</div>
+      <div class="ev-item"><span class="ci" style="background:#E4F2E7;color:#28843E"><svg><use href="#i-scale"/></svg></span>体重</div>
+      <div class="ev-item"><span class="ci" style="background:#E6EFFA;color:#2B6CC4"><svg><use href="#i-bath"/></svg></span>洗澡</div>
+      <div class="ev-item"><span class="ci" style="background:#F3E8F8;color:#9442B8"><svg><use href="#i-sun"/></svg></span>趴卧练习</div>
+     </div>
+     <div class="ev-sec">健康</div>
+     <div class="ev-grid">
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-thermo"/></svg></span>体温</div>
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-pill"/></svg></span>用药</div>
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-syringe"/></svg></span>疫苗</div>
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-steth"/></svg></span>就医</div>
+      <div class="ev-item"><span class="ci" style="background:#FCE7E9;color:#D63744"><svg><use href="#i-clip"/></svg></span>症状</div>
+     </div>
+     <div class="ev-sec">成长</div>
+     <div class="ev-grid">
+      <div class="ev-item"><span class="ci" style="background:#E4F2E7;color:#28843E"><svg><use href="#i-scale"/></svg></span>体重</div>
+      <div class="ev-item"><span class="ci" style="background:#E4F2E7;color:#28843E"><svg><use href="#i-ruler"/></svg></span>身高</div>
+      <div class="ev-item"><span class="ci" style="background:#E4F2E7;color:#28843E"><svg><use href="#i-growth"/></svg></span>头围</div>
+     </div>
+     <div class="ev-sec">里程碑</div>
+     <div class="ev-grid">
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>翻身</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>坐</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>爬</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>站</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>走</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>第一个词</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>第一颗牙</div>
+      <div class="ev-item"><span class="ci" style="background:#FDF5DC;color:#9E7600"><svg><use href="#i-star"/></svg></span>自定义</div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <figcaption>其他记录面板：常用 4 项置顶 + 6 大类 4 列网格（健康 5、成长 3、里程碑 8、护理 6、活动 4、其他 4，共 30 项；上拉看其余各组）</figcaption>
+ </figure></div>
+
+ <div class="scr"><div>
+  <h3>统计</h3>
+  <ul>
+   <li>大标题「统计」+ 日期范围；分段控件「日 / 周 / 月 / 年」；<b>顶栏右侧按钮按视图分工</b>（消除与页内月历的重复）：日视图仅在非今天时显示文字按钮「今天」一键回当日；周 / 月 / 年视图显示日历按钮切周期范围。</li>
+   <li><b>日视图与月历</b>：保留 <code>BabyCalendarView</code>（默认单周条，可展开整月）与顶部月龄轻提示（未填生日时保留一键点按去补填入口），下方为单日 24 小时作息条 + 当天时间线列表（点行编辑，长按出菜单删除）。</li>
+   <li><b>周视图（承接现有趋势、结构与健康）</b>：三个 KPI + 7 天 × 24 小时作息图（<b>点按某日横条可直达该日时间轴详情</b>）+ 喂奶量/睡眠时长/尿布次数柱状图（点按单柱显示当日数值气泡）+ <b>结构占比</b>（承接现有 <code>StatisticsStructureAdapter</code>：喂养方式、尿布构成、健康分类占比）+ <b>两行健康卡</b>（承接现有 <code>StatisticsHealthAdapter</code>：第一行总次数加不为 0 的分项，如「健康 5次 · 体温 3 · 用药 1 · 疫苗 1」；第二行「最近接种 12月2日」，没接种过则隐藏）+ 纯数据观察。</li>
+   <li><b>月视图</b>：<b>不画 30 行 24 小时作息图</b>（避免密密麻麻失焦），聚焦月日均 KPI + 按日/按周趋势柱状图 + 结构占比 + 两行健康卡 + 纯数据观察。</li>
+   <li><b>年视图（承接现有「本年」趋势，<code>TrendPeriod.YEAR</code>）</b>：只放 KPI 和 12 根按月柱状图（喂奶、睡眠、尿布），不画作息图和结构占比。</li>
+   <li><b>旧成长区块迁出</b>：独立成长页（<code>NavTarget.Growth</code>）上线后，统计页直接移除原 <code>StatisticsGrowthAdapter</code> 与 <code>StatisticsGrowthPercentileAdapter</code>，成长与 WHO 曲线统一走抽屉「成长」入口，避免双处维护。</li>
+   <li>切换日期时保留旧内容，只在图表角上转圈（现在整页转圈）。</li>
+   <li><b>作息图视觉起点（与自然日口径解耦）</b>：在统计页周视图作息图右上角提供视图选项「横轴起点：0 点 / 6 点 / 20 点」（默认 0 点，选 6 点或 20 点可将整段夜觉连贯画在同一行）；<b>仅作用于 24h 作息图横轴旋转</b>，日历标记点、每日次数、跨日分摊和首页「今日统计」继续稳守自然日 <code>00:00</code>，避免首页与统计数据打架及夏令时错位。</li>
+  </ul>
+  <p class="code">涉及：<code>StatisticsContentLoader</code>、<code>StatisticsViewModel</code>（第 181–185 行整页 loading）、<code>StatisticsFragment</code>、<code>BabyCalendarView</code></p>
+ </div>
+ <figure>
+  <div class="io" role="img" aria-label="概念稿：统计周视图，左上返回箭头，分段控件日周月年，三个指标，一周作息图带 0 点起切换器与加粗突出喂奶刻度，和一段文字观察">
+   <div class="s"><div class="sb"><span>16:54</span><i></i></div>
+    <div class="bd">
+     <div class="nb"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="ib"><svg><use href="#i-cal"/></svg></div></div>
+     <div class="lt">统计</div><div class="st">12月9日 – 12月15日</div>
+     <div class="seg"><span>日</span><span class="on">周</span><span>月</span><span>年</span></div>
+     <div class="kp"><div><b>13.3<u>小时</u></b><small>日均睡眠</small></div><div><b>7<u>次</u></b><small>日均喂奶</small></div><div><b>2<u>次</u></b><small>平均夜醒</small></div></div>
+     <div class="cd" data-week="1"></div>
+     <div class="lg"><span><i style="background:var(--sleep)"></i>睡眠（横条）</span><span><i class="tk-m" style="background:var(--feed)"></i>喂奶（竖刻度）</span></div>
+     <div class="ins"><b>夜间最长连续睡眠 4小时20分</b>比上周平均多 25分钟，多数出现在 20:30 之后。</div>
+    </div>
+   </div>
+  </div>
+  <figcaption>统计：左上二级页返回键，作息图带起点切换与形态防混淆的喂奶竖刻度</figcaption>
+ </figure></div>
+
+ <div class="scr"><div>
+  <h3>成长：WHO 曲线按月龄画</h3>
+  <ul>
+   <li>分段「体重 / 身高 / 头围」。横轴月龄，基于现有内置 6 张 WHO LMS 数据表（<code>wfa/lhfa/hcfa</code>）通过反解公式 <code>X(z) = M · (1 + L·S·z)<sup>1/L</sup></code> 直接绘制 P3–P97、P15–P85 两层百分位带和 P50 中线（零新增数据文件）；测量点按实际日期落点，点选显示数值与百分位。</li>
+   <li><b>月龄窗口自适应</b>：按宝宝当前月龄与记录跨度自动匹配展示窗口（0–6 月 / 0–12 月 / 0–24 月 / 0–60 月，避免新生儿被压在 60 月坐标轴左端），超 5 岁后明确说明超出 WHO 0–5 岁参考范围。</li>
+   <li><b>缺性别/生日兜底</b>：当宝宝未填性别或未填生日（首次启动允许跳过性别）时，不留空白页，改为绘制无百分位带的纯测量趋势折线 + 顶部轻量补填引导条；点击引导条跳 <code>NavTarget.BabyInfo.edit(babyId, returnTarget = NavTarget.Growth)</code>，保存后直返成长页立即刷新百分位带。</li>
+   <li>下面是测量记录列表，右上「+」添加。每行一次测量：日期、数值、和上次比的变化（「+0.3 kg」）、百分位（「约 P45」）；现在记录表单里的「较上次」挪到这里。注明数据来自 WHO 儿童生长标准，以及「不是医疗建议」。百分位带用中性灰，测量线用成长类别色。</li>
+  </ul>
+  <p class="code">涉及：新增 <code>NavTarget.Growth</code> 与 <code>GrowthFragment</code>、<code>PercentileChartView</code>、<code>PercentileChartSampler</code>、<code>WhoGrowthStandardProvider</code></p>
+  <div class="card" style="padding:14px 16px;margin-top:12px"><svg class="chart" id="who" role="img" aria-label="示意：WHO 男童体重百分位带与宝宝 5 次测量点"></svg>
+   <p class="note" style="margin:4px 0 0">示意：WHO 0–6 月男童体重百分位（近似值，仅演示画法），绿点为 Momo 的 5 次虚构测量。</p></div>
+ </div><div></div></div>
+
+ <div class="scr"><div>
+  <h3>设置</h3>
+  <ul>
+   <li><b>外观</b>：主题色（全局一个设置：跟随宝宝性别 + 4 色）、深色模式（跟随系统 / 浅色 / 深色 OLED）、语言（从「关于」挪过来）、深夜护眼调光（开关 + 时段，默认开启、20:00–07:00；时段跨午夜按跨天算，起止相同视为全天；点击时段弹出 <code>BabyCareSheet</code>：「开始」「结束」两行和「20:00–07:00 / 21:00–06:00 / 全天」3 个预设，点某一行打开 <code>BabyCareDateTimeSheet</code> 的只选时间模式，不另写滚轮；只作用于计时页：调窗口亮度、加暖色滤镜、放大按钮，浅色模式下计时页换深色；不新增第 3 套主题；调光的说明紧跟在调光两行下面，所以语言排在它前面）。</li>
+   <li><b>锁屏与通知</b>：锁屏实时计时、通知和小组件显示名字（默认关，打开后计时通知、小组件和磁贴的标题前加宝宝的完整名字）、记录提醒（全 App 唯一提醒设置入口，保留现有 <code>onResume</code> 权限与通知渠道阻塞检测，防止「假开启」并一键跳转系统通知设置）。</li>
+   <li><b>记录</b>：单位（合并为一行 <code>ml · kg · cm ›</code>，沿用 <code>UnitConfig</code>；点击弹出 <code>BabyCareSheet</code>，内含 3 行分段控件——奶量 <code>ml / oz</code>、体重 <code>kg / lb</code>、身高 <code>cm / in</code>，即改即生效）。作息图横轴起点挪至统计页视图选项，不放全局设置。</li>
+   <li><b>数据</b>：备份与恢复。<b>关于</b>：离线隐私说明与开源许可（均采用全高可滚动 <code>BabyCareSheet</code>，开源许可含 Lucide / Lucide Lab ISC 与核心三方库声明）、版本。</li>
+   <li>删除「家庭共享 即将支持」占位：它和离线承诺冲突。</li>
+  </ul>
+  <p class="code">涉及：<code>SettingsFragment</code>、<code>item_setting_switch.xml</code>（SwitchCompat → MaterialSwitch）</p>
+ </div><div></div></div>
+
+ <div class="scr"><div>
+  <h3>宝宝资料、备份、首次启动</h3>
+  <ul>
+   <li><b>宝宝资料</b>：两组分组表单，完整保留现有字段——「基本信息」：名字、生日（<code>FormRowView</code> 点开日期选择）、性别（分段：男孩 / 女孩 / 暂不填写）；「出生档案」：<b>出生体重</b>（跟随 <code>kg / lb</code> 单位）、<b>出生身高</b>（跟随 <code>cm / in</code> 单位）、<b>血型</b>（<code>FormRowView</code> 点开选择）。彻底替换现有用 <code>EditText(textMultiLine)</code> 冒充选择行的假输入框；头像用名字里的一个字加底色，不碰相册，保持离线：中文、日文、韩文名取最后一个字（「王小明」→「明」），字母名取首字母（「Momo」→「M」），免得同姓的兄弟姐妹头像一样（第 7 版在 App 外不用首字也是这个理由）；底色在主题色设成「跟随宝宝性别」时用各自性别的颜色，选了固定颜色时都用该色。</li>
+   <li><b>删除宝宝</b>：资料页最下方红字「删除 Momo」（单宝宝与多宝宝均可见，不再依赖「所有宝宝」页的长按入口），提示框写明「会删除 Momo 的全部记录，无法恢复」，按钮文字是「删除」。删的是最后一个宝宝时，删完回到首次启动第 ① 步欢迎页，那里有「创建宝宝」和「从文件恢复」。</li>
+   <li><b>备份与恢复（完整承接现有 4 项能力）</b>：分三组——① 备份操作（「导出到文件」「从文件导入」与上次导出提示）；② 导入策略与去重（保留现有<b>合并 MERGE 默认首位</b> + <b>覆盖 OVERWRITE 二次确认</b>，展示宝宝/喂养/睡眠/事件/日总结预览条数，合并冲突时安全拒绝；保留<b>去重时间窗 <code>dedupMinutes</code></b> 设置，用选项面板选）；③ <b>历史导入报告列表</b>（点击查看详情并支持导出报告、长按/菜单删除单条、右上清空全部）。保留 <code>BackupViewModel</code> 跨旋转持久化的 4 套弹窗状态机，底层的 XPopup 全部迁为 MDC Dialog/Sheet，并清零本页 15 处 <code>ToastUtils</code>（改用页面内联状态 + 胶囊提示）。</li>
+   <li><b>首次启动</b>：三步。① <b>欢迎页</b>：品牌标志 + 3 条离线承诺（「数据只保存在这台手机上：无账号、无广告、无统计」），主按钮「创建宝宝」，底部次级文字按钮<b>「已有备份？从文件恢复」</b>（换机/重装家长直接走 SAF 导入；<b>导入成功后自动跳过第 2 步「添加宝宝」</b>直进第 3 步通知说明，若已有通知权限则直达首页）→ ② <b>添加宝宝</b>（顶部步骤进度；名字必填（和现在一样），生日、性别可以先不填，成长页和月龄提示会引导补填；「出生体重 / 出生身高 / 血型」收进默认折叠的「补充出生档案（可选）」保证首屏不长）→ ③ <b>开启通知</b>（说明锁屏计时与预测提醒，主按钮触发系统权限、次按钮「暂不开启」可跳过；通知已经开着时直接跳过这一步；Android 12 及以下没有权限弹窗，通知被关掉时主按钮打开系统通知设置）。</li>
+  </ul>
+  <p class="code">涉及：<code>UpdateInfoFragment</code>、<code>AllChildrenFragment</code>、<code>BackupFragment</code>、<code>BackupViewModel</code>、<code>MainViewModel</code>（删掉最后一个宝宝后的去向）</p>
+ </div><div></div></div>
+
+ <h3>现有功能的去留</h3>
+ <p>下面这些现有功能在新方案里改了做法、换了位置或去掉了（第 6 版起逐项补齐，后 8 行是第 9 版补的）。原则是按新方案取舍，不照搬旧做法，但不悄悄丢掉；能收起的收起，能并进已有位置的不新增入口。</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>现有功能</th><th>现在的样子</th><th>新方案怎么处理</th></tr></thead>
+  <tbody>
+   <tr><td>母乳补记左右分钟</td><td>记录页常驻左、右两个分钟输入框</td><td>保留能力，默认收起：环下一个「补记」文字按钮，点开才出现开始时间和两侧分钟数（见「喂奶与睡眠」）</td></tr>
+   <tr><td>体温分档</td><td>偏低、正常、低烧、高烧 4 档</td><td>沿用 4 档和现有规则，只在不正常时显示状态词和图标；删掉第 5 版虚构的「中热」</td></tr>
+   <tr><td>统计页健康卡</td><td>总次数、体温、用药、就医、症状、疫苗各一行，加最近接种</td><td>收成两行：总次数加不为 0 的分项；有接种时第二行写最近接种日期</td></tr>
+   <tr><td>成长「较上次」</td><td>统计页成长区块显示和上次比的变化</td><td>挪到成长页测量列表，每行带变化和百分位；记录表单只用一行灰字提示上次的值</td></tr>
+   <tr><td>首页预测的倒计时与提示</td><td>时间区间、「最晚还有…」、进行中和暂无预测的提示</td><td>预测带第三行是倒计时；进行中的类别不显示预测；数据不够时一行灰字引导；依据点开再看</td></tr>
+   <tr><td>首页尿布次数、湿脏、奶量</td><td>首页没有，只在统计页</td><td>按新方案新增：<code>DashboardData</code> 加字段，仓库加查询，不改表；奶量为 0 时不显示</td></tr>
+   <tr><td>「所有宝宝」页</td><td>列表里点按切换、编辑、长按删除，另有添加宝宝</td><td>去掉这一页：切换和添加在抽屉，编辑走抽屉行尾的铅笔，删除挪到资料页底部</td></tr>
+   <tr><td>抽屉「提醒」项</td><td>抽屉里有一项，没有独立页面</td><td>去掉；提醒开关和权限状态只在「设置 › 锁屏与通知」</td></tr>
+   <tr><td>统计页成长与百分位区块</td><td>统计页里的成长趋势和百分位</td><td>挪到独立成长页（抽屉「成长」），统计页不再显示</td></tr>
+   <tr><td>年趋势</td><td>统计页「本年」趋势卡</td><td>保留：统计分段加「年」，KPI 加 12 根按月柱状图</td></tr>
+   <tr><td>计时中切换喂养方式</td><td>计时中可以改成任意方式</td><td>方式行收成「母乳 ›」，只在母乳和混合之间切换，计时不中断</td></tr>
+   <tr><td>配方奶、辅食、其他的计时</td><td>5 种方式都能计时</td><td>去掉，只记时间；升级时正在计时的那一条用单环页结束保存</td></tr>
+   <tr><td>里程碑描述</td><td>里程碑有描述框和通用备注</td><td>保留，收进折叠行；仍要点「保存」，不是选了日期就存</td></tr>
+   <tr><td>带 emoji 的文案</td><td>过敏提示「⚠️」、里程碑「🎉」、性别「♂」「♀」</td><td>在 Excel 里改成纯文字；过敏提示用 <code>triangle-exclamation-point</code> 图标</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">反过来，第 5 版当成「现有」来写、其实是新功能的：记录表单里和上次比、保存后弹百分位（第 6 版不做弹出），疫苗字段折叠，首页尿布数据。</p>
+</div></section>
+
+<section id="interaction"><div class="wrap">
+ <h2>交互规则：高频任务点击减半，确认框只留给不可逆操作</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>场景</th><th>现在</th><th>改成</th></tr></thead>
+  <tbody>
+   <tr><td>开始喂奶</td><td>点「喂养」摘要卡 → 点小播放键（2 次）</td><td>首页「喂奶」行的「+」→ 左 / 右（2 次），同时出现计时通知</td></tr>
+   <tr><td>结束并保存</td><td>保存 → 确认（超时再确认一次）</td><td>「结束并保存」1 次；锁屏、通知、小组件也能结束；胶囊提示里可点「继续计时」，要修改点这条记录</td></tr>
+   <tr><td>换尿布</td><td>排泄 → 子类 → 保存（3 次）</td><td>「尿布」行的「+」→ 小便 / 大便 / 混合 / 干净（2 次，即时保存，5 秒可撤销）</td></tr>
+   <tr><td>补记一瓶奶</td><td>约 6 次点击 + 两次滚轮 + 输入</td><td>喂奶 → 配方奶，记住上次奶量（ml/oz 步进）+ 时间 chip（3–4 次）</td></tr>
+   <tr><td>切换宝宝</td><td>头部 → 所有宝宝 → 宝宝卡（3 次，整屏重建闪屏）</td><td>头像 → 抽屉里点宝宝（2 次）；主题色变了要重建时，用截图淡出过渡</td></tr>
+   <tr><td>删除记录</td><td>工具栏删除 → 确认框</td><td>长按菜单 / 编辑页底部删除为主（避免与全面屏右边缘返回冲突；若支持行内滑动，须避让右侧系统手势区并配 TalkBack 自定义动作），5 秒可撤销</td></tr>
+   <tr><td>离开计时页</td><td>每次弹「提示」</td><td>直接离开，计时继续，首页状态卡/次级条和通知都能回来</td></tr>
+   <tr><td>反馈</td><td>37 处 Toast</td><td>胶囊提示（一个动作：撤销或继续计时）+ 行内错误 + 触感</td></tr>
+   <tr><td>页面切换</td><td>9 常驻 Fragment show / hide 硬切</td><td>二级页按需 Fragment 栈，接入原生转场与系统预测性返回</td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>计时状态（Room 存 4 种状态，另有一个待核对标记）</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>状态</th><th>能做的操作</th><th>首页</th><th>通知与小组件</th><th>现有代码</th></tr></thead>
+  <tbody>
+   <tr><td>未开始（没有计时行）</td><td>开始（左 / 右 / 睡眠 / 6 种活动）</td><td>状态卡主按钮 / 列表行</td><td>—</td><td><code>TimerTransitions.start</code></td></tr>
+   <tr><td>进行中（<code>RUNNING</code>）</td><td>暂停（含睡眠夜醒）、换侧、结束、改开始时间</td><td>状态卡（或并发次级条）显示时长</td><td>原生 Chronometer 走秒（虚拟起点扣暂停）；按钮：暂停 / 换侧 / 结束</td><td><code>pause</code>、<code>resume(part)</code>、<code>editStart</code></td></tr>
+   <tr><td>已暂停（<code>PAUSED</code>）</td><td>继续（含睡眠再次入睡）、结束</td><td>「已暂停 8:20」</td><td>静态文字「已暂停」（规则见「App 外的功能」）；按钮：继续 / 结束</td><td><code>resume</code></td></tr>
+   <tr><td>已停止待保存（<code>STOPPED</code>）</td><td>核对详情后保存、修改起止、放弃</td><td>状态卡/次级条提示「等待保存」</td><td>提示「待保存」，点按打开记录页完成保存</td><td><code>RecordTimerRepository.stop</code></td></tr>
+   <tr><td>待核对（<code>requiresReview</code> 标记：暂停或结束时发现系统时间对不上就打上，状态是已暂停或待保存）</td><td>重启或系统校时触发；用户核对边界后才能继续或保存</td><td>状态卡/次级条提示「需核对时间」与「去核对」按钮</td><td>按钮换成「去核对」，直接打开 App 核对（<code>PendingIntent.getActivity</code>）；不在后台静默保存</td><td><code>acknowledgeReview</code>、<code>SessionCommitCoordinator</code></td></tr>
+   <tr><td>已保存（<code>COMPLETED</code>）</td><td>胶囊提示里可点「继续计时」（不做删除式撤销）；要修改点这条记录</td><td>胶囊提示（4–5 秒）</td><td>通知消失，小组件刷新</td><td><code>SessionCommitCoordinator</code>、<code>RecordTimerRepository.finalize</code></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">计时状态仍只存在 Room 里（现有设计），App、通知、小组件、磁贴都从同一份快照渲染，进程被杀后恢复不受影响。首页现在已经能显示「待保存」和「待核对」，这次只统一外观。<code>TimerPart</code> 已经有 LEFT / RIGHT / UNSPECIFIED / SLEEP / ACTIVITY，且支持喂奶与睡眠并发及 6 种活动/护理独立槽位，不需要改数据库结构。</p>
+
+ <h3>确认与撤销（严格区分操作语义）</h3>
+ <ul>
+  <li><b>瞬时新增（一键尿布等）</b>：不弹确认，5 秒胶囊「撤销」= 直接删除该条记录。</li>
+  <li><b>删除单条记录</b>：不弹确认，5 秒胶囊「撤销」= 事务校验宝宝 <code>babyId/stableId</code> 仍在且未发生备份覆盖后，按原实体快照与原 ID 重新插入，并触发 <code>BabyRecordChangeBus.notifyChanged</code> 重排提醒与刷新小组件。</li>
+  <li><b>编辑记录</b>：不弹确认，5 秒胶囊「撤销」= 回滚编辑前的完整快照。</li>
+  <li><b>计时完成保存（「结束并保存」）</b>：不做删除式「撤销」，免得半夜误点把 35 分钟喂奶或几小时睡眠整条删掉。胶囊提示只有一个动作（MDC 的 Snackbar 只支持一个）：<b>「继续计时」</b>，它本身就相当于撤销「结束」。要修改就点首页或时间线上的这条记录。
+   <ul>
+    <li>做法：一个事务里先确认这个宝宝的同一计时槽位 <code>(babyId, timerSlot)</code> 没被新的计时占用，再把记录改回 <code>PAUSED</code>，并<b>换一个新的 <code>sessionId</code></b>。</li>
+    <li>原因：保存时的 <code>requestId</code> 由 <code>sessionId</code> 推出来，保存回执 <code>RecordWriteReceipt</code> 用它做主键。沿用旧 <code>sessionId</code> 再保存一次，会撞上旧回执。回执不能删，它的作用是挡住过期草稿把已删除的记录写回来。</li>
+    <li>槽位已被占用时（比如已经开始了新的一次喂奶），胶囊提示不显示「继续计时」。</li>
+   </ul>
+  </li>
+  <li><b>必须确认的不可逆操作</b>：删除宝宝、恢复备份（覆盖现有数据）、清除全部数据、放弃正在进行的计时。提示框按钮写明确动词（「删除」「恢复」「放弃」），破坏性按钮红字。</li>
+  <li><b>区分新建态免打扰与编辑态防误丢</b>：实时计时进行中/暂停中直接退出不弹窗（状态已落库）；新建态空白或未提交草稿退出不弹窗；但<b>编辑历史记录或宝宝资料、并且确实改了字段</b>时，保留轻量「放弃修改？」提示，避免误触边缘返回丢失刚改的剂量、生日或出生档案（严禁仅因点击 Tab 误标脏状态）。</li>
+  <li><b>凌晨防连点与多入口实时同步</b>：一键尿布、开始/结束计时、保存按钮统一加 <b>500ms 防抖 + 提交中内存锁</b>，防止半夜迷糊双击产生重复记录；通知、小组件、磁贴写入 Room 后经 <code>BabyRecordChangeBus</code> 与 Room <code>Flow</code> 毫秒级同步前台页面，消除切回 App 状态不同步。</li>
+ </ul>
+ <div class="hud-demo" aria-label="胶囊提示示例"><span class="h">已记录 小便 <b>撤销</b></span><span class="h">已保存 母乳 12分08秒 <b>继续计时</b></span><span class="h">已删除 配方奶 140 ml <b>撤销</b></span></div>
+
+ <h3>时间输入、校验与反馈</h3>
+ <ul>
+  <li>默认「现在」；快捷 chip：现在 / 5 / 15 / 30 分钟前；日期 chip：今天 / 昨天。精确调整用两列滚轮（时、分），去掉秒列。</li>
+  <li><b>去秒列与历史计时记录兼容</b>：未手动修改的时间戳保留原有秒级精度；编辑不足 1 分钟的已计时记录（如 00:44 导致起止落在同一分钟）时，不因分钟截断触发误伤的 <code>end &lt;= start</code> 拦截。</li>
+  <li>手指在滚轮上时，面板不响应下拉。现在已有防护代码（<code>BabyCareBottomSheetPopup</code> 的 <code>protectSheetDragForContentTouch</code>），但拖滚轮仍会把面板拖走，先查清为什么没生效；换成 MDC 面板后，手指按下滚轮时把 <code>BottomSheetBehavior.isDraggable</code> 设为 false，抬起或取消时恢复。</li>
+  <li>结束时间不能早于开始：选择器直接限制可选范围，不再事后弹 Toast。其他校验错误写在字段下方，说明怎么改。</li>
+  <li><b>软键盘安全滚动与 <code>imeOptions</code> 全量补全</b>：app 和 components 布局里 31 个输入框有 30 个没设 <code>imeOptions</code>。新版全量补齐 <code>actionNext / actionDone</code>（单字段或末项按键盘确认直接提交），数值型小面板（体温、成长、用药）打开即自动聚焦并弹数字键盘。<code>StatusBarUtil</code> 迁往逐控件 edge-to-edge 后，同步升级 <code>KeyboardSafeScrollDelegate</code> 直接消费表单滚动容器与 BottomSheet 内部 <code>WindowInsetsCompat.Type.ime()</code>，配合 <code>WindowInsetsAnimationCompat</code>（API 30+）实现键盘丝滑跟手、底部保存键永不被遮挡。</li>
+  <li><b>横向嵌套滚动冲突</b>：记录页与底部面板里的横向 chip 行（喂养方式、9 类辅食大类、快捷时间）都要处理横竖滑动冲突。现有 <code>HorizontalNestedScrollTouchDelegate</code>（<code>touchSlop</code> + <code>0.8f</code> 方向锁定）的 <code>attachTo</code> 只接受 RecyclerView，先扩展成能挂在任意可横滑的 View 上，chip 行外包 HorizontalScrollView 后接上它。滚动容器的 <code>overScrollMode="never"</code> 已由 <code>BaseFragment</code> 调 <code>ScrollBoundaryEffectDelegate</code> 统一处理，不用逐个布局补。</li>
+  <li>胶囊提示停留 4–5 秒，出现在导航栏上方，TalkBack 会朗读。加载超过 300ms 才显示局部转圈；空状态是一个图标、一句话、一个按钮。</li>
+ </ul>
+
+ <h3>无障碍</h3>
+ <ul>
+  <li>对比度见设计规范；触控区 ≥48dp；字号到 200% 不截断主内容。</li>
+  <li>TalkBack 与自定义 Canvas 对等：计时环读作「左侧，8分20秒，进行中」；类别图标有文字标签；分段控件按单选组朗读；开始、暂停、保存用朗读通知状态变化。<b>继承现有 <code>BabyCalendarView</code> 的高标准</b>——所有新建自绘视图（24 小时作息图、WHO 百分位曲线、周/月柱状图、<code>SegmentedControlView</code>、<code>TimerRingView</code>）必须实现 <code>ExploreByTouchHelper</code> 虚拟节点或语义 <code>AccessibilityDelegate</code>，并为列表记录通过 <code>ViewCompat.addAccessibilityAction</code> 注册「编辑」「删除」自定义动作，TalkBack 用户不依赖长按或滑动。</li>
+  <li>外接键盘与大屏焦点：所有交互元素和自绘虚拟节点（继承 <code>onVirtualViewKeyboardFocusChanged</code> 模式）具备清晰焦点环（<code>2dp ?attr/colorBrand</code>），支持平板/折叠屏下 Tab 与方向键完整操作。</li>
+  <li>不只靠颜色（WCAG 1.4.1）：类别同时有图标形状和文字，24 小时作息图用横条与竖线形状区分，选中态有对勾或加粗，体温预警图文并呈。</li>
+  <li>系统关闭动画时，弹簧和位移改为直接切换。</li>
+ </ul>
+</div></section>
+
+<section id="outside"><div class="wrap">
+ <h2>App 外能力：计时跟着人走</h2>
+ <p class="lede">计时状态只在 Room 里存一份。通知、锁屏、状态栏、小组件、磁贴都从它渲染；任何入口的操作都先写回 Room，再刷新全部入口。</p>
+
+ <div class="scr"><div>
+  <h3>计时通知与 Live Updates</h3>
+  <ul>
+   <li><b>内容与虚拟起点</b>：标题「喂奶计时」「睡眠计时」或活动名加「计时」（如「户外计时」），不含宝宝名字；正文「左侧进行中 · 开始于 02:59」；使用 <code>setUsesChronometer(true)</code> + <code>setWhen(System.currentTimeMillis() - activeDurationMs)</code> 走秒——注意 <code>setWhen</code> 必须传扣除暂停后的虚拟起点而非原始 <code>startAt</code>，否则暂停时长会被系统 Chronometer 计入。按钮：母乳进行中「暂停」「换侧」「结束」；睡眠进行中「夜醒」「醒了」，夜醒时「再次入睡」「醒了」，和计时页一致；6 种活动 / 护理计时也发同样的常驻通知，按钮「暂停」「结束」，不然离开页面后只有首页次级条能看到。</li>
+   <li><b>Android 16 QPR2（API 36.1）起升级为 Live Updates</b>：声明 <code>POST_PROMOTED_NOTIFICATIONS</code>，调用 <code>setRequestPromotedOngoing(true)</code>。这个权限和接口是 QPR2 才加的，Android 16 首个正式版（API 36）没有。资格条件：常驻通知（ongoing）、有标题、用标准或 BigText 样式（<b>不用假进度的 ProgressStyle</b>，开放式计时没有固定总时长）、不用自定义 RemoteViews、不是群组摘要、不着色、渠道重要性不是最低。AndroidX 的 <code>NotificationCompat</code> 接口在 core 1.17 加入，MDC 1.14 带的是 core 1.16.0，要显式升级。</li>
+   <li><b>状态栏计时 chip</b>：<code>setShortCriticalText</code>（API 36）一旦设置，chip 就一直显示这段静态文字，优先于走秒。所以计时进行中不设它，让系统的 Chronometer 在 chip 上走秒；暂停时关掉 Chronometer，设为「已暂停」，正文显示累计时长（「已暂停 8:20」）；恢复计时时把它设回 <code>null</code>，设成空字符串会让 chip 变成空白。</li>
+   <li><b>降级与边界处理</b>：系统低于 API 36.1、用户或厂商不允许推广时，退回普通常驻通知。显示计时通知不需要前台服务（计时状态在 Room 里，通知只负责显示）；通知按钮写库走 WorkManager 加急任务，它在 Android 12 以下可能以前台服务运行（见下文「桌面小组件」的按钮一条）。</li>
+   <li><b>按钮分两类</b>（Android 12 起，通知按钮触发的广播或服务不能再打开 Activity，即「通知跳板」限制）：只写库的按钮（暂停、换侧、结束、夜醒、再次入睡、醒了、「30分钟后再提醒」、小组件「开始睡觉」）走广播 + WorkManager；要打开页面的按钮（提醒和小组件的「开始喂奶」、小组件「记尿布」、待核对时的「去核对」）直接用 <code>PendingIntent.getActivity</code>。计时带待核对标记时，通知里的「继续」「结束」换成「去核对」，打开 App 核对，不静默提交；后台任务里才发现要核对时（比如按了通知上的「暂停」），不从后台打开 App，把通知改成「需要核对时间」并换上「去核对」。<b>喂奶超 2 小时保护与混合喂养</b>：在锁屏、通知或磁贴点「结束」结束喂奶计时时，若累计有效时长超过 2 小时（沿用 <code>SessionCommitCoordinator</code> 的异常时长保护；睡眠不设此限），不静默完成入库，改为调用 <code>stop</code> 落为 <code>STOPPED</code>，把通知更新为「已计时超过 2 小时，请核对」并只留「去核对」（<code>PendingIntent.getActivity</code>）；混合喂养在后台点「结束」时，先按当前计时时长保存，奶量留空、不记 0（编辑页会把 0 显示成已填的「0」，留空才会提示补填），家长之后从首页或时间线打开这条记录补填配方奶量。</li>
+   <li><b>被划掉</b>：Android 14 起用户可以划掉常驻通知。规范要求不自动重发，我们用 <code>setDeleteIntent</code> 记下来，首页状态卡提供「在通知栏显示」。</li>
+   <li><b>开机与改时间</b>：通知不跨重启。加一个开机广播接收器（App 的 Manifest 写明 <code>RECEIVE_BOOT_COMPLETED</code>；WorkManager 本来就带进了安装包，不是新权限），按 AGENTS.md 的约定只提交 WorkManager，按 Room 补发计时通知；App 每次启动也对一遍（用户划掉的除外，见上一条）。<b>重启后不替家长暂停</b>：重启后 <code>TimerClockSnapshot.sharesMonotonicClock</code>（比对 <code>bootCount</code> 与 <code>processId</code>）为假，现有代码按墙钟差继续算时长（<code>elapsedSince</code>），等暂停或结束时才打待核对标记。开机任务不改库，只按 Room 补发：运行中的计时继续走秒（起点按墙钟重算），正文写「手机重启过，结束后需要核对时间」，按钮只留「结束」（睡眠是「醒了」），暂停、换侧、夜醒这类一按就要核对的按钮先不给；点「结束 / 醒了」时记下真实的结束时间，按「按钮分两类」的规则落成带待核对标记的待保存，通知换成「去核对」，不静默保存。开机时不调用 <code>pause()</code>：<code>BOOT_COMPLETED</code> 要等重启后第一次解锁才送达，计时会停在解锁那一刻，宝宝没醒，睡眠里也会多出一段「夜醒」。重启前已暂停或待保存的会话照常补发。小组件开机时系统会发 <code>APPWIDGET_UPDATE</code>，<code>onUpdate</code> 从 Room 重建即可。<code>ReminderSystemReceiver</code> 已经收 <code>TIME_SET</code>、<code>TIMEZONE_CHANGED</code>，顺带刷新计时通知和小组件（运行中的按 Room 重算走秒起点，已带待核对标记的只给「去核对」）。</li>
+   <li><b>锁屏隐私与多宝宝切换</b>：通知默认不带宝宝名字（第 7 版确认）。多数手机默认在锁屏显示通知全文，所以名字要从通知本身去掉，光靠锁屏可见性挡不住。设置里打开「通知和小组件显示名字」后，标题改成「Momo · 喂奶计时」：用完整名字，不用首字（中文名首字多半是姓，同胞同姓区分不开），多个宝宝时不会误结束另一个宝宝的计时。<b>宝宝 A 计时中切到宝宝 B</b> 时，首页展示当前宝宝 B，抽屉中宝宝 A 行显示「计时中」徽标，常驻计时通知保持运行不中断（双宝宝同时计时时分别维持独立通知）。两条通知默认都叫「喂奶计时」，锁屏上可能结束错，所以第二个宝宝开始计时、而「通知和小组件显示名字」还关着时，App 里用胶囊提示提醒一次，动作「去设置」。渠道用 <code>VISIBILITY_PRIVATE</code>，并用 <code>setPublicVersion</code> 提供不带名字的公开版本，用户把锁屏设成隐藏敏感内容时显示它。</li>
+   <li><b>锁屏上的按钮</b>：只写库的按钮（暂停、换侧、结束、夜醒、醒了）设 <code>setAuthenticationRequired(false)</code>（API 31），希望半夜不解锁就能按；但这只是请求，系统和厂商仍可能要求解锁，要实机验证。用户把锁屏设成隐藏敏感内容时，锁屏上显示的是公开版本；公开版本也带同样的按钮，是否显示要实机看。打开 App 要解锁。</li>
+  </ul>
+ </div>
+ <figure>
+  <div class="io lock" role="img" aria-label="概念稿：锁屏上的实时计时卡片，左侧进行中 12:41，纯白单色小图标无假进度条，有换侧、暂停、结束三个按钮，状态栏高对比度原生走秒计时 chip">
+   <div class="s"><div class="sb"><span class="chip"><svg><use href="#i-timer"/></svg>12:41</span><i></i></div>
+    <div class="bd">
+     <div class="clk"><small>12月16日 周三</small><b>03:12</b></div>
+     <div class="lu">
+      <div class="hd"><span class="ai"><svg><use href="#i-bottle"/></svg></span>BabyCare · 喂奶计时</div>
+      <div class="mn"><b>左侧进行中</b><span>12:41</span></div>
+      <div class="sub" style="margin-bottom:10px">开始于 02:59 · 右侧 03:48</div>
+      <div class="ac"><span>换侧</span><span>暂停</span><span>结束</span></div>
+     </div>
+     <div class="lnote"><b>默认不显示宝宝名字</b>多个宝宝时可在设置里打开显示名字</div>
+    </div>
+   </div>
+  </div>
+  <figcaption>锁屏（示意）：高对比度走秒 Chip（5.33:1）、纯白单色通知小图标、无假进度条</figcaption>
+ </figure></div>
+
+ <div class="scr"><div>
+  <h3>桌面小组件</h3>
+  <ul>
+   <li><b>小号（2×2）</b>：「距上次喂奶 2小时15分」（写出时长单位，免得看成时刻；英文界面是「2h 15m」），或在睡眠中显示原生走秒；点按打开对应页面。</li>
+   <li><b>中号（4×2）</b>：距上次喂奶、醒着时长、距上次换尿布（「2小时15分」「42分钟」，格式见「数字、时长与时间格式」），加三个带类别图标的快捷按钮：开始喂奶、开始睡觉、记尿布。</li>
+   <li><b>多宝宝</b>：小组件、磁贴、快捷方式都作用于当前宝宝，在 App 里切换宝宝后一起刷新。打开「通知和小组件显示名字」后，小组件第一行（如「距上次喂奶」）和磁贴副标题前加上当前宝宝的名字，和计时通知用同一个开关；快捷方式是固定文字，不带名字。</li>
+   <li><b>实现</b>：RemoteViews + AppWidgetProvider。Android 12+ 用 <code>targetCellWidth/Height</code>、系统圆角 <code>system_app_widget_background_radius</code>、<code>previewLayout</code>，API 31+ 按尺寸给不同布局。</li>
+   <li><b>走秒</b>：RemoteViews 里的 Chronometer 基准设为 <code>SystemClock.elapsedRealtime() - activeDurationMs</code>，重启后归零，所以开机和改系统时间时要刷新（见「计时通知与 Live Updates」的「开机与改时间」）。</li>
+   <li><b>刷新</b>：记录写入后经 <code>BabyRecordChangeBus</code> 主动刷新；<code>updatePeriodMillis</code> 最短 30 分钟，只作兜底。</li>
+   <li><b>按钮</b>：「开始睡觉」走广播 PendingIntent（带 <code>FLAG_RECEIVER_FOREGROUND</code>）→ BroadcastReceiver 只提交加急 WorkManager → 写 Room → 刷新所有入口。加急任务没有承诺的延迟，按下后小组件先显示「处理中」；Android 12 以下加急任务可能以前台服务运行，要实现 <code>getForegroundInfo()</code>。「开始喂奶」「记尿布」要在 App 里选（喂哪一侧、小便还是大便），直接用 <code>PendingIntent.getActivity</code> 打开对应页面或尿布面板。</li>
+   <li><b>外观与隐私</b>：桌面小组件容器独立跟随系统深浅色（不绑定 App 内深夜护眼调光滤镜）；默认不显示宝宝名字（第 7 版确认，开关见上面「多宝宝」一条）；预览图用示意数据。</li>
+  </ul>
+ </div>
+ <figure>
+  <div class="wg" role="img" aria-label="概念稿：三个桌面小组件放在中性桌面底板上。小号浅色显示距上次喂奶 2小时15分；小号深色显示睡眠中 1:25:08；中号显示喂奶 2小时15分、醒着 42分钟、换尿布 2小时25分，以及三个带类别图标的快捷按钮">
+   <div class="row2">
+    <div class="w s"><div class="hd"><span class="tile" style="background:#FAF0E6;color:#BA560F"><svg><use href="#i-bottle"/></svg></span>距上次喂奶</div><div class="nm">2<small class="u">小时</small>15<small class="u">分</small></div><div class="wc">14:41 · 左侧 18分钟</div></div>
+    <div class="w s" style="background:#1C1C1E;color:#F5F5F7"><div class="hd" style="color:#A1A1A9"><span class="tile" style="background:#302F5A;color:#B2ACE6"><svg><use href="#i-moon"/></svg></span>睡眠中</div><div class="nm">1:25<small style="color:#A1A1A9">:08</small></div><div class="wc" style="color:#A1A1A9">20:40 入睡</div></div>
+   </div>
+   <div class="w m"><div class="hd">距上次</div>
+    <div class="cols"><div><b>2<small>小时</small>15<small>分</small></b><small>喂奶</small></div><div><b>42<small>分钟</small></b><small>醒着</small></div><div><b>2<small>小时</small>25<small>分</small></b><small>换尿布</small></div></div>
+    <div class="qa"><span><svg style="color:#BA560F"><use href="#i-bottle"/></svg>喂奶</span><span><svg style="color:#5E5CE6"><use href="#i-moon"/></svg>睡觉</span><span><svg style="color:#0D8079"><use href="#i-diaper"/></svg>尿布</span></div>
+   </div>
+  </div>
+  <figcaption>小组件：时长写出单位（和时刻区分开）+ 带类别图标的快捷按钮，默认不显示宝宝名字</figcaption>
+ </figure></div>
+
+ <h3>快捷方式、磁贴、提醒、启动画面</h3>
+ <ul>
+  <li><b>App 外的「开始喂奶」</b>：小组件按钮、磁贴、快捷方式和提醒按钮都和首页「+」用同一条分发规则，写在一个类里（如 <code>FeedingQuickStartPolicy</code>），几处调用：上次母乳或混合 → 打开喂奶页选左 / 右（App 外不猜侧别）；配方奶 → 打开奶量表单；辅食、其他 → 打开对应表单。所以这几个按钮都是「打开页面」类。</li>
+  <li><b>快捷方式</b>：动态快捷方式「开始喂奶」「开始睡觉」「记尿布」，最多 4 个，短标题 10 个字符以内。不用静态快捷方式：系统启动静态快捷方式时会销毁 App 里已有的 Activity，正在用的页面会丢。动态快捷方式按官方建议带 <code>CLEAR_TASK</code>，目标是一个透明跳板 Activity（单独的 <code>taskAffinity</code>，<code>CLEAR_TASK</code> 只清它自己的任务）：它把动作转给 <code>singleTop</code> 的 <code>MainActivity</code>（走 <code>onNewIntent</code>），然后立即 finish。要实机测三种情况：App 没在运行、App 在后台、正在编辑一条记录。</li>
+  <li><b>快速设置磁贴</b>「喂奶计时」：没在计时时点按，按上面「开始喂奶」的分发规则打开页面；在计时时点按就后台结束。磁贴没有内置计时器，只能在面板展开期间（<code>onStartListening</code> 到 <code>onStopListening</code>）由 App 主动刷新，所以副标题显示开始时间（「开始于 02:59」），面板开着时每分钟刷新一次，不做走秒。第一次计时保存之后用 <code>requestAddTileService</code>（Android 13+）提示添加一次，不在计时开始时弹（那多半是半夜）。以 API 34+ 为目标时要用 PendingIntent 版的 <code>startActivityAndCollapse</code>。锁屏下结束计时不需要解锁，打开 App 用 <code>unlockAndRun</code>。</li>
+  <li><b>提醒通知</b>：加「开始喂奶」「30分钟后再提醒」两个按钮，点通知直达对应记录页并带上时间；<b>「开始喂奶」按钮走上面的分发规则</b>，直接打开页面并预填当前时间；「30分钟后再提醒」在后台处理。通知、磁贴和快捷方式的图标规则只写在「设计语言 · 图标」一处：通知和磁贴用纯白单色，快捷方式用浅灰圆底加品牌色图形。</li>
+  <li><b>启动画面</b>：同时提供 <code>values-v31</code>（浅色底 <code>#F2F2F7</code>）与 <code>values-night-v31</code>（深色底 <code>#000000</code>）的 <code>windowSplashScreenBackground</code>、<code>windowSplashScreenAnimatedIcon</code>、<code>windowSplashScreenIconBackgroundColor</code>，不加三方依赖；Android 11 及以下沿用双色 <code>windowBackground</code>。App 内深色设置和系统不一致时，Android 12 起要调 <code>UiModeManager.setApplicationNightMode</code>，启动画面才会跟着变；只调 <code>AppCompatDelegate.setDefaultNightMode</code> 不够（见「技术方案 · 主题」）。</li>
+ </ul>
+
+ <h3>权限与隐私</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>能力</th><th>权限</th><th>用户能否关闭</th><th>隐私文档</th></tr></thead>
+  <tbody>
+   <tr><td>计时通知、提醒</td><td><code>POST_NOTIFICATIONS</code>（已有）</td><td>能</td><td>要更新：现在的政策只写了提醒，加上常驻计时通知和提醒按钮</td></tr>
+   <tr><td>Live Updates</td><td><code>POST_PROMOTED_NOTIFICATIONS</code>（新增，已确认；普通权限，不弹窗）</td><td>能，在系统的应用通知设置里</td><td>要更新：计时显示在锁屏和状态栏，只在本机，默认不带宝宝名字</td></tr>
+   <tr><td>小组件、快捷方式、磁贴</td><td>无</td><td>能，移除即可</td><td>要更新：桌面和快速设置面板会显示最近记录的时间和计时状态，默认不带名字</td></tr>
+   <tr><td>开机后补发计时通知</td><td><code>RECEIVE_BOOT_COMPLETED</code>（WorkManager 已带进安装包，这次在 App 的 Manifest 里也写明；普通权限，不弹窗）</td><td>不能单独关</td><td>要更新：见下面「另外」一条</td></tr>
+   <tr><td>触感</td><td>无（不需要 VIBRATE）</td><td>跟随系统</td><td>不变</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">另外：合并后的 Manifest 里有 WorkManager 自带的 <code>WAKE_LOCK</code>、<code>ACCESS_NETWORK_STATE</code>、<code>RECEIVE_BOOT_COMPLETED</code>、<code>FOREGROUND_SERVICE</code>，现在的隐私政策没有提，借这次一并补上；其中 <code>RECEIVE_BOOT_COMPLETED</code> 这次也在 App 自己的 Manifest 里写明，用于开机后补发计时通知。</p>
+
+ <h3>隐私政策怎么改</h3>
+ <p>正文不在 <code>docs/privacy/</code> 的 HTML 里，而在 Excel <code>common</code> sheet 的 <code>privacy_policy_title</code>、<code>privacy_policy_body</code>：App「关于」页和公开网页都由它生成。按 <code>docs/privacy/README.md</code> 的步骤，在 P5 实现 Live Updates 之前做完：</p>
+ <ol>
+  <li><b>改 Excel 正文</b>：5 种语言一起改，并更新正文开头的日期。第 3 节「权限、通知与备份」补 5 点：通知权限也用于常驻计时通知和提醒上的按钮；Android 16 QPR2 起用 <code>POST_PROMOTED_NOTIFICATIONS</code> 把计时显示在锁屏和状态栏，可以在系统设置里关；锁屏通知、小组件和磁贴默认不显示宝宝名字，用户打开设置后才显示；小组件和磁贴会在桌面和快速设置面板上显示最近记录的时间和计时状态；合并进来的 4 个 WorkManager 库权限（防止手机休眠、查看网络连接、开机启动、运行前台服务）只服务于本机的定时提醒、后台写入和开机后补发计时通知，App 不联网。第 2 节「不请求网络访问权限」仍然成立（没有 <code>INTERNET</code>），不改。</li>
+  <li><b>生成</b>：运行 <code>bash ./gradlew updateAllLanguages</code>，再运行 <code>python3 tools/privacy/generate_policy.py</code>，重新生成 <code>docs/privacy/</code> 下的 5 个 HTML。</li>
+  <li><b>同步规则文档</b>：<code>docs/privacy/README.md</code> 末尾的「当前声明」加上新权限；AGENTS.md 硬约束 3「Manifest 只声明通知权限」改成通知、推广通知和开机启动三项。</li>
+  <li><b>对外发布由你来做</b>：把 HTML 发到 GitHub Pages、在 Play 管理中心复核数据安全表，都是对外操作，要你自己做或明确交代。数据仍只在本机处理，数据安全表的答案预计不变。</li>
+ </ol>
+</div></section>
+
+<section id="tech"><div class="wrap">
+ <h2>技术方案：先换引擎修重建，再按模块迭代外观</h2>
+ <h3>依赖与版本</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>依赖</th><th>声明 / 实际解析</th><th>目标</th><th>说明</th></tr></thead>
+  <tbody>
+   <tr><td>Material Components</td><td class="n">1.10.0 / 1.10.0</td><td class="n">1.14.0</td><td>最后一个功能版本；库要求 minSdk 23；用 AGP 8.11.1 构建，没有对 AGP 的最低要求</td></tr>
+   <tr><td>AppCompat</td><td class="n">1.6.1 / 1.6.1</td><td class="n">1.7.0</td><td>MDC 1.14 的传递依赖</td></tr>
+   <tr><td>core / core-ktx</td><td class="n">1.10.1 / 1.13.1</td><td class="n">1.17.0 或 1.18.0</td><td>MDC 1.14 带 1.16.0；Live Updates 的 <code>NotificationCompat</code> 接口在 1.17；1.19 要 compileSdk 37 和 AGP 9.1，暂不升</td></tr>
+   <tr><td>activity / fragment</td><td class="n">1.8.0 / 1.8.2，1.8.0 / 1.8.0</td><td>保持</td><td>已有 <code>enableEdgeToEdge</code>、<code>BackEventCompat</code> 与 Fragment 预测返回支持</td></tr>
+   <tr><td>transition</td><td>未声明 / 1.2.0</td><td class="n">1.5.0</td><td>MDC 1.14 会带上 1.5.0；Fragment 预测返回要用 AndroidX Transition 1.5 起，显式声明</td></tr>
+   <tr><td>drawerlayout</td><td>未声明 / 1.1.1</td><td class="n">1.2.0</td><td>1.2.0 起抽屉打开时自动拦截返回；MDC 1.14 仍带 1.1.1，要显式声明</td></tr>
+   <tr><td>dynamicanimation</td><td>未声明 / 1.0.0</td><td class="n">1.1.0</td><td>MDC 1.14 会带上 1.1.0，弹簧动效直接用到，显式声明</td></tr>
+   <tr><td>XPopup</td><td class="n">2.10.0 / 2.10.0</td><td>删除</td><td>P0 整体替换后删依赖（见下文「组件替换」）</td></tr>
+   <tr><td>Compose 相关</td><td>BOM 2024.09.00 等</td><td>删除</td><td>模板遗留，未使用</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">「实际解析」来自 <code>:app:dependencies</code> 的 debugRuntimeClasspath。MDC 1.13 起库使用非传递 R 类，代码里引用库的属性要写全名（如 <code>com.google.android.material.R.attr.colorOnPrimary</code>），项目目前没有这类引用。</p>
+
+ <h3>主题迁移</h3>
+ <ol>
+  <li>AppTheme 的父主题（<code>values</code> 与 <code>values-night</code> 的 styles.xml）从 <code>Theme.MaterialComponents</code> 换成 <code>Theme.Material3.DayNight.NoActionBar</code>，不用 Expressive 主题。先把 M3 颜色角色映射到现有语义色，截图对照外观不变。</li>
+  <li>换父主题会悄悄改掉很多默认外观：按钮变药丸形、高 40dp；卡片变描边款；输入框默认描边；chip 圆角变 8dp；SwitchCompat 不会自动变成新开关。所以主题里的组件默认样式（按钮、chip、底部面板、提示框、Snackbar、开关等）全部指向 <code>Widget.BabyCare.*</code>。</li>
+  <li>4 个主题色 overlay：<code>ThemeOverlay.BabyCare.Tint.Ocean / Rose / Sage / Graphite</code>，只覆盖主题色相关属性；<code>MainActivity</code> 在 <code>setContentView</code> 前应用。删除 <code>AppTheme.Boy / Girl</code>，<code>ThemeManager</code> 改为解析「跟随性别 / 指定颜色」，性别未知仍按海蓝。主题色变化要 <code>recreate()</code>（现在在 <code>MainActivity</code> 第 139、358、366 行），过渡用截图淡出：先等抽屉关闭（或截屏排除抽屉层）把当前窗口画成进程内一次性临时位图（绝不塞进 <code>Bundle</code>），新 Activity 在 <code>onCreate</code> 取走引用并清空，第一帧盖上，200ms 淡出后或它自己 <code>onDestroy</code> 时回收（旧 Activity 的 <code>onDestroy</code> 先执行，不能由它回收）；若重建前后窗口尺寸变化（旋转/分屏）或系统关闭动画时直接切换。</li>
+  <li>新增 App 内深色设置（跟随系统 / 浅色 / 深色）：在 <code>App.onCreate()</code> 里、第一个 Activity 创建前同步读 MMKV，调用 <code>AppCompatDelegate.setDefaultNightMode</code>；Android 12 起同时调 <code>UiModeManager.setApplicationNightMode</code>，启动画面才跟着 App 的设置。现在 App 没有这个设置、跟随系统，夜间主题的窗口底已经是深色，所以今天没有冷启动白闪；新增设置后按上面做，才能继续不闪。不建第 3 套 <code>ThemeOverlay.BabyCare.Night</code>；深夜护眼调光由一个工具类在计时页调窗口亮度、叠 6% 暖色滤镜，浅色模式下给计时页套夜间配置（见「设计语言 · 颜色」），都不重建 Activity。</li>
+  <li>输入与系统边界：4 套 overlay 映射 <code>colorControlActivated</code>、<code>textColorHighlight</code>、<code>colorControlHighlight</code> 与外接键盘焦点环。<code>android:forceDarkAllowed="false"</code> 和滚动条样式两套 styles.xml 里已经有了，保留。不开启壁纸 <code>DynamicColors</code>。自绘 View 统一从 <code>?attr/</code> 取色；换主题色和深浅色都会重建页面，构造时取色即可，不做热刷新。</li>
+  <li>资源清理：删除未使用的 223 个属性、181 个颜色和 231 个资源（其中 119 张未引用的位图约 11 MB）；退役独立的 <code>colors_diaper_subtype.xml</code>；清理 253 个没有夜间映射的旧色值（<code>colors_base.xml</code> 176 个，<code>colors.xml</code> 77 个），还在用的补上夜间值或改用语义色。</li>
+ </ol>
+
+ <h3>组件替换</h3>
+ <ul>
+  <li><b>XPopup → BottomSheetDialogFragment / MaterialAlertDialog</b>：14 个主源码文件 import 了它。<code>DialogHelper</code> 的公开方法直接返回 XPopup 的类型（<code>createBuilder</code> 返回 <code>XPopup.Builder</code>，<code>createLoadingDialog</code> 返回 <code>LoadingPopupView</code>），调用方拿着这些类型继续操作，所以做不到「先保持接口、只换内部」。P0 一次换成新接口：<code>BabyCareSheet</code>、<code>BabyCareChoiceSheet</code>、<code>BabyCareDateTimeSheet</code>、提示框（<code>MaterialAlertDialogBuilder</code> + <code>ThemeOverlay.BabyCare.Alert</code>）和页面内加载，改掉全部调用处，删掉 XPopup 依赖和 <code>PopupSystemBackBridge</code>。
+   <ul>
+    <li>替换清单：<code>BabyCareBottomSheetPopup</code>、<code>BabyCareChoicePopup</code>（性别、血型、单位、去重时间窗、导入方式都靠它，「女」被导航栏挡住的就是它）、<code>BabyCareDateTimePopup</code>、<code>ConfirmPopup</code>、<code>BabyCareLoadingPopup</code>、<code>DialogHelper</code>。</li>
+    <li>MDC 模态面板自带 edge-to-edge 和预测性返回；<code>BackupViewModel</code> 里跨旋转保存的 4 套弹窗状态保留，改由 DialogFragment 显示。</li>
+    <li>删依赖后，6 个 androidTest（<code>ChoiceSheetAccessibilityTest</code>、<code>ChoiceSheetWindowTest</code>、<code>DateTimePickerAccessibilityTest</code>、<code>PopupSystemBackTest</code>、<code>BackupReportLifecycleTest</code>、<code>BabyInfoRecoveryTest</code>）和单元测试 <code>UiResourcePolicyTest</code> 引用了 XPopup，会编译不过。按规则本方案不改测试；<code>assembleDebug</code> 不受影响。这些测试怎么处理由你决定。</li>
+   </ul>
+  </li>
+  <li><b>Toast（37 处，9 个文件）</b> → 胶囊提示或行内错误。</li>
+  <li><b>SwitchCompat</b>（<code>item_setting_switch.xml</code>、<code>fragment_feeding_record.xml</code>）→ MaterialSwitch。</li>
+  <li><b>遗留原生控件清理</b>：<code>Spinner</code>（<code>layout_event_detail_medicine.xml</code> 用药单位）→ <code>FormRowView</code> + 选项面板；<code>ProgressBar</code>（<code>components/view_page_state.xml</code>、<code>baby_recyclerview</code>）→ M3 <code>CircularProgressIndicator</code>；<code>HorizontalScrollView</code> + 动态 <code>RadioButton</code>（<code>fragment_feeding_record.xml</code> 辅食选择行）→ M3 <code>ChipGroup</code> + 扩展后的 <code>HorizontalNestedScrollTouchDelegate</code>。</li>
+  <li><b>可勾选的 MaterialCardView</b>（<code>item_event_subtype.xml</code>、<code>item_record_diaper_subtype.xml</code>）→ 带类别图标的大按钮。</li>
+  <li>TextView 按钮 → MaterialButton；RadioButton 组 → 分段控件或 ChipGroup；裸 EditText 与假输入框（生日/性别/血型 <code>EditText(textMultiLine)</code>）→ <code>FormRowView</code>（并补全 31 个里缺的 30 个 <code>imeOptions</code>）；6 列滚轮 → 两列滚轮 + 快捷 chip（保留原秒精度）。</li>
+ </ul>
+
+ <h3>Edge-to-edge 与 inset</h3>
+ <ul>
+  <li><code>MainActivity</code> 调用 <code>enableEdgeToEdge()</code>，删掉 <code>StatusBarUtil</code> 给根布局加 padding 的做法（第 50–67 行），改为每个 View 自己处理：顶栏加状态栏 inset，列表加底部 inset 并 <code>clipToPadding=false</code>。<b>同步改造 <code>KeyboardSafeScrollDelegate</code></b> 直接消费表单滚动容器与 BottomSheet 内部 <code>WindowInsetsCompat.Type.ime()</code>，配合 <code>WindowInsetsAnimationCompat</code> 让键盘跟手（避免去掉根布局 <code>max(ime, systemBars)</code> padding 后键盘遮挡表单与底部保存键）。</li>
+  <li>底部面板用 MDC 1.14 的 edge-to-edge（<code>paddingBottomSystemWindowInsets</code>），修好「女」被导航栏挡住的问题。</li>
+  <li>手势导航条透明；三键导航保留系统默认的 80% 半透明底。API 29 及以下用 <code>ViewGroupCompat.installCompatInsetsDispatch</code> 让 inset 分发一致。</li>
+ </ul>
+
+ <h3>导航栈、返回与页面转场</h3>
+ <ul>
+  <li><b>放弃「启动预创建 9 Fragment + <code>show/hide</code>」手搓双页视差</b>：原 9 个 Fragment 固定顺序添加在同一 <code>FrameLayout</code>（如 <code>Statistics(6)</code> 位于 <code>Feeding(2)</code> 之上），直接做双页滑动会出现 Z 序倒挂；且记录页和统计页深度依赖 <code>onHiddenChanged</code> 重置草稿与刷新，预测性返回拖动一半取消时会破坏底层页面状态。</li>
+  <li><b>目标架构</b>：仅 <code>DashboardFragment</code> 常驻根容器，二级页面改为标准按需 Fragment 栈（<code>replace / addToBackStack</code>，统一由 <code>MainViewModel.navTarget</code> 协调参数与返回），顺带减少冷启动预膨胀 9 套布局的内存与耗时。</li>
+  <li><b>转场与预测返回</b>：转场只用 AndroidX Transition（1.5.0 起）或 <code>R.animator</code>，同一个事务里的 Fragment 都用这两类之一，系统预测返回才能跟手；<code>R.anim</code> 不支持。抽屉打开时 drawerlayout 1.2.0 自动拦截返回，跟手的关闭动画由我们的 <code>OnBackPressedCallback</code> 实现。Manifest 加 <code>enableOnBackInvokedCallback="true"</code>。</li>
+ </ul>
+
+ <h3>大屏与配置变化</h3>
+ <ul>
+  <li><b>去掉 Manifest 的 <code>configChanges</code></b>（<code>orientation|screenSize|screenLayout|smallestScreenSize</code>），和改按需页面栈放在同一步（P2）：先在 9 个常驻 Fragment 上修一遍旋转重建、再在页面栈上重做一遍是重复劳动。之后每个新页面都要经过旋转、分屏和多窗口重建的检查。</li>
+  <li>弹窗迁为 <code>DialogFragment</code> 后由 FragmentManager 自动恢复状态；现有记录草稿已通过 <code>SavedStateHandle</code> / <code>onSaveInstanceState</code> 与 Room 持久化保护。</li>
+  <li><b>清理冲突的旧平板资源</b>：P0 清理或重构 <code>common/src/main/res/values-sw720dp/dimens.xml</code> 与 <code>values-sw720dp-land/dimens.xml</code>（旧的 20dp 圆角、6/8 列快捷操作、32/48dp 边距与新版 <code>≥600dp / ≥840dp</code> 规范冲突）。</li>
+  <li>Android 16 上以 API 36 为目标时，最短边 ≥600dp 的屏幕会忽略方向锁定。P5 平板适配细则：① <b>≥600dp</b>：单栏内容限宽居中；统计页按视图分两栏（左 42%、右 58%）——日视图左栏月历和 24 小时作息条、右栏当天时间线；周 / 月 / 年视图左栏 KPI 和图表、右栏结构占比、健康卡和观察（年视图没有的区块不占位）；所有 <code>BabyCareSheet</code> / <code>BabyCareChoiceSheet</code> / <code>BabyCareDateTimeSheet</code> 设置 <code>maxWidth = 560dp</code> 居中贴底；② <b>≥840dp</b>：抽屉常驻左侧（280dp），首页隐藏左上角抽屉头像，从常驻侧栏直接切入的顶层视图隐藏顶栏返回键（仅页内二级跳转显示返回键），侧栏切换不压返回栈，返回规则见「抽屉」。</li>
+ </ul>
+
+ <h3>动效、触感、材质与图标的落点</h3>
+ <ul>
+  <li><code>BabyCareMotion</code>（components）：弹簧预设、按下缩放；读取系统的动画开关（判断方法见「设计语言 · 动效」）。</li>
+  <li><code>BabyCareHaptics</code>（common）：封装 <code>ViewCompat.performHapticFeedback</code>。</li>
+  <li>材质：顶栏用高不透明半透明底 + 下缘渐隐；半屏面板与提示框使用不透明卡片 + 标准压暗遮罩，不引入 <code>FLAG_BLUR_BEHIND</code> 跨窗口模糊与三方 BlurView，也不用 <code>graphics-shapes</code> 连续曲率自定义 Drawable。</li>
+  <li>图标：分层与系统表层规则只写在「设计语言 · 图标」一处，这里不重复。Lucide 与 Lucide Lab 的 ISC 许可声明放进「关于」页的开源许可列表。</li>
+ </ul>
+
+ <h3>文案与多语言（按项目流程）</h3>
+ <p>所有新增和改写的界面文字都按 AGENTS.md 的流程走，每一步做到哪里、文案就补到哪里，不留到最后集中补。</p>
+ <ol>
+  <li><b>先查能复用的 key</b>：时长、相对时间、次数这类格式先用现有的（见「设计语言 · 数字、时长与时间格式」）；新 key 用语义清楚的 snake_case。</li>
+  <li><b>写进 Excel</b>：编辑 <code>tools/language/多语言对照表.xlsx</code>，简体中文、English、繁体中文、日文、韩文五列都填，保留 <code>%1$s</code>、<code>%1$d</code>、<code>%%</code>、<code>\n</code> 等占位符和转义。sheet 归属：<code>baby_recyclerview</code> 自用的写同名 sheet；可共享的写 <code>common</code> sheet；只有 app 某一页私有的写 <code>app</code> sheet。</li>
+  <li><b>用脚本生成</b>：运行 <code>bash ./gradlew updateAllLanguages</code>（依次执行 <code>generateLanguageJson</code>、<code>fetchInternationalLanguageList</code>，需要 Python 3 + pandas、openpyxl）。它会整份覆盖 <code>strings.xml</code>、<code>tools/language/output.json</code> 和 <code>common/src/app_oversea/res</code>，所以生成的文件不手改。</li>
+  <li><b>检查生成结果</b>：看 6 个目录（<code>values</code>、<code>values-en</code>、<code>values-zh-rTW</code>、<code>values-zh-rHK</code>、<code>values-ja</code>、<code>values-ko</code>）里新 key 都在、占位符没丢，再跑 <code>assembleDebug</code>。</li>
+ </ol>
+ <ul>
+  <li>业务词全项目统一：喂养、睡眠、尿布、健康、成长。分类名「排泄」改「尿布」、「生长」改「成长」也走这个流程；代码里的 <code>DIAPER</code>、<code>GROWTH</code> 不改。</li>
+  <li><b>去掉文案里的 emoji</b>：<code>solid_food_allergen_tip</code>（⚠️）、<code>milestone_congratulation</code>（🎉）、<code>baby_gender_boy_label</code>（♂）、<code>baby_gender_girl_label</code>（♀）在 Excel 里改成纯文字；过敏提示条的图标用 <code>triangle-exclamation-point</code>。</li>
+  <li>被替换后代码不再引用的 key（如 <code>remain_time</code>、<code>duration_format_short</code>）在 Excel 里删掉，再重新生成。</li>
+  <li>译文贴合父母记录场景；英文时长用「9 hr 5 min」，紧凑位置用「9h 5m」。</li>
+ </ul>
+
+ <h3>文档同步</h3>
+ <ul>
+  <li>AGENTS.md：主题从 Boy / Girl 改为 4 个主题色 overlay；「UI 要点」里的 Quiet Selection 改为新的选中规则；关键入口表加入新组件与按需 Fragment 栈说明；业务词「尿布」「成长」；硬约束 2 若实施中涉及改库则同步放宽为「未上线前不要求兼容迁移」（正式上线发版前重新锁定基线）；硬约束 3 的权限改为通知、推广通知和开机启动三项；「通用 UI」一行把 <code>ConfirmPopup</code>、<code>BabyCareChoicePopup</code>、<code>RecordTimerPanelView</code> 换成 <code>ThemeOverlay.BabyCare.Alert</code>、<code>BabyCareChoiceSheet</code>、<code>TimerRingView</code> 等新组件名。这些在 P1 第一步就改，不等 P1 结束：AGENTS.md 把 <code>docs/product-audit-*</code> 定为过程记录、不作为现行规范，不先改，实现时遇到冲突会按旧规范给替代方案。同时加一行临时说明「UI 重构期间以 <code>docs/product-audit-2026-12-15/index.html</code> 为准」，P5 验收后删掉。</li>
+  <li>DESIGN.md、docs/ui-guidelines.md：按本方案重写 token、组件规则和数字格式，改完跑 lint。</li>
+  <li>隐私政策：在 Excel 里改正文再生成，<code>docs/privacy/README.md</code> 的「当前声明」同步，步骤见「App 外能力 · 隐私政策怎么改」。</li>
+ </ul>
+</div></section>
+
+<section id="roadmap"><div class="wrap">
+ <h2>实施顺序：6 步，一次做完</h2>
+ <p class="lede">不估工期。方案定稿后一次实现全部功能，没有「可后置」的部分；中间只停一次：P1 做完后你看组件展示页、选定启动图标，再继续 P2 到 P5。这里只排先后：每一步写前置条件、要做的事和完成标志。每一步的界面文字都按「技术方案 · 文案与多语言」的流程，先写 Excel，再用脚本生成。</p>
+ <ol class="flow" aria-label="实施顺序">
+  <li><b>P0</b>地基</li><li class="ar" aria-hidden="true">→</li>
+  <li><b>P1</b>设计系统</li><li class="ar" aria-hidden="true">→</li>
+  <li><b>P2</b>页面栈、首页与设置</li><li class="ar" aria-hidden="true">→</li>
+  <li><b>P3</b>记录与计时通知</li><li class="ar" aria-hidden="true">→</li>
+  <li><b>P4</b>统计与成长</li><li class="ar" aria-hidden="true">→</li>
+  <li><b>P5</b>App 外功能与整体验收</li>
+ </ol>
+ <div class="road" id="road"></div>
+</div></section>
+
+<section id="acceptance"><div class="wrap">
+ <h2>验收与风险</h2>
+ <div class="checks">
+  <div class="card"><h3>视觉与无障碍</h3><ul>
+   <li>正文对比度 ≥4.5:1，图标（浅底圆 ≥3.8:1）、控件边界与图表 ≥3:1，浅色与深色分别测，外加计时页护眼调光（含浅色模式下计时页换深色）与红/绿/蓝色盲模拟核验（不靠颜色也不丢信息）。</li>
+   <li>所有可点击元素有按压反馈，触控区 ≥48dp；分组列表首尾项按压水波纹不溢出圆角；外接键盘焦点环清晰可遍历。</li>
+   <li>同一含义只有一种选中样式；同一屏只有一个主题色加相关类别色（实机复核玫瑰×健康红、鼠尾草×成长绿、海蓝×护理蓝）；通知与磁贴图标纯白，快捷方式图标是浅灰圆底加品牌色图形，矢量里都没有 <code>?attr/</code>。</li>
+   <li>截图矩阵：浅 / 深 × 4 种主题色 × 字号 100 / 150 / 200% × 5 种语言（简中、英文、繁中、日文、韩文）× 手机 / 平板，同一份数据前后对照。App 内深色设置三种取值下冷启动都不闪白，Android 12 起启动画面跟着设置走。</li>
+   <li>TalkBack 能读出计时状态（含暂停/待核对）、类别、选中与禁用，列表支持自定义「编辑/删除」无障碍动作；新建自绘视图（24h 作息图、WHO 曲线、分段、计时环）达到 <code>BabyCalendarView</code> 的 <code>ExploreByTouchHelper</code> 标准。</li>
+  </ul></div>
+  <div class="card"><h3>设计语言与信息底线</h3><ul>
+   <li>首页一屏维持状态卡、最近记录、「今天的记录」3 块骨架（仅并发计时时动态展开次级条），同一入口不出现两次。</li>
+   <li>首页有预测区间和倒计时（依据点开可看）、今日睡眠和喂奶总量、尿布次数与湿脏拆分；进行中的类别不显示预测；200% 字号与英文下不截断。</li>
+   <li>中文界面的时长、次数都是中文格式（「9小时5分」「今日 6次」），没有「9h 5m」这类缩写。</li>
+   <li>类别色只出现在浅底圆形图标和图表上（计时环算图表）；警示只用危险、提醒两个状态色；导航、设置的图标是中性灰。</li>
+   <li>二级页面有大标题，滚动时平滑收成小标题；分组列表、面板、提示框、胶囊提示全 App 一致。</li>
+   <li>动效不掉帧（Debug 包看 GPU 渲染条）；系统关闭动画时无弹簧与位移。</li>
+  </ul></div>
+  <div class="card"><h3>效率与系统</h3><ul>
+   <li>首屏不滚动就能看到：当前状态、主操作、预测区间与今日总量。</li>
+   <li>点击数：开始计时 ≤2，结束 1，换尿布 2，补记一瓶奶 ≤4。常规保存无确认框；瞬时新增/删除 5 秒可撤销；计时保存后可「继续计时」，不会误删；编辑历史或宝宝资料确实改了字段时才提示放弃；一键尿布与计时按钮 500ms 防连点。</li>
+   <li>面板、底部保存键和列表末项不被系统栏或软键盘遮挡（三键导航、手势导航与 BottomSheet 软键盘均测）；时间轴删除不与全面屏右边缘返回冲突；旋转/分屏重建后草稿与弹窗不丢。</li>
+   <li>现有能力按「现有功能的去留」处理，没有悄悄丢掉的：宝宝出生档案、首次启动备份恢复、备份合并 / 覆盖与历史报告、统计结构占比与两行健康卡、体温 4 档、母乳补记、成长「较上次」在成长页列表里、年趋势、里程碑描述；去掉的（「所有宝宝」页、配方奶等三种方式的计时）都写在表里。</li>
+   <li>Android 16 QPR2（API 36.1）实机上状态栏 chip 走秒；暂停显示「已暂停」，恢复后重新走秒，不留空白。锁屏按钮是否要求解锁、<code>VISIBILITY_PRIVATE</code> 下按钮是否显示，实机记录结果。低于 36.1 时是普通常驻通知。带待核对标记时，通知里的按钮换成「去核对」，点了直接进 App；通知被划掉后能从 App 恢复；手机重启并解锁后，运行中的计时通知自动回来并继续走秒，按钮只有「结束 / 醒了」，点了进入待核对、不静默保存，计时不会停在解锁那一刻；已暂停、待保存的照常补发；喂奶超 2 小时在锁屏或通知点「结束」落为 <code>STOPPED</code> 并切为「去核对」，不静默入库。</li>
+   <li>默认设置下，锁屏通知、小组件和磁贴都不出现宝宝名字；打开「通知和小组件显示名字」后，标题前出现完整名字，锁屏设成隐藏敏感内容时锁屏上仍看不到。护眼调光默认开启：20:00 后进入计时页生效，07:00 后进入恢复正常，停在页面期间不切换。</li>
+   <li>小组件在两种桌面上测试；多宝宝时小组件、磁贴和快捷方式作用于当前宝宝，切换后跟着刷新；快捷方式在 App 没运行、在后台、正在编辑三种情况下都不丢页面；App 外的「开始喂奶」（小组件、磁贴、快捷方式、提醒）和首页「+」走同一条分发规则，需要选择的按钮都直接打开页面，在 Android 12 以上不受通知跳板限制影响。</li>
+   <li>新增和改写的文案都在 Excel 里，5 种语言齐全，由 <code>updateAllLanguages</code> 生成；代码和布局里没有写死的界面文字。</li>
+   <li>隐私政策 5 种语言已在 Excel 更新并重新生成 <code>docs/privacy/</code> 的 HTML，覆盖计时通知、Live Updates、小组件和磁贴；App 自己的 Manifest 只声明 <code>POST_NOTIFICATIONS</code>、<code>POST_PROMOTED_NOTIFICATIONS</code>、<code>RECEIVE_BOOT_COMPLETED</code> 三项权限（最后一项 WorkManager 本来就带进了安装包）。</li>
+  </ul></div>
+ </div>
+ <h3>风险与约束</h3>
+ <ul>
+  <li><b>iOS 观感在 Android 上的违和感</b>：系统交互保持 Android（返回、通知、权限、分享）。全部做完后找几位家长试用今天页和计时页，按反馈微调。</li>
+  <li><b>平台规范与许可</b>：用 MDC 组件只换外观、返回走系统手势，符合 Android 核心应用质量指南；不打包任何 Apple 字体或 SF Symbols，Lucide 与 Lucide Lab（ISC）随「关于」页附上许可声明。</li>
+  <li><b>MDC 进入维护模式</b>：只用稳定组件，外观自定义；以后如果迁 Compose，颜色、字号、间距这些 token 可以直接复用。</li>
+  <li><b>Fragment 栈迁移（P2）</b>：从 9 常驻 <code>show/hide</code> 迁到按需栈时，要逐一复核 <code>NavTarget.returnTarget</code> 多跳返回链（如 统计 → 编辑记录 → 返回统计）及 ViewModel 作用域，确保不丢返回路径。</li>
+  <li><b>Live Updates 兼容与多宝宝场景</b>：需要 Android 16 QPR2（API 36.1）和厂商支持，国内厂商 ROM 表现未验证；不被推广时退回普通常驻通知；计时进行中不设 <code>setShortCriticalText</code>；名字默认不显示，多个宝宝时可在设置里打开。</li>
+  <li><b>类别色换色相</b>：老用户需要重新适应，发版说明里要写。</li>
+  <li><b>文案</b>：现有 593 条。每一步的文案在那一步里写进 Excel 并生成，不集中到最后补；生成任务会整份覆盖 <code>strings.xml</code>，所以只改 Excel。</li>
+  <li><b>数据</b>：按当前方案只需新增查询（首页尿布次数、湿脏与奶量），新偏好存 MMKV，撤销删除与「继续计时」不改表结构；<b>若实现过程中确需修改数据库，因 App 尚未上线，不用考虑旧库兼容与编写 <code>Migration</code></b>，可直接改表并破坏性重建（同步更新 <code>BabyDatabase.createBuilder</code>、<code>babydata/schemas/</code> 与 <code>AGENTS.md</code> 硬约束 2；正式上线发版前须重新锁定对外基线并启用迁移）；改表前先在装着真实记录的手机上导出备份。</li>
+  <li><b>测试</b>：按你的规则，本方案不编写、修改或运行测试。删掉 XPopup 后，6 个 androidTest 和 <code>UiResourcePolicyTest</code> 会编译不过，<code>assembleDebug</code> 不受影响；要修这些测试或加截图对比测试，需要你另外明确提出。</li>
+ </ul>
+</div></section>
+
+<section id="appendix"><div class="wrap">
+ <h2>方法与来源</h2>
+ <ul>
+  <li>运行环境：Android 15（API 35）x86_64 模拟器，1080×2400、420dpi，简体中文，Asia/Shanghai；App 为 ai-rules-refresh 分支（提交 bda7d7f）的 Debug 包。数据是写入本地数据库的虚构记录。连接在电脑上的实体平板没有使用。</li>
+  <li>本机 i9-12900K + HVF 启动模拟器时内核会因 <code>tpause</code> 指令崩溃，已在审查专用 AVD 的配置里加入 <code>clearcpuid=waitpkg</code> 内核参数解决，没有改动项目文件。</li>
+  <li>统计口径：主题属性、颜色、drawable 的「未使用」指没有任何布局、样式或 Kotlin 代码通过 <code>?attr/</code>、<code>@color/</code>、<code>R.*</code> 等方式引用；对比度按 WCAG 相对亮度公式计算；色觉障碍（CVD）区分度按 Machado 2009 模型（严重度 1.0）在线性 RGB 上模拟，再换算到 CIELAB 算 <code>ΔE</code>（CIE76）；位图大小、颜色数、XPopup 与 Toast 的引用数用脚本扫仓库得出。</li>
+  <li>MDC 1.14 的依赖、类名和 MaterialTextView 行高支持，来自 Google Maven 上 1.14.0 的 POM 与 AAR；平台能力来自 developer.android.com 的行为变更与 API 文档；现有依赖的实际解析版本来自本机离线运行 <code>:app:dependencies</code>。</li>
+  <li>iOS 设计资料来自 Apple HIG、WWDC25 / WWDC26 讲座、Apple Newsroom 和 iOS 更新说明；许可条款来自 Apple 字体页与软件许可协议原文；图标名按 Lucide、Lucide Lab、Phosphor 的 GitHub 仓库目录和 Google Fonts 的 Material Symbols 元数据逐个核对；对比度按 WCAG 公式计算。</li>
+  <li>未验证：平板实机；Android 16 QPR2 实机上的 Live Updates、锁屏按钮是否要求解锁、<code>VISIBILITY_PRIVATE</code> 下锁屏是否显示按钮；预测返回动画；国内厂商系统的通知表现和跨窗口模糊表现；TalkBack 实测；竞品实机体验；Apple 没有公开的 iOS 26 语义文字色新值。弹簧回弹 0.15、0.3 是我们取的值，不是 Apple 公布的数。</li>
+ </ul>
+ <details><summary>代码位置</summary>
+  <ul>
+   <li>主题与颜色：<code>common/src/main/res/values/styles.xml</code>（AppTheme 第 4 行起，夜间在 <code>values-night</code>）、<code>styles_boy.xml</code>、<code>styles_girl.xml</code>、<code>colors.xml</code>、<code>attrs.xml</code></li>
+   <li>主题切换与冷启动：<code>App.kt</code>；<code>common/src/main/java/com/zero/common/theme/ThemeManager.kt</code>；<code>MainActivity.kt</code> 第 137–139、358–366 行重建；<code>common/src/main/res/values-sw720dp*</code>；<code>colors_diaper_subtype.xml</code></li>
+   <li>抽屉：<code>MainActivity.kt</code> 第 46、72、204–207、375–392 行，边缘右滑在第 395–400、402–461、463–484 行；<code>app/src/main/res/layout/layout_nav_drawer.xml</code></li>
+   <li>系统栏、键盘与嵌套滚动：<code>common/src/main/java/com/zero/common/util/StatusBarUtil.kt</code> 第 50–67 行；<code>components/.../KeyboardSafeScrollDelegate.kt</code>；<code>ScrollBoundaryEffectDelegate.kt</code>（由 <code>BaseFragment</code> 统一调用）；<code>HorizontalNestedScrollTouchDelegate.kt</code>（<code>attachTo</code> 只接 RecyclerView）</li>
+   <li>返回：<code>MainActivity.kt</code> 第 62、257、520 行；<code>components/src/main/java/com/zero/components/base/util/PopupSystemBackBridge.kt</code></li>
+   <li>页面创建与切换：<code>MainActivity.kt</code> 第 169–198 行（<code>setupFragments</code>）、第 305 行（show / hide）</li>
+   <li>首页布局：<code>app/src/main/res/layout/fragment_dashboard.xml</code>；记录计时控件：<code>components/src/main/res/layout/record_view.xml</code>、<code>RecordTimerPanelView.kt</code></li>
+   <li>事件与喂养类型：<code>babydata/src/main/java/com/zero/babydata/entity/EventType.kt</code>、<code>FeedingType.kt</code>；<code>app/src/main/java/com/zero/babycare/home/record/event/EventCategory.kt</code></li>
+   <li>喂养保存确认：<code>app/src/main/java/com/zero/babycare/home/record/SessionCommitCoordinator.kt</code> 第 60–64 行</li>
+   <li>统计、档案与备份：<code>statistics/StatisticsViewModel.kt</code> 第 181–185 行、<code>StatisticsFragment.kt</code>、<code>BabyCalendarView.kt</code>；<code>UpdateInfoFragment.kt</code>；<code>settings/backup/BackupFragment.kt</code>；<code>layout_event_detail_medicine.xml</code></li>
+   <li>计时：<code>common/.../util/TimerClockSnapshot.kt</code>（<code>sharesMonotonicClock</code>）、<code>babydata/.../domain/TimerTransitions.kt</code>（暂停时打待核对标记）、<code>TimerMetadata.kt</code>（<code>TimerPart</code>）；保存与回执：<code>babydata/.../room/RecordTimerRepository.kt</code>（<code>finalize</code>，<code>requestId</code> 由 <code>sessionId</code> 推出）、<code>RecordWriteReceiptDao.kt</code></li>
+   <li>首页数据：<code>DashboardData</code>（现在只有喂奶和睡眠的字段）；体温分档：<code>EventTemperatureStatusResolver</code>；统计健康卡：<code>statistics/adapter/StatisticsHealthAdapter.kt</code></li>
+   <li>弹窗与滚轮：<code>components/src/main/java/com/zero/components/base/util/</code> 下的 <code>DialogHelper.kt</code>（第 49、82 行返回 XPopup 类型）、<code>BabyCareDateTimePopup.kt</code>、<code>BabyCareChoicePopup.kt</code>、<code>ConfirmPopup.kt</code>、<code>BabyCareBottomSheetPopup.kt</code>（第 35–45 行 <code>protectSheetDragForContentTouch</code>）</li>
+  </ul>
+ </details>
+ <details><summary>来源</summary>
+  <h4>Apple 设计资料</h4>
+  <ul class="src">
+   <li><a href="https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/">Apple Newsroom：Liquid Glass 发布（2025-06）</a></li>
+   <li><a href="https://developer.apple.com/videos/play/wwdc2025/356/">WWDC25 讲座 356：新设计系统</a></li>
+   <li><a href="https://developer.apple.com/videos/play/wwdc2025/323/">WWDC25 讲座 323：用 SwiftUI 适配新设计</a></li>
+   <li><a href="https://www.apple.com/newsroom/2026/06/apple-unveils-next-generation-of-apple-intelligence-siri-ai-and-more/">Apple Newsroom：WWDC26 与 iOS 27（2026-06）</a></li>
+   <li><a href="https://developer.apple.com/videos/play/wwdc2026/102/">WWDC26 讲座 102</a></li>
+   <li><a href="https://support.apple.com/en-us/123075">iOS 26 更新内容</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/materials">HIG：Materials</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/typography">HIG：Typography</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/color">HIG：Color</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/buttons">HIG：Buttons</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/segmented-controls">HIG：Segmented controls</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/toggles">HIG：Toggles</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/playing-haptics">HIG：Playing haptics</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/scroll-views">HIG：Scroll views</a></li>
+   <li><a href="https://developer.apple.com/documentation/uikit/uitableview/style-swift.enum/insetgrouped">UIKit：insetGrouped</a></li>
+   <li><a href="https://developer.apple.com/documentation/swiftui/animation/snappy">SwiftUI：Animation.snappy</a></li>
+   <li><a href="https://developer.apple.com/videos/play/wwdc2023/10158/">WWDC23：Animate with springs</a></li>
+   <li><a href="https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/cupertino/colors.dart">Flutter Cupertino 颜色常量</a></li>
+  </ul>
+  <h4>字体与图标许可</h4>
+  <ul class="src">
+   <li><a href="https://developer.apple.com/fonts/">Apple Fonts（SF 字体许可）</a></li>
+   <li><a href="https://www.apple.com/legal/sla/docs/xcode.pdf">Xcode 与 Apple SDK 协议（SF Symbols）</a></li>
+   <li><a href="https://www.apple.com/legal/sla/docs/macOSTahoe.pdf">macOS Tahoe 软件许可协议（系统字体）</a></li>
+   <li><a href="https://github.com/lucide-icons/lucide">Lucide</a></li>
+   <li><a href="https://github.com/lucide-icons/lucide-lab">Lucide Lab</a></li>
+   <li><a href="https://github.com/phosphor-icons/core">Phosphor</a></li>
+   <li><a href="https://fonts.google.com/icons">Material Symbols</a></li>
+   <li><a href="https://support.google.com/googleplay/android-developer/answer/9888072">Google Play 知识产权政策</a></li>
+  </ul>
+  <h4>Android 平台</h4>
+  <ul class="src">
+   <li><a href="https://android-developers.googleblog.com/2026/05/android-ui-development-is-compose-first.html">Android UI development is Compose first（2026-05）</a></li>
+   <li><a href="https://developer.android.com/about/versions/16/behavior-changes-16">Android 16 行为变更</a></li>
+   <li><a href="https://developer.android.com/about/versions/15/behavior-changes-15">Android 15 行为变更（edge-to-edge）</a></li>
+   <li><a href="https://developer.android.com/about/versions/14/behavior-changes-all">Android 14 行为变更（可划掉的常驻通知）</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/notifications/live-update">Live Updates</a></li>
+   <li><a href="https://developer.android.com/reference/androidx/core/app/NotificationCompat.Builder">NotificationCompat.Builder</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/appwidgets">App widgets</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/quicksettings-tiles">Quick Settings tiles</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/launch/shortcuts/creating-shortcuts">创建快捷方式</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/launch/shortcuts/managing-shortcuts">管理快捷方式</a></li>
+   <li><a href="https://developer.android.com/static/shareables/design/app-shortcuts-design-guidelines.pdf">快捷方式图标设计规范（PDF）</a></li>
+   <li><a href="https://developer.android.com/reference/android/service/quicksettings/TileService">TileService</a></li>
+   <li><a href="https://developer.android.com/reference/android/Manifest.permission#POST_PROMOTED_NOTIFICATIONS">POST_PROMOTED_NOTIFICATIONS</a></li>
+   <li><a href="https://developer.android.com/reference/android/app/Notification.Action.Builder">Notification.Action.Builder（setAuthenticationRequired）</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/theming/darktheme">深色主题（含 setApplicationNightMode）</a></li>
+   <li><a href="https://developer.android.com/jetpack/androidx/releases/fragment">Fragment 版本说明（预测返回与转场）</a></li>
+   <li><a href="https://developer.android.com/jetpack/androidx/releases/drawerlayout">DrawerLayout 版本说明</a></li>
+   <li><a href="https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture">预测性返回（开发）</a></li>
+   <li><a href="https://developer.android.com/design/ui/mobile/guides/patterns/predictive-back">预测性返回（设计指南）</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/layout/edge-to-edge">Edge-to-edge</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/launch/splash-screen">Splash screen</a></li>
+   <li><a href="https://developer.android.com/develop/ui/views/haptics/haptic-feedback">触感反馈</a></li>
+   <li><a href="https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work">WorkManager 加急任务</a></li>
+   <li><a href="https://source.android.com/docs/core/display/window-blurs">窗口模糊（AOSP）</a></li>
+   <li><a href="https://developer.android.com/docs/quality-guidelines/core-app-quality">核心应用质量指南</a></li>
+   <li><a href="https://web.archive.org/web/20141216234208/http://developer.android.com/design/patterns/pure-android.html">Pure Android（2014 存档）</a></li>
+   <li><a href="https://developer.android.com/google/play/requirements/target-sdk">Google Play 目标 API 要求</a></li>
+  </ul>
+  <h4>Material Components</h4>
+  <ul class="src">
+   <li><a href="https://github.com/material-components/material-components-android/releases/tag/1.14.0">MDC-Android 1.14.0 发布说明</a></li>
+   <li><a href="https://github.com/material-components/material-components-android/releases/tag/1.13.0">MDC-Android 1.13.0 发布说明</a></li>
+   <li><a href="https://github.com/material-components/material-components-android/blob/master/docs/getting-started.md">MDC getting started</a></li>
+   <li><a href="https://github.com/material-components/material-components-android/blob/master/docs/theming/Color.md">MDC 颜色角色</a></li>
+   <li><a href="https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md">MDC 动效与弹簧</a></li>
+   <li><a href="https://github.com/material-components/material-components-android/blob/master/docs/components/BottomSheet.md">MDC BottomSheet</a></li>
+   <li><a href="https://blog.google/products/android/material-3-expressive-android-wearos-launch/">Material 3 Expressive 发布（Google 博客）</a></li>
+   <li><a href="https://github.com/Dimezis/BlurView">BlurView</a></li>
+  </ul>
+  <h4>竞品、研究与无障碍</h4>
+  <ul class="src">
+   <li><a href="https://huckleberry.zendesk.com/hc/en-us/articles/18411865969427-Lock-Screen-Updates-Frequently-Asked-Questions-FAQ">Huckleberry 锁屏更新 FAQ</a></li>
+   <li><a href="https://play.google.com/store/apps/details?id=com.dobbin.app">Dobbin（Google Play）</a></li>
+   <li><a href="https://apps.apple.com/us/app/lilsense-3am-baby-tracker/id6757206189">LilSense（App Store）</a></li>
+   <li><a href="https://screensdesign.com/showcase/nara-baby-pregnancy-tracker">Nara Baby 界面案例</a></li>
+   <li><a href="https://surfshark.com/research/chart/baby-trackers-privacy">Surfshark：孕育与婴儿应用隐私分析</a></li>
+   <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">WCAG 2.2 非文本对比度</a></li>
+   <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">WCAG 2.2 目标尺寸</a></li>
+   <li><a href="https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html">Machado 等 2009：色觉障碍模拟模型</a></li>
+  </ul>
+ </details>
+</div></section>
+</main>
+
+<footer><div class="wrap">BabyCare 产品与界面审查 · 第 11 版（封版） · 2026-12-16 · 基线提交 bda7d7f · 本次只出方案，未修改应用代码。</div></footer>
+
+<script>
+{
+ /* 9 个类别（第 4 版）：浅色图形/图表统一色、浅底 / 深底、深色图形色、WCAG 2.2 复算对比度 */
+ const cats=[
+  {n:'喂养',id:'i-bottle',gl:'#BA560F',lc:'#FAF0E6',dc:'#53331E',dg:'#E6AA7E',cl:'4.22',cw:'4.74',cd:'5.60'},
+  {n:'睡眠',id:'i-moon',gl:'#5E5CE6',lc:'#EAEAFB',dc:'#302F5A',dg:'#B2ACE6',cl:'4.26',cw:'5.06',cd:'5.91'},
+  {n:'尿布',id:'i-diaper',gl:'#0D8079',lc:'#E1F3F2',dc:'#194140',dg:'#82C4B9',cl:'4.18',cw:'4.79',cd:'5.63'},
+  {n:'健康',id:'i-health',gl:'#D63744',lc:'#FCE7E9',dc:'#57282D',dg:'#EB9B9B',cl:'3.95',cw:'4.68',cd:'5.55'},
+  {n:'成长',id:'i-growth',gl:'#28843E',lc:'#E4F2E7',dc:'#22402A',dg:'#93C492',cl:'4.07',cw:'4.71',cd:'5.75'},
+  {n:'里程碑',id:'i-star',gl:'#9E7600',lc:'#FDF5DC',dc:'#5C4A16',dg:'#E8C970',cl:'3.82',cw:'4.16',cd:'5.32'},
+  {n:'护理',id:'i-bath',gl:'#2B6CC4',lc:'#E6EFFA',dc:'#233855',dg:'#96B4DC',cl:'4.47',cw:'5.19',cd:'5.58'},
+  {n:'活动',id:'i-sun',gl:'#9442B8',lc:'#F3E8F8',dc:'#442A51',dg:'#CA9FD0',cl:'4.75',cw:'5.63',cd:'5.53'},
+  {n:'其他',id:'i-more',gl:'#6C6C74',lc:'#EEEEF0',dc:'#38383C',dg:'#B6B0AE',cl:'4.49',cw:'5.20',cd:'5.45'}];
+ const ico=(id,c)=>`<svg viewBox="0 0 24 24" style="stroke:${c}"><use href="#${id}"/></svg>`;
+ document.getElementById('swatches').innerHTML=cats.map(c=>`<div class="sw">
+  <div class="rw l"><span class="tl" style="background:${c.lc}">${ico(c.id,c.gl)}</span><span class="pl" style="background:${c.lc};color:${c.gl}">浅底 ${c.lc}</span></div>
+  <div class="rw k"><span class="tl" style="background:${c.dc}">${ico(c.id,c.dg)}</span><span class="pl" style="background:${c.dc};color:${c.dg}">深底 ${c.dc}</span></div>
+  <p><b>${c.n}</b> 浅色 ${c.gl} · 深色 ${c.dg}<br>对比度：浅底 ${c.cl}:1（白底 ${c.cw}:1）· 深底 ${c.cd}:1</p></div>`).join('');
+
+ /* 24 小时作息条（统计页）：睡眠块、喂奶刻度、当前时刻（示意数据） */
+ const pct=h=>(h/24*100).toFixed(2)+'%';
+ const today={z:[[0,0.92],[1.2,4.45],[4.62,6.45],[9.0,9.95],[12.3,13.85],[15.62,16.2]],f:[1.0,4.5,6.55,10.15,14.1,16.68],now:16.9};
+ const track=(d,now)=>d.z.map(([a,b])=>`<span class="z" style="left:${pct(a)};width:${pct(b-a)}"></span>`).join('')+d.f.map(h=>`<span class="f" style="left:${pct(h)}"></span>`).join('')+(now?`<span class="n" style="left:${pct(now)}"></span>`:'');
+
+ /* 一周作息：在同一作息上加小幅变化 */
+ const days=['周三','周四','周五','周六','周日','周一','今天'],jit=[0,.2,-.15,.3,-.25,.1,0];
+ const week=days.map((d,i)=>{const j=jit[i];const z=[[0,0.8+j],[1.2+j,4.3+j],[4.6+j,6.5],[9+j,9.95+j],[12.2-j,13.8],[15.5+j,16.3+j],[18+j,18.55+j],[20.45+j,24]];
+  const f=[0.95+j,4.45+j,6.6,10.1,13.95,16.7+j,19.6+j];return {d,z:i===6?today.z:z,f:i===6?today.f:f,now:i===6?today.now:null};});
+ document.querySelectorAll('[data-week]').forEach(e=>e.innerHTML='<div class="wk-hd"><b>作息</b><span class="wk-st">0 点起<svg><use href="#i-chevd"/></svg></span></div>'+week.map(w=>`<div class="wr"><span>${w.d}</span><div class="trk">${track(w,w.now)}</div></div>`).join('')+'<div class="wr"><span></span><div class="ax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>');
+
+ /* 实施顺序明细（第 11 版：不估工期，每步写前置、内容与完成标志） */
+ const road=[
+  {w:'P0',t:'前置：方案提交进 git；开发分支以带新版 AGENTS.md 的 ai-rules-refresh（或它合入后的 main）为基线',h:'地基：依赖、主题底座、弹窗与 inset',i:['MDC 1.10 → 1.14、AppCompat 1.7、core 1.17；显式声明 transition 1.5.0、drawerlayout 1.2.0、dynamicanimation 1.1.0；删除 Compose 遗留依赖','父主题换成 Material3，颜色角色映射到现有语义色，组件默认样式指向 Widget.BabyCare.*，截图对照外观不变','资源清理：223 个属性、181 个颜色、231 个资源（其中 119 张未引用的位图约 11 MB），以及冲突的 values-sw720dp* 旧平板覆盖','XPopup 整体换成 MDC 面板与提示框：新接口 BabyCareSheet / BabyCareChoiceSheet / BabyCareDateTimeSheet（≥600dp 限宽 560dp）/ 提示框 / 页面内加载，改全部调用处，删依赖和 PopupSystemBackBridge；顺带修好「女」被导航栏挡住、拖滚轮把面板拖走','enableEdgeToEdge 与逐控件 inset，改造 KeyboardSafeScrollDelegate；删除 MainActivity 的 120dp 边缘右滑（第 395–400、402–461、463–484 行）；Manifest 开 enableOnBackInvokedCallback；删除「家庭共享 即将支持」'],d:'assembleDebug 通过；代码里没有 XPopup 引用；现有页面在浅色、深色下截图与改前一致（底部面板除外，遮挡已修好）'},
+  {w:'P1',t:'前置：P0（M3 父主题与组件样式入口就位）',h:'设计系统：颜色、格式、组件与图标',i:['先改 AGENTS.md：按「技术方案 · 文档同步」改掉与本方案冲突的条款（4 个主题色 overlay、新的选中规则、新组件名、「尿布」「成长」、按需 Fragment 栈、三项权限），并加一行临时说明「UI 重构期间以本方案为准」，P5 验收后删掉','浅色与纯黑深色两套中性色；4 个主题色 overlay（含光标、选中高亮、水波纹、焦点环）；9 个类别色；危险、提醒 2 个状态色；退役 colors_diaper_subtype，清理 253 个没有夜间映射的颜色','数字、时长与时间格式落到字符串资源（复用现有 key，新增倒计时、计时结果、湿脏）；分类改名「尿布」「成长」、4 条带 emoji 的文案改成纯文字：先写 Excel，再运行 updateAllLanguages','组件：按钮四款、分段控件、开关、chip（HorizontalNestedScrollTouchDelegate 扩展到任意 View）、加载指示器、分组列表、表单行、底部面板（按在滚轮上时不响应下拉）、选项面板、日期时间面板（含只选时间模式）、提示框、胶囊提示（一个动作）、大标题顶栏、类别图标、首页记录行、计时环（含未开始、已暂停、待保存的外观和待核对提示条）','Lucide + Lucide Lab 图标与约 14 个补画的婴儿图形；应用内图标与系统表层图标分层；新启动图标先画 2–3 个候选（附桌面、启动画面、通知栏三处预览）由你选，选定后再做单色层和 ic_stat_babycare','Debug 组件展示页；重写 DESIGN.md、docs/ui-guidelines.md（lint 无 error、无新增警告）'],d:'assembleDebug 通过；组件展示页在浅色、深色 × 4 个主题色下截图逐项核对；新文案 5 种语言都已生成；在这里停一次：你看过组件展示页、选定启动图标后再进 P2'},
+  {w:'P2',t:'前置：P1（组件与格式可用）',h:'页面栈、抽屉、首页、资料、备份与设置',i:['二级页面从 9 个常驻 show/hide 改为按需 Fragment 栈（新增 NavTarget.Growth），同一步去掉 Manifest 的 configChanges；转场用 AndroidX Transition 或 Animator，接系统预测返回','抽屉分组列表：去重「提醒」与「宝宝资料」冗余行，每个宝宝行尾自带编辑入口、非当前宝宝计时中显示中性灰「计时中」；头像取名字最后一个字（字母名取首字母）；drawerlayout 1.2.0 拦截返回；主题色切换截图淡出带抽屉收拢、新 Activity 接管位图回收与尺寸变化跳过保护','首页：状态卡（含待保存、待核对）、双列预测带（倒计时、进行中的类别隐藏、数据不够时一行引导、依据面板）、并发计时次级条、「最近」三行（喂奶「+」跟随上次的喂养方式）、空状态；DashboardData 新增尿布次数、湿脏拆分和今日奶量查询','首次启动三步（欢迎页从备份恢复成功后直跳通知步；新建宝宝名字必填、出生档案折叠；通知已开时跳过第 3 步）；删掉最后一个宝宝后回到欢迎页；宝宝资料表单；备份页三组，清零 15 处 Toast','设置：主题色、App 内深色设置（App.onCreate 读 MMKV 后调 setDefaultNightMode，Android 12 起加 setApplicationNightMode）、深夜护眼调光（默认开 20:00–07:00，起止两行与 3 个预设，时间用日期时间面板的只选时间模式）、「通知和小组件显示名字」（默认关）、唯一提醒开关与权限状态、单位 3 行分段面板、全高隐私与开源许可面板；语言挪到外观组'],d:'assembleDebug 通过；旋转、分屏、多窗口下各页状态不丢；三种深色设置下冷启动都不闪白；首页醒着、睡着、计时中、暂停、待保存、待核对和空状态逐一截图核对'},
+  {w:'P3',t:'前置：P2（页面栈与首页就位）',h:'记录流程与计时通知',i:['喂奶、睡眠计时页：计时环（未开始、已暂停、待保存，外加待核对提示条）、左右侧、「补记」、计时中方式行收成「母乳 ›」（只在母乳和混合之间切换）、配方奶步进（常用量取近 30 天最常用的 4 个，和首页「+」共用表单；配方奶、辅食、其他不再计时）、混合紧凑单行奶量、9 类辅食折叠与过敏提示（沿用现有三个条件）、睡眠夜醒分段摘要、历史编辑态，去掉常规确认和小数分钟；调光时段内进入计时页时降亮度、加暖色滤镜（停留期间不切换），浅色模式下计时页换深色','尿布一键面板；其他记录分层面板（常用 4 项打开面板时排一次 + 6 大类 4 列网格共 30 项，6 种带时长活动/护理走单环计时页）；体温 4 档、成长上次值提示、用药单位、疫苗折叠、里程碑达成日期与折叠描述、就医医嘱写进通用备注；imeOptions、数字面板自动聚焦、500ms 防连点','确认与撤销：新增、删除、编辑 5 秒撤销；计时保存后的「继续计时」（先查槽位、换新 sessionId、不删回执）；编辑时确实改了字段才提示放弃修改','常驻计时通知：ic_stat_* 小图标（6 种活动/护理复用 ic_stat_babycare），虚拟起点走秒，暂停时显示「已暂停」、恢复时设回 null；睡眠有「夜醒」「再次入睡」，6 种活动计时也发通知；按钮分「后台写库」和「打开页面」两类，待核对时换成「去核对」；喂奶超 2 小时在后台点「结束」落为 STOPPED 并切「去核对」不静默入库（混合喂养后台结束先按计时时长保存、奶量留空）；标题默认不带名字，多宝宝切走后台计时保持不中断，第二个宝宝开始计时时提示一次可以打开名字，另备不带名字的公开版本；开机广播（Manifest 写明 RECEIVE_BOOT_COMPLETED）和每次启动按 Room 补发通知；重启后运行中的计时不暂停、继续走秒，按钮只留「结束 / 醒了」，点了进入待核对；清零其余 Toast'],d:'assembleDebug 通过；每种记录走一遍新建、编辑、删除和撤销；计时在进程被杀、手机重启（解锁后运行中的计时继续走秒，点「结束 / 醒了」进入待核对；暂停、待保存的通知自动回来）、改系统时间后正确恢复或进入待核对，喂奶超 2 小时后台结束不静默入库；「继续计时」在槽位空闲和被占用时表现正确'},
+  {w:'P4',t:'前置：P3（记录数据与格式稳定）',h:'统计与成长',i:['统计日 / 周 / 月 / 年：切日期保留旧内容局部转圈；日视图保留可展开 BabyCalendarView 与月龄提示、右上非今日显「今天」；周视图含 KPI + 7 天作息图 + 柱状图（点按单柱气泡）+ 结构占比 + 两行健康卡；月视图不画 30 行作息图；年视图 KPI + 12 个月柱状图（承接现有「本年」）；移除旧成长区块','作息图横轴起点选项（0 / 6 / 20 点）只改显示；横条与竖线区分；点某天进入当天时间线','独立成长页（GrowthFragment）：用 WHO LMS 表画 P3–P97、P15–P85 百分位带，自动月龄窗口，缺性别或生日时画纯折线并支持补填后直返刷新；测量列表带「较上次」和百分位','所有自绘图表加 ExploreByTouchHelper 虚拟节点与键盘焦点'],d:'assembleDebug 通过；统计和成长页在没有数据、少量数据、大量数据下截图核对；TalkBack 能读出图表里每个数据点'},
+  {w:'P5',t:'前置：P3（计时通知与记录流程）、P4（统计双栏）',h:'App 外功能、平板与整体验收',i:['先改隐私政策（覆盖 P3 的计时通知与开机补发，以及本步的 Live Updates、小组件、磁贴）：Excel → updateAllLanguages → generate_policy.py，见「隐私政策怎么改」；对外发布由你来做','Live Updates（API 36.1）：Manifest 声明 POST_PROMOTED_NOTIFICATIONS，调用 setRequestPromotedOngoing(true)；实机验证锁屏按钮和公开版本的表现','2×2、4×2 小组件；动态快捷方式（透明跳板 Activity）；快速设置磁贴（副标题显示开始时间，面板开着时每分钟刷新；第一次计时保存后才提示添加）；App 外的「开始喂奶」（小组件、磁贴、快捷方式、提醒）都按首页「+」的规则分发，需要选择的按钮直接打开页面；双色启动画面；多宝宝时都作用于当前宝宝并跟着刷新，名字按「通知和小组件显示名字」开关显示','平板与折叠屏：≥600dp 统计按视图分 42%/58% 双栏与 BottomSheet 560dp 限宽；≥840dp 抽屉常驻、顶层视图隐藏返回键且侧栏切换不压返回栈；外接键盘全路径操作','整体验收（见「验收与风险」）：浅色 / 深色 × 4 个主题色 × 100 / 150 / 200% 字号 × 5 种语言 × 手机 / 平板截图，TalkBack，国产机型实机'],d:'assembleDebug 通过；隐私政策 5 种语言已生成；「验收与风险」逐条核对，没验证到的写明「未验证」'}];
+ document.getElementById('road').innerHTML=road.map(r=>`<div class="ph-row"><div class="w"><b>${r.w}</b><span>${r.t}</span></div><div><h3>${r.h}</h3><ul>${r.i.map(x=>`<li>${x}</li>`).join('')}<li class="done">完成标志：${r.d}</li></ul></div></div>`).join('');
+
+ /* WHO 体重百分位示意图，按容器宽度绘制；颜色走 CSS 类 */
+ const svg=document.getElementById('who');
+ const m=[0,1,2,3,4,5,6];
+ const p3=[2.5,3.4,4.4,5.1,5.6,6.1,6.4],p15=[2.9,3.9,4.9,5.6,6.2,6.7,7.1],p50=[3.3,4.5,5.6,6.4,7.0,7.5,7.9],p85=[3.9,5.1,6.3,7.2,7.8,8.4,8.8],p97=[4.4,5.8,7.1,8.0,8.7,9.3,9.8];
+ const pts=[[0,3.3],[1,4.4],[2,5.5],[3,6.3],[4.0,6.9]];
+ const draw=()=>{
+  const W=svg.clientWidth||600,H=svg.clientHeight||300,L=44,R=16,T=14,B=34;
+  const x=v=>L+(W-L-R)*v/6,y=v=>T+(H-T-B)*(1-(v-2)/(10-2));
+  const path=a=>a.map((v,i)=>(i?'L':'M')+x(m[i]).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const band=(lo,hi)=>path(hi)+' '+lo.slice().reverse().map((v,i)=>'L'+x(m[m.length-1-i]).toFixed(1)+' '+y(v).toFixed(1)).join(' ')+' Z';
+  let s='';
+  for(let k=2;k<=10;k+=2)s+=`<line class="g" x1="${L}" x2="${W-R}" y1="${y(k)}" y2="${y(k)}"/><text x="${L-8}" y="${y(k)+4}" text-anchor="end">${k} kg</text>`;
+  m.forEach(v=>s+=`<text x="${x(v)}" y="${H-12}" text-anchor="middle">${v}月</text>`);
+  s+=`<path class="b1" d="${band(p3,p97)}"/><path class="b2" d="${band(p15,p85)}"/><path class="p50" d="${path(p50)}"/>`;
+  s+=`<text class="plb" x="${x(6)-4}" y="${y(9.8)-5}" text-anchor="end">P97</text><text class="plb" x="${x(6)-4}" y="${y(8.8)-3}" text-anchor="end">P85</text><text class="plb" x="${x(6)-4}" y="${y(7.9)-4}" text-anchor="end">P50</text><text class="plb" x="${x(6)-4}" y="${y(7.1)+10}" text-anchor="end">P15</text><text class="plb" x="${x(6)-4}" y="${y(6.4)+15}" text-anchor="end">P3</text>`;
+  s+=`<path class="ms" d="${pts.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join(' ')}"/>`;
+  s+=pts.map(p=>`<circle class="mp" cx="${x(p[0])}" cy="${y(p[1])}" r="4.5"/>`).join('');
+  const lx=Math.min(Math.max(x(4),L+74),W-R-74),ly=y(6.9)+22;
+  s+=`<rect class="lb-bg" x="${lx-70}" y="${ly-13}" width="140" height="22" rx="11"/><text class="lb" x="${lx}" y="${ly+2}" text-anchor="middle">4月 · 6.9 kg · 约 P45</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+ };
+ const whoObserver=new ResizeObserver(draw);whoObserver.observe(svg);
+}
+</script>
+</body>
+</html>
