@@ -1,40 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 页面状态：加载时只有转圈和一句说明；出错 / 空态是线性图标 + 一句说明 + 一个按钮 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorBackground"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="@dimen/card_padding">
+    android:paddingStart="@dimen/group_spacing"
+    android:paddingEnd="@dimen/group_spacing">
 
-    <ProgressBar
+    <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/progressState"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:indeterminateTint="?attr/colorBrand" />
+        style="@style/Widget.BabyCare.Progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:indeterminate="true" />
+
+    <ImageView
+        android:id="@+id/ivStateIcon"
+        android:layout_width="@dimen/page_state_icon_size"
+        android:layout_height="@dimen/page_state_icon_size"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:tint="?attr/colorTextHint"
+        tools:src="@drawable/ic_info_circle"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/tvStateMessage"
-        style="@style/TextAppearance.BabyCare.Body1"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/page_state_gap"
         android:gravity="center"
-        android:textColor="?attr/colorTextSecondary" />
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+        android:textColor="?attr/colorTextSecondary"
+        tools:text="暂时无法读取数据" />
 
-    <TextView
-        android:id="@+id/tvStateAction"
-        style="@style/TextAppearance.BabyCare.Body1"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnStateAction"
+        style="@style/Widget.BabyCare.Button.Tinted"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_r999_brand_color"
-        android:gravity="center"
-        android:minHeight="48dp"
-        android:minWidth="96dp"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:textColor="?attr/colorOnBrand"
-        android:visibility="gone" />
+        android:layout_marginTop="@dimen/page_state_gap"
+        android:visibility="gone"
+        tools:text="重试"
+        tools:visibility="visible" />
 
 </LinearLayout>

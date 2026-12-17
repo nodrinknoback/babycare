@@ -5,11 +5,12 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zero.components.databinding.ViewPageStateBinding
 
 /**
- * 页面级加载与可恢复状态容器。
+ * 页面级加载与可恢复状态容器：加载是转圈 + 一句说明；出错和空态是线性图标 + 一句说明 + 一个按钮。
  *
  * 组件只负责统一渲染，不判断业务状态；页面仍按 MVVM 状态决定何时显示加载、错误或空态。
  */
@@ -50,9 +51,10 @@ class PageStateView @JvmOverloads constructor(
     private fun renderLoading(@StringRes messageResId: Int) {
         visibility = View.VISIBLE
         binding.progressState.visibility = View.VISIBLE
+        binding.ivStateIcon.visibility = View.GONE
         binding.tvStateMessage.setText(messageResId)
-        binding.tvStateAction.visibility = View.GONE
-        binding.tvStateAction.setOnClickListener(null)
+        binding.btnStateAction.visibility = View.GONE
+        binding.btnStateAction.setOnClickListener(null)
     }
 
     private fun cancelPendingLoading() {
@@ -60,26 +62,34 @@ class PageStateView @JvmOverloads constructor(
         pendingLoading = null
     }
 
+    /**
+     * 显示出错或空态。
+     *
+     * @param iconRes 线性图标（中性灰）；为空时只显示说明和按钮
+     */
     fun showMessage(
         message: CharSequence,
         actionText: CharSequence? = null,
-        onAction: (() -> Unit)? = null
+        onAction: (() -> Unit)? = null,
+        @DrawableRes iconRes: Int? = null
     ) {
         cancelPendingLoading()
         visibility = View.VISIBLE
         binding.progressState.visibility = View.GONE
+        binding.ivStateIcon.visibility = if (iconRes != null) View.VISIBLE else View.GONE
+        iconRes?.let(binding.ivStateIcon::setImageResource)
         binding.tvStateMessage.text = message
 
         val showAction = !actionText.isNullOrBlank() && onAction != null
-        binding.tvStateAction.visibility = if (showAction) View.VISIBLE else View.GONE
-        binding.tvStateAction.text = actionText
-        binding.tvStateAction.setOnClickListener(if (showAction) View.OnClickListener { onAction?.invoke() } else null)
+        binding.btnStateAction.visibility = if (showAction) View.VISIBLE else View.GONE
+        binding.btnStateAction.text = actionText
+        binding.btnStateAction.setOnClickListener(if (showAction) View.OnClickListener { onAction?.invoke() } else null)
     }
 
     fun hide() {
         cancelPendingLoading()
         visibility = View.GONE
-        binding.tvStateAction.setOnClickListener(null)
+        binding.btnStateAction.setOnClickListener(null)
     }
 
     override fun onDetachedFromWindow() {
