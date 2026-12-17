@@ -74,19 +74,19 @@ class EventSubtypeAdapter(
             cardRoot.contentDescription = context.getString(item.nameResId)
 
             if (item.category == EventCategory.DIAPER) {
-                // 排泄卡使用已确认的单色线稿，图标占位透明，避免叠加第二块色底。
+                // 尿布卡使用单色线稿，图标占位透明，避免叠加第二块色底；线条用尿布类别色。
                 iconContainer.background = null
-                ivIcon.setColorFilter(context.getThemeColor(com.zero.common.R.attr.colorDiaperSubtypeIcon))
+                ivIcon.setColorFilter(context.getColor(com.zero.common.R.color.category_diaper))
             } else {
                 // 设置图标背景颜色（使用分类对应的浅色）
                 val lightColorResId = when (item.category) {
-                    EventCategory.DIAPER -> com.zero.common.R.color.event_diaper_light
-                    EventCategory.HEALTH -> com.zero.common.R.color.event_health_light
-                    EventCategory.GROWTH -> com.zero.common.R.color.event_growth_light
-                    EventCategory.MILESTONE -> com.zero.common.R.color.event_milestone_light
-                    EventCategory.CARE -> com.zero.common.R.color.event_care_light
-                    EventCategory.ACTIVITY -> com.zero.common.R.color.event_activity_light
-                    EventCategory.OTHER -> com.zero.common.R.color.event_other_light
+                    EventCategory.DIAPER -> com.zero.common.R.color.category_diaper_bg
+                    EventCategory.HEALTH -> com.zero.common.R.color.category_health_bg
+                    EventCategory.GROWTH -> com.zero.common.R.color.category_growth_bg
+                    EventCategory.MILESTONE -> com.zero.common.R.color.category_milestone_bg
+                    EventCategory.CARE -> com.zero.common.R.color.category_care_bg
+                    EventCategory.ACTIVITY -> com.zero.common.R.color.category_activity_bg
+                    EventCategory.OTHER -> com.zero.common.R.color.category_other_bg
                 }
 
                 val bgDrawable = iconContainer.background as? GradientDrawable
@@ -127,58 +127,21 @@ class EventSubtypeAdapter(
             }
             cardRoot.isEnabled = !isLocked
             cardRoot.alpha = if (isLocked) lockedAlpha else 1f
-            if (item.category == EventCategory.DIAPER) {
-                renderDiaperSelection(holder, isSelected)
-                return
-            }
-            val brandColor = context.getThemeColor(com.zero.common.R.attr.colorBrandForeground)
-            cardRoot.setCardBackgroundColor(
-                ContextCompat.getColor(
-                    context,
-                    if (isSelected) com.zero.common.R.color.control_surface_selected
-                    else com.zero.common.R.color.control_surface_default
-                )
-            )
-
-            // 浅暖底与品牌前景共同表达选中；前景 token 在深色模式独立提高明度。
-            if (isSelected) {
-                cardRoot.strokeWidth = context.resources
-                    .getDimensionPixelSize(com.zero.common.R.dimen.surface_stroke_width)
-                    .coerceAtLeast(1)
-                cardRoot.strokeColor = brandColor
-            } else {
-                cardRoot.strokeWidth = 0
-            }
-            tvName.setTextColor(
-                if (isSelected) {
-                    brandColor
-                } else {
-                    context.getThemeColor(com.zero.common.R.attr.colorTextPrimary)
-                }
-            )
-
+            renderSelection(holder, isSelected)
         }
     }
 
-    /** 专属色板只用于排泄四卡，日夜值由主题资源提供；不改变其他事件的状态。 */
-    private fun renderDiaperSelection(holder: VH, isSelected: Boolean) {
+    /** 全 App 统一的选中样式：选中底 + 强调字并加粗，不用描边表达选中；未选中是填充色底。 */
+    private fun renderSelection(holder: VH, isSelected: Boolean) {
         with(holder.binding) {
             val context = cardRoot.context
             cardRoot.setCardBackgroundColor(context.getThemeColor(
-                if (isSelected) com.zero.common.R.attr.colorDiaperSubtypeSelectedSurface
-                else com.zero.common.R.attr.colorDiaperSubtypeSurface
+                if (isSelected) com.zero.common.R.attr.colorBrandContainer
+                else com.zero.common.R.attr.colorFill
             ))
-            cardRoot.strokeWidth = context.resources
-                .getDimensionPixelSize(
-                    if (isSelected) com.zero.common.R.dimen.dp_1
-                    else com.zero.common.R.dimen.surface_stroke_width
-                ).coerceAtLeast(1)
-            cardRoot.strokeColor = context.getThemeColor(
-                if (isSelected) com.zero.common.R.attr.colorDiaperSubtypeSelectedBorder
-                else com.zero.common.R.attr.colorDiaperSubtypeBorder
-            )
+            cardRoot.strokeWidth = 0
             tvName.setTextColor(context.getThemeColor(
-                if (isSelected) com.zero.common.R.attr.colorDiaperSubtypeSelectedText
+                if (isSelected) com.zero.common.R.attr.colorBrandForeground
                 else com.zero.common.R.attr.colorTextPrimary
             ))
             tvName.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)

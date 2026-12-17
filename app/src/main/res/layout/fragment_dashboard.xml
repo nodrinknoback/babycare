@@ -57,7 +57,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/content_gap_large"
-                    android:textColor="?attr/colorStatusTextPrimary"
+                    android:textColor="?attr/colorBrandForeground"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@id/ivStatusIcon"
                     app:layout_constraintTop_toTopOf="@id/ivStatusIcon"
@@ -70,7 +70,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/content_gap_large"
                     android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorStatusTextSecondary"
+                    android:textColor="?attr/colorTextSecondary"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@id/ivStatusIcon"
                     app:layout_constraintTop_toBottomOf="@id/tvStatusTitle"
@@ -90,7 +90,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="?attr/bg_r999_secondary_bg_default"
+                    android:background="@drawable/bg_r999_secondary_bg_default"
                     android:gravity="center"
                     android:minHeight="48dp"
                     android:paddingStart="@dimen/page_horizontal_padding"
@@ -98,7 +98,7 @@
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="@string/end_record"
-                    android:textColor="?attr/colorStatusTextPrimary"
+                    android:textColor="?attr/colorBrandForeground"
                     android:visibility="gone"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/statusContentBottom"
@@ -132,7 +132,7 @@
                     android:src="@drawable/ic_feeding"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/feeding_primary" />
+                    app:tint="@color/category_feeding" />
 
                     <TextView
                         android:id="@+id/tvFeedingLabel"
@@ -143,7 +143,7 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/icon_size_standard"
                         android:text="@string/feeding"
-                        android:textColor="@color/feeding_primary_dark"
+                        android:textColor="@color/category_feeding"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/ivFeedingIcon"
                         app:layout_constraintTop_toTopOf="@id/ivFeedingIcon" />
@@ -162,7 +162,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/feeding_primary_dark"
+                        android:textColor="@color/category_feeding"
                         app:layout_constraintTop_toBottomOf="@id/feedingHeaderBottom"
                         tools:text="2小时15分" />
 
@@ -172,7 +172,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/since_last"
-                        android:textColor="@color/feeding_secondary"
+                        android:textColor="?attr/colorTextSecondary"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvFeedingSinceTime" />
 
@@ -182,7 +182,7 @@
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_marginTop="@dimen/content_gap_medium"
                         android:alpha="0.45"
-                        android:background="@color/feeding_divider"
+                        android:background="?attr/colorSeparator"
                         app:layout_constraintTop_toBottomOf="@id/tvFeedingSinceLabel" />
 
                     <TextView
@@ -191,7 +191,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/feeding_primary_dark"
+                        android:textColor="@color/category_feeding"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/dividerFeeding"
                         tools:text="今日 5次" />
@@ -202,7 +202,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="@color/feeding_secondary"
+                        android:textColor="?attr/colorTextSecondary"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvFeedingTodayCount"
                         tools:text="共 1小时20分" />
@@ -228,7 +228,7 @@
                     android:src="@drawable/ic_sleep"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/sleep_primary" />
+                    app:tint="@color/category_sleep" />
 
                     <TextView
                         android:id="@+id/tvSleepLabel"
@@ -239,7 +239,7 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/icon_size_standard"
                         android:text="@string/sleeping"
-                        android:textColor="@color/sleep_primary_dark"
+                        android:textColor="@color/category_sleep"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/ivSleepIcon"
                         app:layout_constraintTop_toTopOf="@id/ivSleepIcon" />
@@ -257,7 +257,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/sleep_primary_dark"
+                        android:textColor="@color/category_sleep"
                         app:layout_constraintTop_toBottomOf="@id/sleepHeaderBottom"
                         tools:text="35分钟" />
 
@@ -267,7 +267,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/since_last"
-                        android:textColor="@color/sleep_secondary"
+                        android:textColor="?attr/colorTextSecondary"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvSleepSinceTime" />
 
@@ -277,7 +277,7 @@
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_marginTop="@dimen/content_gap_medium"
                         android:alpha="0.45"
-                        android:background="@color/sleep_divider"
+                        android:background="?attr/colorSeparator"
                         app:layout_constraintTop_toBottomOf="@id/tvSleepSinceLabel" />
 
                     <TextView
@@ -286,7 +286,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/sleep_primary_dark"
+                        android:textColor="@color/category_sleep"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/dividerSleep"
                         tools:text="今日 3次" />
@@ -297,7 +297,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="@color/sleep_secondary"
+                        android:textColor="?attr/colorTextSecondary"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvSleepTodayCount"
                         tools:text="共 4小时30分" />
@@ -336,7 +336,7 @@
                     android:src="@drawable/ic_feeding"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvPredictionSectionTitle"
-                    app:tint="@color/feeding_primary" />
+                    app:tint="@color/category_feeding" />
 
                 <!-- 先用可读的纵排；真实文字宽度足够时由 Fragment 合为同行。 -->
                 <LinearLayout
@@ -388,7 +388,7 @@
                     android:layout_height="@dimen/surface_stroke_width"
                     android:layout_marginTop="@dimen/content_gap_small"
                     android:alpha="0.45"
-                    android:background="@color/colorDivider"
+                    android:background="?attr/colorSeparator"
                     app:layout_constraintTop_toBottomOf="@id/tvPredictFeedingEvidence" />
 
                 <!-- 睡眠预测 -->
@@ -401,7 +401,7 @@
                     android:src="@drawable/ic_sleep"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/dividerPredict"
-                    app:tint="@color/sleep_primary" />
+                    app:tint="@color/category_sleep" />
 
                 <!-- 先用可读的纵排；真实文字宽度足够时由 Fragment 合为同行。 -->
                 <LinearLayout

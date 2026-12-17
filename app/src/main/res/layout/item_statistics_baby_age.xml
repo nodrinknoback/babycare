@@ -46,7 +46,7 @@
             android:id="@+id/llBabyAge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="?attr/bg_r999_block_gridview"
+            android:background="@drawable/bg_r999_block_gridview"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
@@ -66,7 +66,7 @@
                 style="@style/TextAppearance.BabyCare.Body2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/semantics_blue"
+                android:textColor="?attr/colorBrandForeground"
                 tools:text="已出生 180 天" />
 
         </LinearLayout>

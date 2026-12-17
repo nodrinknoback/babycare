@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="80dp"
         android:layout_marginTop="@dimen/event_detail_label_option_gap"
-        android:background="?attr/bg_r6_block_gridview"
+        android:background="@drawable/bg_r6_block_gridview"
         android:gravity="start|top"
         android:hint="@string/symptom_hint"
         android:inputType="textMultiLine"

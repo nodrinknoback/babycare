@@ -8,7 +8,7 @@
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M12,21a9,9 0,1 0,0 -18a9,9 0,0 0,0 18zM10,7h4M11,7v2h2V7M9.5,9h5M10,9v3c-0.8,0.5 -1.3,1.4 -1.3,2.4v2.4c0,1.2 1,2.2 2.2,2.2h2.2c1.2,0 2.2,-1 2.2,-2.2v-2.4c0,-1 -0.5,-1.9 -1.3,-2.4V9M10.5,14h3M10.5,16.5h3"
-        android:strokeColor="@color/feeding_primary"
+        android:strokeColor="@color/category_feeding"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.8" />

@@ -271,27 +271,27 @@ internal class StatisticsContentLoader(
             StructureItem(
                 labelResId = com.zero.common.R.string.feeding_type_breast,
                 count = counts[FeedingType.BREAST] ?: 0,
-                colorResId = com.zero.common.R.color.feeding_primary
+                colorResId = com.zero.common.R.color.category_feeding
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.feeding_type_formula,
                 count = counts[FeedingType.FORMULA] ?: 0,
-                colorResId = com.zero.common.R.color.event_care
+                colorResId = com.zero.common.R.color.category_care
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.feeding_type_mixed,
                 count = counts[FeedingType.MIXED] ?: 0,
-                colorResId = com.zero.common.R.color.sleep_primary
+                colorResId = com.zero.common.R.color.category_sleep
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.feeding_type_solid,
                 count = counts[FeedingType.SOLID_FOOD] ?: 0,
-                colorResId = com.zero.common.R.color.event_growth
+                colorResId = com.zero.common.R.color.category_growth
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.feeding_type_other,
                 count = counts[FeedingType.OTHER] ?: 0,
-                colorResId = com.zero.common.R.color.event_other
+                colorResId = com.zero.common.R.color.category_other
             )
         ).filter { it.count > 0 }
     }
@@ -311,22 +311,22 @@ internal class StatisticsContentLoader(
             StructureItem(
                 labelResId = com.zero.common.R.string.event_diaper_wet,
                 count = wet,
-                colorResId = com.zero.common.R.color.event_care
+                colorResId = com.zero.common.R.color.category_care
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_diaper_dirty,
                 count = dirty,
-                colorResId = com.zero.common.R.color.event_diaper
+                colorResId = com.zero.common.R.color.category_diaper
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_diaper_mixed,
                 count = mixed,
-                colorResId = com.zero.common.R.color.event_milestone
+                colorResId = com.zero.common.R.color.category_milestone
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_diaper_dry,
                 count = dry,
-                colorResId = com.zero.common.R.color.event_other
+                colorResId = com.zero.common.R.color.category_other
             )
         ).filter { it.count > 0 }
     }
@@ -347,27 +347,27 @@ internal class StatisticsContentLoader(
             StructureItem(
                 labelResId = com.zero.common.R.string.event_health_temperature,
                 count = temperature,
-                colorResId = com.zero.common.R.color.event_health
+                colorResId = com.zero.common.R.color.category_health
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_health_medicine,
                 count = medicine,
-                colorResId = com.zero.common.R.color.sleep_primary
+                colorResId = com.zero.common.R.color.category_sleep
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_health_doctor,
                 count = doctor,
-                colorResId = com.zero.common.R.color.event_care
+                colorResId = com.zero.common.R.color.category_care
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_health_symptom,
                 count = symptom,
-                colorResId = com.zero.common.R.color.event_milestone
+                colorResId = com.zero.common.R.color.category_milestone
             ),
             StructureItem(
                 labelResId = com.zero.common.R.string.event_health_vaccine,
                 count = vaccine,
-                colorResId = com.zero.common.R.color.event_growth
+                colorResId = com.zero.common.R.color.category_growth
             )
         ).filter { it.count > 0 }
     }
@@ -606,8 +606,8 @@ internal class StatisticsContentLoader(
                 primaryText = app.getString(com.zero.common.R.string.times_count_format, summary.feedingCount),
                 secondaryText = formatSummaryDuration(app, summary.feedingTotalMinutes),
                 iconResId = com.zero.common.R.drawable.ic_feeding,
-                colorResId = com.zero.common.R.color.feeding_primary,
-                surfaceColorResId = com.zero.common.R.color.feeding_bg
+                colorResId = com.zero.common.R.color.category_feeding,
+                surfaceColorResId = com.zero.common.R.color.category_feeding_bg
             ),
             SummaryMetricUiModel(
                 type = SummaryMetricType.SLEEP,
@@ -615,8 +615,8 @@ internal class StatisticsContentLoader(
                 primaryText = app.getString(com.zero.common.R.string.times_count_format, summary.sleepCount),
                 secondaryText = formatSummaryDuration(app, summary.sleepTotalMinutes),
                 iconResId = com.zero.common.R.drawable.ic_sleep,
-                colorResId = com.zero.common.R.color.sleep_primary,
-                surfaceColorResId = com.zero.common.R.color.sleep_bg
+                colorResId = com.zero.common.R.color.category_sleep,
+                surfaceColorResId = com.zero.common.R.color.category_sleep_bg
             ),
             SummaryMetricUiModel(
                 type = SummaryMetricType.DIAPER,
@@ -626,8 +626,8 @@ internal class StatisticsContentLoader(
                     app.getString(com.zero.common.R.string.statistics_growth_no_record)
                 },
                 iconResId = com.zero.common.R.drawable.ic_event_diaper,
-                colorResId = com.zero.common.R.color.event_diaper,
-                surfaceColorResId = com.zero.common.R.color.event_diaper_light
+                colorResId = com.zero.common.R.color.category_diaper,
+                surfaceColorResId = com.zero.common.R.color.category_diaper_bg
             ),
             SummaryMetricUiModel(
                 type = SummaryMetricType.OTHER,
@@ -635,8 +635,8 @@ internal class StatisticsContentLoader(
                 primaryText = app.getString(com.zero.common.R.string.times_count_format, summary.otherEventCount),
                 secondaryText = app.getString(com.zero.common.R.string.statistics_summary_other_scope),
                 iconResId = com.zero.common.R.drawable.ic_event_other,
-                colorResId = com.zero.common.R.color.event_other,
-                surfaceColorResId = com.zero.common.R.color.event_other_light
+                colorResId = com.zero.common.R.color.category_other,
+                surfaceColorResId = com.zero.common.R.color.category_other_bg
             )
         )
     }

@@ -171,7 +171,7 @@ class StatisticsStructureAdapter :
                 false
             )
             legendBinding.viewLegendColor.backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(context, com.zero.common.R.color.colorE3))
+                ColorStateList.valueOf(ContextCompat.getColor(context, com.zero.common.R.color.neutral_fill))
             legendBinding.tvLegendLabel.text = context.getString(com.zero.common.R.string.statistics_growth_no_record)
             legendBinding.tvLegendValue.text = ""
             sectionBinding.llSectionLegend.addView(legendBinding.root)

@@ -3,6 +3,6 @@
     <solid android:color="?attr/colorSurface" />
     <stroke
         android:width="@dimen/surface_stroke_width"
-        android:color="@color/control_border_default" />
+        android:color="?attr/colorSeparator" />
     <corners android:radius="@dimen/settings_group_corner_radius" />
 </shape>

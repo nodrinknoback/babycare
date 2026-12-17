@@ -2,7 +2,7 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="oval">
-            <solid android:color="?attr/colorBrandDark" />
+            <solid android:color="?attr/colorBrand" />
             <size
                 android:width="@dimen/settings_switch_thumb_size"
                 android:height="@dimen/settings_switch_thumb_size" />
@@ -10,7 +10,7 @@
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/control_border_default" />
+            <solid android:color="?attr/colorSeparator" />
             <size
                 android:width="@dimen/settings_switch_thumb_size"
                 android:height="@dimen/settings_switch_thumb_size" />

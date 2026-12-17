@@ -7,12 +7,12 @@
     android:layout_height="wrap_content"
     android:minHeight="@dimen/dp_96"
     android:checkable="true"
-    app:cardBackgroundColor="?attr/colorDiaperSubtypeSurface"
+    app:cardBackgroundColor="?attr/colorFill"
     app:cardForegroundColor="@android:color/transparent"
     app:cardCornerRadius="?attr/shapeCornerMedium"
     app:cardElevation="@dimen/dp_0"
     app:checkedIcon="@null"
-    app:strokeColor="?attr/colorDiaperSubtypeBorder"
+    app:strokeColor="?attr/colorFill"
     app:strokeWidth="@dimen/surface_stroke_width">
 
     <!-- 固定图标占位与双行最小文本高度，让短标签与换行标签共用首行基线。 -->
@@ -38,7 +38,7 @@
                 android:layout_height="@dimen/dp_28"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                app:tint="?attr/colorDiaperSubtypeIcon"
+                app:tint="@color/category_diaper"
                 tools:src="@drawable/ic_record_diaper_wet" />
         </FrameLayout>
 

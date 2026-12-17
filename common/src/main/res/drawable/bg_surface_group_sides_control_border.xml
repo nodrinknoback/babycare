@@ -9,14 +9,14 @@
         android:width="@dimen/surface_stroke_width"
         android:gravity="left">
         <shape>
-            <solid android:color="@color/control_border_default" />
+            <solid android:color="?attr/colorSeparator" />
         </shape>
     </item>
     <item
         android:width="@dimen/surface_stroke_width"
         android:gravity="right">
         <shape>
-            <solid android:color="@color/control_border_default" />
+            <solid android:color="?attr/colorSeparator" />
         </shape>
     </item>
 </layer-list>

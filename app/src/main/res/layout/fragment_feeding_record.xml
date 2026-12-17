@@ -676,7 +676,7 @@
         android:layout_marginStart="@dimen/page_horizontal_padding"
         android:layout_marginEnd="@dimen/page_horizontal_padding"
         android:layout_marginBottom="20dp"
-        android:background="?attr/bg_r999_brand_color"
+        android:background="@drawable/bg_r999_brand_color"
         android:gravity="center"
         android:text="@string/save"
         android:textColor="?attr/colorOnBrand"

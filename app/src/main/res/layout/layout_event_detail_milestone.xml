@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="@string/milestone_congratulation"
-        android:textColor="@color/event_milestone" />
+        android:textColor="@color/category_milestone" />
 
     <!-- 自定义里程碑名称（仅自定义时显示） -->
     <LinearLayout
@@ -38,7 +38,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="@dimen/event_detail_label_option_gap"
-            android:background="?attr/bg_r6_block_gridview"
+            android:background="@drawable/bg_r6_block_gridview"
             android:hint="@string/milestone_name_hint"
             android:inputType="text"
             android:paddingStart="12dp"
@@ -63,7 +63,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/event_detail_label_option_gap"
-        android:background="?attr/bg_r6_block_gridview"
+        android:background="@drawable/bg_r6_block_gridview"
         android:gravity="top|start"
         android:hint="@string/milestone_description_hint"
         android:inputType="textMultiLine"

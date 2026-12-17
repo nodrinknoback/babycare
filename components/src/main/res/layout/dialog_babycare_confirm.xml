@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:textAlignment="center"
-                android:textColor="?attr/primary90"
+                android:textColor="?attr/colorTextPrimary"
                 android:letterSpacing="0.01"
                 tools:text="提示" />
 
@@ -39,7 +39,7 @@
                 android:layout_marginTop="@dimen/card_padding"
                 android:gravity="center"
                 android:lineSpacingExtra="@dimen/content_gap_small"
-                android:textColor="?attr/tertiary60"
+                android:textColor="?attr/colorTextSecondary"
                 tools:text="确定要执行此操作吗？" />
 
         </LinearLayout>

@@ -72,10 +72,10 @@ class PercentileChartView @JvmOverloads constructor(
 
         markerRadius = metrics.density * 2f
         linePaint.strokeWidth = metrics.density * 2f
-        linePaint.color = ContextCompat.getColor(context, CommonR.color.event_growth)
+        linePaint.color = ContextCompat.getColor(context, CommonR.color.category_growth)
         dotPaint.color = linePaint.color
         guidePaint.strokeWidth = resources.getDimension(CommonR.dimen.surface_stroke_width)
-        guidePaint.color = ContextCompat.getColor(context, CommonR.color.control_border_default)
+        guidePaint.color = ContextCompat.getColor(context, CommonR.color.neutral_separator)
         for (percentile in intArrayOf(10, 50, 90)) {
             val y = toY(percentile, inset, plotHeight)
             guidePath.moveTo(inset, y)

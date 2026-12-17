@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/control_surface_selected">
+    android:color="?attr/colorBrandContainer">
     <!-- 使用浅暖控件态作为按压反馈，避免系统灰色 ripple 打断 Soft Utility 2.0 层级。 -->
     <item android:drawable="@android:color/transparent" />
     <item android:id="@android:id/mask">

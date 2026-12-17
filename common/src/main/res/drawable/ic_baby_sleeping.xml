@@ -8,7 +8,7 @@
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M12,21a9,9 0,1 0,0 -18a9,9 0,0 0,0 18zM8,10c0.7,0.8 1.4,0.8 2,0M14,10c0.7,0.8 1.4,0.8 2,0M9.5,15c1.4,0.9 3.6,0.9 5,0M17,4h3l-3,3h3"
-        android:strokeColor="@color/sleep_primary"
+        android:strokeColor="@color/category_sleep"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.8" />

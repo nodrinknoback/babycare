@@ -3,7 +3,7 @@
     <!-- 选中态使用统一浅暖底，业务色只保留在图标语义中。 -->
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/control_surface_selected" />
+            <solid android:color="?attr/colorBrandContainer" />
             <stroke
                 android:width="@dimen/surface_stroke_width"
                 android:color="?attr/colorBrandForeground" />
@@ -13,10 +13,10 @@
     <!-- 默认状态 -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/control_surface_default" />
+            <solid android:color="?attr/colorSurface" />
             <stroke
                 android:width="@dimen/surface_stroke_width"
-                android:color="@color/control_border_default" />
+                android:color="?attr/colorSeparator" />
             <corners android:radius="20dp" />
         </shape>
     </item>

@@ -227,14 +227,14 @@ class AllChildrenFragment : BaseFragment<FragmentAllChildrenBinding>(), BackPres
                 // 头像颜色根据性别
                 when (genderCode) {
                     BabyGender.BOY -> {
-                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.boy_brand))
+                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.theme_ocean_brand))
                     }
                     BabyGender.GIRL -> {
-                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.girl_brand))
+                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.theme_rose_brand))
                     }
                     else -> {
                         // 未识别性别不再使用中性主题色，保持默认品牌色。
-                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.boy_brand))
+                        ivAvatar.setColorFilter(itemContext.getColor(com.zero.common.R.color.theme_ocean_brand))
                     }
                 }
 

@@ -33,29 +33,29 @@ data class QuickRecordItem(
                 EventType.CATEGORY_DIAPER,
                 R.string.event_category_diaper,
                 R.drawable.ic_event_diaper,
-                R.color.event_diaper,
-                R.color.event_diaper_light
+                R.color.category_diaper,
+                R.color.category_diaper_bg
             ),
             QuickRecordItem(
                 EventType.CATEGORY_GROWTH,
                 R.string.event_category_growth,
                 R.drawable.ic_event_growth,
-                R.color.event_growth,
-                R.color.event_growth_light
+                R.color.category_growth,
+                R.color.category_growth_bg
             ),
             QuickRecordItem(
                 EventType.CATEGORY_HEALTH,
                 R.string.event_category_health,
                 R.drawable.ic_event_health,
-                R.color.event_health,
-                R.color.event_health_light
+                R.color.category_health,
+                R.color.category_health_bg
             ),
             QuickRecordItem(
                 EventType.CATEGORY_MILESTONE,
                 R.string.event_category_milestone,
                 R.drawable.ic_event_milestone,
-                R.color.event_milestone,
-                R.color.event_milestone_light
+                R.color.category_milestone,
+                R.color.category_milestone_bg
             )
         )
     }

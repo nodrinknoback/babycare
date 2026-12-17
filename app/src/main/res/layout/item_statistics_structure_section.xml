@@ -22,7 +22,7 @@
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="8dp"
-        android:background="@color/control_border_default"
+        android:background="?attr/colorSeparator"
         android:orientation="horizontal" />
 
     <LinearLayout

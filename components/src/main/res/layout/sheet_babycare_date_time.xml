@@ -11,7 +11,7 @@
         android:id="@+id/sheet_drag_handle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:tint="@color/control_border_default" />
+        app:tint="?attr/colorSeparator" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -113,12 +113,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_gravity="top"
-                        android:background="@color/control_border_default" />
+                        android:background="?attr/colorSeparator" />
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_gravity="bottom"
-                        android:background="@color/control_border_default" />
+                        android:background="?attr/colorSeparator" />
                 </FrameLayout>
 
                 <View
@@ -189,12 +189,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_gravity="top"
-                        android:background="@color/control_border_default" />
+                        android:background="?attr/colorSeparator" />
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/surface_stroke_width"
                         android:layout_gravity="bottom"
-                        android:background="@color/control_border_default" />
+                        android:background="?attr/colorSeparator" />
                 </FrameLayout>
 
                 <View

@@ -203,7 +203,7 @@ class BabyCalendarView @JvmOverloads constructor(
         selectedTextColor = getThemeColor(com.zero.common.R.attr.colorBrandForeground)
         todayTextColor = selectedTextColor
         otherMonthTextColor = getThemeColor(com.zero.common.R.attr.colorTextHint)
-        selectedBgColor = ContextCompat.getColor(context, com.zero.common.R.color.control_surface_selected)
+        selectedBgColor = getThemeColor(com.zero.common.R.attr.colorBrandContainer)
         todayBgColor = selectedTextColor
         dotColor = getThemeColor(com.zero.common.R.attr.colorTextSecondary)
         todayBgPaint.strokeWidth = resources.getDimension(com.zero.common.R.dimen.surface_stroke_width)

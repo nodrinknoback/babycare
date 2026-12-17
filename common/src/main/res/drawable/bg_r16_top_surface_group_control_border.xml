@@ -13,7 +13,7 @@
             <solid android:color="@android:color/transparent" />
             <stroke
                 android:width="@dimen/surface_stroke_width"
-                android:color="@color/control_border_default" />
+                android:color="?attr/colorSeparator" />
             <corners
                 android:topLeftRadius="16dp"
                 android:topRightRadius="16dp" />

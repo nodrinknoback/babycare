@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="?attr/line10" />
+        android:background="?attr/colorSeparator" />
 
     <LinearLayout
         android:id="@+id/llActions"
@@ -26,7 +26,7 @@
             style="@style/TextAppearance.BabyCare.Body2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="?attr/bg_r6_block_gridview"
+            android:background="@drawable/bg_r6_block_gridview"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:background="?attr/bg_r6_block_gridview"
+            android:background="@drawable/bg_r6_block_gridview"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"

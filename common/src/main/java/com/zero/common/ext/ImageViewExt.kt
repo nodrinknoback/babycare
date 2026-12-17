@@ -10,13 +10,13 @@ import com.zero.common.R
 
 
 fun ImageView.setIconColor(mContext: Context) {
-    val iconColor = mContext.getThemeColor(R.attr.icon_primary)
+    val iconColor = mContext.getThemeColor(R.attr.iconColorPrimary)
     setColorFilter(iconColor)
 }
 
 //设置主题色方法
 fun ImageView.setIconBrandColor(mContext: Context) {
-    val iconColor = mContext.getThemeColor(R.attr.icon_brand)
+    val iconColor = mContext.getThemeColor(R.attr.iconColorBrand)
     setColorFilter(iconColor)
 }
 

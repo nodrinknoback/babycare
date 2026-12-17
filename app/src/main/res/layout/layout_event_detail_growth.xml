@@ -12,7 +12,7 @@
         android:id="@+id/layoutGrowthValueInput"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="?attr/bg_r6_block_gridview"
+        android:background="@drawable/bg_r6_block_gridview"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="12dp"
@@ -81,7 +81,7 @@
             style="@style/TextAppearance.BabyCare.Body2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/event_growth"
+            android:textColor="@color/category_growth"
             tools:text="+0.18 kg ↑" />
 
     </LinearLayout>

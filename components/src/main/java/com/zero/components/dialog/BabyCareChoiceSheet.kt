@@ -155,7 +155,7 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
         wrapper.addView(row)
         if (!isLast) {
             wrapper.addView(View(context).apply {
-                setBackgroundColor(context.getColor(com.zero.common.R.color.control_border_default))
+                setBackgroundColor(context.getColor(com.zero.common.R.color.neutral_separator))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     max(1, resources.getDimensionPixelSize(com.zero.common.R.dimen.surface_stroke_width))

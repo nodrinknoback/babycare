@@ -44,11 +44,11 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_event_icon_circle"
-                    android:backgroundTint="@color/feeding_bg"
+                    android:backgroundTint="@color/category_feeding_bg"
                     android:contentDescription="@null"
                     android:padding="8dp"
                     android:src="@drawable/ic_feeding"
-                    app:tint="@color/feeding_primary" />
+                    app:tint="@color/category_feeding" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -62,7 +62,7 @@
                         style="@style/TextAppearance.BabyCare.Heading3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/feeding_primary"
+                        android:textColor="@color/category_feeding"
                         tools:text="5次" />
 
                     <TextView
@@ -95,11 +95,11 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_event_icon_circle"
-                    android:backgroundTint="@color/sleep_bg"
+                    android:backgroundTint="@color/category_sleep_bg"
                     android:contentDescription="@null"
                     android:padding="8dp"
                     android:src="@drawable/ic_sleep"
-                    app:tint="@color/sleep_primary" />
+                    app:tint="@color/category_sleep" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -113,7 +113,7 @@
                         style="@style/TextAppearance.BabyCare.Heading3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/sleep_primary"
+                        android:textColor="@color/category_sleep"
                         tools:text="2次" />
 
                     <TextView
@@ -153,11 +153,11 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_event_icon_circle"
-                    android:backgroundTint="@color/event_diaper_light"
+                    android:backgroundTint="@color/category_diaper_bg"
                     android:contentDescription="@null"
                     android:padding="8dp"
                     android:src="@drawable/ic_event_diaper"
-                    app:tint="@color/event_diaper" />
+                    app:tint="@color/category_diaper" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -204,11 +204,11 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_event_icon_circle"
-                    android:backgroundTint="@color/event_other_light"
+                    android:backgroundTint="@color/category_other_bg"
                     android:contentDescription="@null"
                     android:padding="8dp"
                     android:src="@drawable/ic_event_other"
-                    app:tint="@color/event_other" />
+                    app:tint="@color/category_other" />
 
                 <LinearLayout
                     android:layout_width="0dp"

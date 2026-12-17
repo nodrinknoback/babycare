@@ -7,7 +7,7 @@
     android:layout_height="wrap_content"
     android:minHeight="@dimen/event_record_subtype_min_height"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/control_surface_default"
+    app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="?attr/shapeCornerMedium"
     app:cardElevation="0dp">
 

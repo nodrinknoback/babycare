@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:background="?attr/bg_r999_brand_color"
+        android:background="@drawable/bg_r999_brand_color"
         android:gravity="center"
         android:minHeight="48dp"
         android:minWidth="96dp"

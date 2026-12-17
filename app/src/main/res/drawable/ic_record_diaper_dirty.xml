@@ -8,14 +8,14 @@
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M5 8.2L3.4 8V10.9C3.4 14.6 5.7 17.1 10.1 19.4Q12 20.4 13.9 19.4C18.3 17.1 20.6 14.6 20.6 10.9V8L19 8.2M4.3 12.8Q7.7 13.4 9.3 17.6M19.7 12.8Q16.3 13.4 14.7 17.6"
-        android:strokeColor="?attr/colorDiaperSubtypeIcon"
+        android:strokeColor="@color/category_diaper"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.8" />
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M7.3 5.9Q9.6 3.4 12 5.4T16.7 5.1M7.3 10.4Q9.6 7.9 12 9.9T16.7 9.6"
-        android:strokeColor="?attr/colorDiaperSubtypeIcon"
+        android:strokeColor="@color/category_diaper"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.8" />

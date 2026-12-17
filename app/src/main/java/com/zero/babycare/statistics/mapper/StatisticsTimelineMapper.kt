@@ -115,8 +115,8 @@ class StatisticsTimelineMapper(
                 else RecordDurationCalculator.sleepDuration(record) ?: 0L),
             noteText = record.note.takeIf { it.isNotBlank() },
             iconResId = CommonR.drawable.ic_sleep,
-            colorResId = CommonR.color.sleep_primary,
-            surfaceColorResId = CommonR.color.sleep_bg,
+            colorResId = CommonR.color.category_sleep,
+            surfaceColorResId = CommonR.color.category_sleep_bg,
             editTarget = TimelineEditTarget.Sleep(record.sleepId)
         )
     }
@@ -159,17 +159,17 @@ class StatisticsTimelineMapper(
 
     private fun feedingColor(type: FeedingType): Int {
         return when (type) {
-            FeedingType.SOLID_FOOD -> CommonR.color.event_growth
-            FeedingType.OTHER -> CommonR.color.event_other
-            else -> CommonR.color.feeding_primary
+            FeedingType.SOLID_FOOD -> CommonR.color.category_growth
+            FeedingType.OTHER -> CommonR.color.category_other
+            else -> CommonR.color.category_feeding
         }
     }
 
     private fun feedingSurface(type: FeedingType): Int {
         return when (type) {
-            FeedingType.SOLID_FOOD -> CommonR.color.event_growth_light
-            FeedingType.OTHER -> CommonR.color.event_other_light
-            else -> CommonR.color.feeding_bg
+            FeedingType.SOLID_FOOD -> CommonR.color.category_growth_bg
+            FeedingType.OTHER -> CommonR.color.category_other_bg
+            else -> CommonR.color.category_feeding_bg
         }
     }
 
@@ -248,32 +248,32 @@ class StatisticsTimelineMapper(
         return when {
             type == EventType.DIAPER_WET -> EventTypeInfo(
                 CommonR.drawable.ic_event_diaper_wet,
-                CommonR.color.event_diaper,
-                CommonR.color.event_diaper_light,
+                CommonR.color.category_diaper,
+                CommonR.color.category_diaper_bg,
                 strings.get(CommonR.string.event_diaper_wet_title)
             )
             type == EventType.DIAPER_DIRTY -> EventTypeInfo(
                 CommonR.drawable.ic_event_diaper_dirty,
-                CommonR.color.event_diaper,
-                CommonR.color.event_diaper_light,
+                CommonR.color.category_diaper,
+                CommonR.color.category_diaper_bg,
                 strings.get(CommonR.string.event_diaper_dirty_title)
             )
             type == EventType.DIAPER_MIXED -> EventTypeInfo(
                 CommonR.drawable.ic_event_diaper_mixed,
-                CommonR.color.event_diaper,
-                CommonR.color.event_diaper_light,
+                CommonR.color.category_diaper,
+                CommonR.color.category_diaper_bg,
                 strings.get(CommonR.string.event_diaper_mixed_title)
             )
             type == EventType.DIAPER_DRY -> EventTypeInfo(
                 CommonR.drawable.ic_event_diaper_dry,
-                CommonR.color.event_diaper,
-                CommonR.color.event_diaper_light,
+                CommonR.color.category_diaper,
+                CommonR.color.category_diaper_bg,
                 strings.get(CommonR.string.event_diaper_dry_title)
             )
             type == EventType.HEALTH_TEMPERATURE -> EventTypeInfo(
                 CommonR.drawable.ic_event_temperature,
-                CommonR.color.event_health,
-                CommonR.color.event_health_light,
+                CommonR.color.category_health,
+                CommonR.color.category_health_bg,
                 strings.format(
                     CommonR.string.event_measure_title_format,
                     strings.get(CommonR.string.event_health_temperature)
@@ -281,26 +281,26 @@ class StatisticsTimelineMapper(
             )
             type == EventType.HEALTH_MEDICINE -> EventTypeInfo(
                 CommonR.drawable.ic_event_medicine,
-                CommonR.color.event_health,
-                CommonR.color.event_health_light,
+                CommonR.color.category_health,
+                CommonR.color.category_health_bg,
                 strings.get(CommonR.string.event_health_medicine)
             )
             type == EventType.HEALTH_VACCINE -> EventTypeInfo(
                 CommonR.drawable.ic_event_vaccine,
-                CommonR.color.event_health,
-                CommonR.color.event_health_light,
+                CommonR.color.category_health,
+                CommonR.color.category_health_bg,
                 strings.get(CommonR.string.event_vaccine_title)
             )
             type == EventType.HEALTH_DOCTOR -> EventTypeInfo(
                 CommonR.drawable.ic_event_doctor,
-                CommonR.color.event_health,
-                CommonR.color.event_health_light,
+                CommonR.color.category_health,
+                CommonR.color.category_health_bg,
                 strings.get(CommonR.string.event_doctor_title)
             )
             type == EventType.HEALTH_SYMPTOM -> EventTypeInfo(
                 CommonR.drawable.ic_event_symptom,
-                CommonR.color.event_health,
-                CommonR.color.event_health_light,
+                CommonR.color.category_health,
+                CommonR.color.category_health_bg,
                 strings.format(
                     CommonR.string.event_record_title_format,
                     strings.get(CommonR.string.event_health_symptom)
@@ -308,8 +308,8 @@ class StatisticsTimelineMapper(
             )
             type == EventType.GROWTH_WEIGHT -> EventTypeInfo(
                 CommonR.drawable.ic_event_weight,
-                CommonR.color.event_growth,
-                CommonR.color.event_growth_light,
+                CommonR.color.category_growth,
+                CommonR.color.category_growth_bg,
                 strings.format(
                     CommonR.string.event_measure_title_format,
                     strings.get(CommonR.string.event_growth_weight)
@@ -317,8 +317,8 @@ class StatisticsTimelineMapper(
             )
             type == EventType.GROWTH_HEIGHT -> EventTypeInfo(
                 CommonR.drawable.ic_event_height,
-                CommonR.color.event_growth,
-                CommonR.color.event_growth_light,
+                CommonR.color.category_growth,
+                CommonR.color.category_growth_bg,
                 strings.format(
                     CommonR.string.event_measure_title_format,
                     strings.get(CommonR.string.event_growth_height)
@@ -326,8 +326,8 @@ class StatisticsTimelineMapper(
             )
             type == EventType.GROWTH_HEAD -> EventTypeInfo(
                 CommonR.drawable.ic_event_head,
-                CommonR.color.event_growth,
-                CommonR.color.event_growth_light,
+                CommonR.color.category_growth,
+                CommonR.color.category_growth_bg,
                 strings.format(
                     CommonR.string.event_measure_title_format,
                     strings.get(CommonR.string.event_growth_head)
@@ -335,8 +335,8 @@ class StatisticsTimelineMapper(
             )
             EventType.isMilestone(type) -> EventTypeInfo(
                 getMilestoneIcon(type),
-                CommonR.color.event_milestone,
-                CommonR.color.event_milestone_light,
+                CommonR.color.category_milestone,
+                CommonR.color.category_milestone_bg,
                 strings.format(CommonR.string.event_milestone_title_format, getMilestoneTitle(type))
             )
             type == EventType.CARE_BATH -> careInfo(CommonR.drawable.ic_event_bath, CommonR.string.event_care_bath)
@@ -374,8 +374,8 @@ class StatisticsTimelineMapper(
     private fun careInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
         return EventTypeInfo(
             iconRes = iconRes,
-            colorRes = CommonR.color.event_care,
-            bgColorRes = CommonR.color.event_care_light,
+            colorRes = CommonR.color.category_care,
+            bgColorRes = CommonR.color.category_care_bg,
             title = strings.get(titleRes)
         )
     }
@@ -383,8 +383,8 @@ class StatisticsTimelineMapper(
     private fun activityInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
         return EventTypeInfo(
             iconRes = iconRes,
-            colorRes = CommonR.color.event_activity,
-            bgColorRes = CommonR.color.event_activity_light,
+            colorRes = CommonR.color.category_activity,
+            bgColorRes = CommonR.color.category_activity_bg,
             title = strings.get(titleRes)
         )
     }
@@ -392,8 +392,8 @@ class StatisticsTimelineMapper(
     private fun otherInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
         return EventTypeInfo(
             iconRes = iconRes,
-            colorRes = CommonR.color.event_other,
-            bgColorRes = CommonR.color.event_other_light,
+            colorRes = CommonR.color.category_other,
+            bgColorRes = CommonR.color.category_other_bg,
             title = strings.get(titleRes)
         )
     }

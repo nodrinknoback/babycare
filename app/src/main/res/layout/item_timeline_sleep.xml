@@ -48,7 +48,7 @@
         android:id="@+id/vTimelineLineTop"
         android:layout_width="1dp"
         android:layout_height="0dp"
-        android:background="@color/control_border_default"
+        android:background="?attr/colorSeparator"
         app:layout_constraintBottom_toTopOf="@id/vTimelineDot"
         app:layout_constraintEnd_toEndOf="@id/vTimelineDot"
         app:layout_constraintStart_toStartOf="@id/vTimelineDot"
@@ -60,7 +60,7 @@
         android:layout_width="6dp"
         android:layout_height="6dp"
         android:background="@drawable/circle_white"
-        android:backgroundTint="@color/sleep_primary"
+        android:backgroundTint="@color/category_sleep"
         app:layout_constraintBottom_toBottomOf="@id/tvStartTime"
         app:layout_constraintEnd_toEndOf="@id/spaceTimelineRail"
         app:layout_constraintStart_toStartOf="@id/spaceTimelineRail"
@@ -71,7 +71,7 @@
         android:id="@+id/vTimelineLineBottom"
         android:layout_width="1dp"
         android:layout_height="0dp"
-        android:background="@color/control_border_default"
+        android:background="?attr/colorSeparator"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="@id/vTimelineDot"
         app:layout_constraintStart_toStartOf="@id/vTimelineDot"
@@ -100,9 +100,9 @@
                 android:contentDescription="@null"
                 android:padding="8dp"
                 android:background="@drawable/bg_event_icon_circle"
-                android:backgroundTint="@color/sleep_bg"
+                android:backgroundTint="@color/category_sleep_bg"
                 android:src="@drawable/ic_sleep"
-                app:tint="@color/sleep_primary" />
+                app:tint="@color/category_sleep" />
         </FrameLayout>
 
         <!-- 文本栈统一承载标题、时长和备注，睡眠不再单独展示结束时间。 -->
@@ -131,7 +131,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/sleep_primary"
+                android:textColor="@color/category_sleep"
                 tools:text="2h15m" />
 
             <!-- 备注（可选） -->

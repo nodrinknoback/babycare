@@ -1,66 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Mode Functional Colors Overrides -->
+    <!-- 深色（纯黑 OLED）。和 values/colors.xml 同名一一对应，改一边时另一边一起看。 -->
 
-    <color name="text_primary_default">#E6F5F7</color>
-    <color name="text_secondary_default">#B6D0D6</color>
-    <color name="text_hint_default">#7F9AA1</color>
-    <color name="bg_app_default">#0E1718</color>
-    <color name="surface_default">#162426</color>
-    <color name="surface_variant_default">#1E3133</color>
+    <!-- 中性色：页面底、卡片 / 分组、填充（分段轨道、进度槽、圆形图标按钮）、分隔线（只作装饰）、控件描边 -->
+    <color name="neutral_page">#000000</color>
+    <color name="neutral_card">#1C1C1E</color>
+    <color name="neutral_fill">#2C2C2E</color>
+    <color name="neutral_separator">#38383A</color>
+    <color name="neutral_control_border">#7C7C82</color>
 
-    <!-- Soft Utility 2.0 深色模式控件底色：保持暖活力，同时避免大面积粉色或刺眼色块。 -->
-    <color name="control_surface_default">#18272A</color>
-    <color name="control_surface_selected">#2F2A24</color>
-    <color name="control_border_default">#2A4043</color>
-    <color name="event_icon_surface">#3A2B1D</color>
+    <!-- 文字：主、二级、三级（三级只给图表刻度、占位提示等辅助信息） -->
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#A1A1A9</color>
+    <color name="text_tertiary">#85858C</color>
+
+    <!-- 状态色：只用于警示（危险：破坏性操作、校验错误、高烧；提醒：待核对、过敏、体温偏低与低烧），不随主题色变化 -->
+    <color name="status_danger">#FF6961</color>
+    <color name="status_warning">#FFB340</color>
+
+    <!-- 主题色：按钮底、强调字、选中底；highlight 是文字选中高亮（按钮色 30%），ripple 是按压水波纹 -->
+    <!-- 海蓝（男孩和性别未知的默认） -->
+    <color name="theme_ocean_brand">#2A74B8</color>
+    <color name="theme_ocean_foreground">#86C5F4</color>
+    <color name="theme_ocean_container">#1B3550</color>
+    <color name="theme_ocean_highlight">#4D2A74B8</color>
+    <color name="theme_ocean_ripple">#3386C5F4</color>
+    <!-- 玫瑰（女孩的默认） -->
+    <color name="theme_rose_brand">#B8526C</color>
+    <color name="theme_rose_foreground">#F0AFC0</color>
+    <color name="theme_rose_container">#4A2130</color>
+    <color name="theme_rose_highlight">#4DB8526C</color>
+    <color name="theme_rose_ripple">#33F0AFC0</color>
+    <!-- 鼠尾草 -->
+    <color name="theme_sage_brand">#4A7361</color>
+    <color name="theme_sage_foreground">#A9D1BC</color>
+    <color name="theme_sage_container">#22382E</color>
+    <color name="theme_sage_highlight">#4D4A7361</color>
+    <color name="theme_sage_ripple">#33A9D1BC</color>
+    <!-- 石墨 -->
+    <color name="theme_graphite_brand">#64707F</color>
+    <color name="theme_graphite_foreground">#C9CFD8</color>
+    <color name="theme_graphite_container">#2B3038</color>
+    <color name="theme_graphite_highlight">#4D64707F</color>
+    <color name="theme_graphite_ripple">#33C9CFD8</color>
+
+    <!-- 类别色：只画线条图标和图表；_bg 是图标的浅底圆。不随主题色变化，也不做 harmonize -->
+    <!-- 喂养 -->
+    <color name="category_feeding">#E6AA7E</color>
+    <color name="category_feeding_bg">#53331E</color>
+    <!-- 睡眠 -->
+    <color name="category_sleep">#B2ACE6</color>
+    <color name="category_sleep_bg">#37325D</color>
+    <!-- 尿布 -->
+    <color name="category_diaper">#82C4B9</color>
+    <color name="category_diaper_bg">#194140</color>
+    <!-- 护理 -->
+    <color name="category_care">#96B4DC</color>
+    <color name="category_care_bg">#2A374A</color>
+    <!-- 活动 -->
+    <color name="category_activity">#CA9FD0</color>
+    <color name="category_activity_bg">#402E43</color>
+    <!-- 健康 -->
+    <color name="category_health">#EB9B9B</color>
+    <color name="category_health_bg">#562828</color>
+    <!-- 成长 -->
+    <color name="category_growth">#93C492</color>
+    <color name="category_growth_bg">#2E402E</color>
+    <!-- 里程碑 -->
+    <color name="category_milestone">#E8C970</color>
+    <color name="category_milestone_bg">#544824</color>
+    <!-- 其他 -->
+    <color name="category_other">#B6B0AE</color>
+    <color name="category_other_bg">#38383C</color>
+
+    <!-- 其他 -->
+    <color name="on_brand">#FFFFFF</color>
     <color name="drawer_scrim">#99000000</color>
-
-    <color name="colorPrimary">#46D1E2</color>
-    
-    <!-- Status Card Text (Light on Dark) -->
-    <color name="status_text_primary">#E6F5F7</color>
-    <color name="status_text_secondary">#B6D0D6</color>
-
-    <!-- Status card gradients (night, aligned with feeding/sleep palette) -->
-    <color name="status_awake_start">#2E2418</color>
-    
-    <color name="status_sleeping_start">#24233A</color>
-    
-    <color name="status_feeding_start">#123039</color>
-
-    <!-- Feeding card colors (night, aligned with primary) -->
-    <color name="feeding_primary">#78DCEF</color>
-    <color name="feeding_primary_dark">#37AFC5</color>
-    <color name="feeding_secondary">#63C8DA</color>
-    <color name="feeding_divider">#174853</color>
-    <color name="feeding_bg">#122C32</color>
-
-    <!-- Sleep card colors (night, aligned with primary) -->
-    <color name="sleep_primary">#C4BAFF</color>
-    <color name="sleep_primary_dark">#9689E8</color>
-    <color name="sleep_secondary">#AEA2F2</color>
-    <color name="sleep_divider">#322A52</color>
-    <color name="sleep_bg">#23213A</color>
-
-    <!-- 错误状态在深色背景上使用更高明度，且不复用健康业务色。 -->
-    <color name="semantic_error">#FF8A94</color>
-
-    <!-- Soft Utility 2.0 事件色：深色模式保留温暖和识别度，不使用大面积高亮。 -->
-    <color name="event_diaper">#FFBE66</color>
-    <color name="event_health">#70DACB</color>
-    <color name="event_growth">#A7DB9D</color>
-    <color name="event_milestone">#F095A7</color>
-    <color name="event_care">#95CFFF</color>
-    <color name="event_activity">#C6A9FF</color>
-    <color name="event_other">#B8C3CC</color>
-    <!-- 事件图标底色（深色模式弱化对比，避免刺眼） -->
-    <color name="event_diaper_light">#4A3520</color>
-    <color name="event_health_light">#1A3E39</color>
-    <color name="event_growth_light">#283D2B</color>
-    <color name="event_milestone_light">#4A252D</color>
-    <color name="event_care_light">#253A4D</color>
-    <color name="event_activity_light">#332A4A</color>
-    <color name="event_other_light">#2F3B42</color>
-
 </resources>

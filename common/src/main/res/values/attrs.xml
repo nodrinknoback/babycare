@@ -1,65 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 语义颜色：主题（男孩 / 女孩、浅色 / 深色）在 styles*.xml 中赋值，布局只用 ?attr/ 引用。 -->
+    <!--
+        语义颜色属性：浅色 / 深色的值来自 colors.xml，在 styles.xml 的 Base.AppTheme 里映射；
+        主题色相关的 5 个属性由 ThemeOverlay.BabyCare.Ocean / Rose / Sage / Graphite 覆盖。布局只用 ?attr/ 引用。
+    -->
 
-    <!-- 品牌色 -->
+    <!-- 主题色：按钮底、强调字、选中底（选中态 = 选中底 + 强调字）、文字选中高亮、按压水波纹 -->
     <attr name="colorBrand" format="color"/>
-    <!-- 品牌前景与按钮底分离，保证浅暖选中底和深色 surface 上的文字可读。 -->
     <attr name="colorBrandForeground" format="color"/>
-    <attr name="colorBrandLight" format="color"/>
-    <attr name="colorBrandDark" format="color"/>
+    <attr name="colorBrandContainer" format="color"/>
+    <attr name="colorBrandHighlight" format="color"/>
+    <attr name="colorBrandRipple" format="color"/>
     <attr name="colorOnBrand" format="color"/>
 
-    <!-- 背景与表面 -->
+    <!-- 中性色：页面底、卡片 / 分组、填充、分隔线（只作装饰）、控件描边（未选中的单选、输入框） -->
+    <attr name="colorBackground" format="color"/>
     <attr name="colorSurface" format="color"/>
     <attr name="colorSurfaceVariant" format="color"/>
-    <attr name="colorBackground" format="color"/>
+    <attr name="colorFill" format="color"/>
+    <attr name="colorSeparator" format="color"/>
+    <attr name="colorControlBorder" format="color"/>
 
-    <!-- 功能色 -->
+    <!-- 状态色：只用于警示；colorError 是 Material 的属性，映射到 colorDanger -->
+    <attr name="colorDanger" format="color"/>
+    <attr name="colorWarning" format="color"/>
     <attr name="colorError" format="color"/>
 
-    <!-- 文字 -->
+    <!-- 文字：主、二级、三级（colorTextHint 即三级文字，只给图表刻度、占位提示等辅助信息） -->
     <attr name="colorTextPrimary" format="color"/>
     <attr name="colorTextSecondary" format="color"/>
     <attr name="colorTextHint" format="color"/>
-    <!-- 首页状态卡文字 -->
-    <attr name="colorStatusTextPrimary" format="color"/>
-    <attr name="colorStatusTextSecondary" format="color"/>
 
-    <!-- 图标着色 -->
+    <!-- 图标着色：导航、设置等界面图标用中性色；类别图标用 @color/category_* -->
     <attr name="iconColorPrimary" format="color"/>
     <attr name="iconColorSecondary" format="color"/>
     <attr name="iconColorBrand" format="color"/>
-
-    <!-- 排泄子类卡使用独立状态色，男女主题共用，避免影响其它事件控件。 -->
-    <attr name="colorDiaperSubtypeIcon" format="color"/>
-    <attr name="colorDiaperSubtypeSurface" format="color"/>
-    <attr name="colorDiaperSubtypeSelectedSurface" format="color"/>
-    <attr name="colorDiaperSubtypeBorder" format="color"/>
-    <attr name="colorDiaperSubtypeSelectedBorder" format="color"/>
-    <attr name="colorDiaperSubtypeSelectedText" format="color"/>
 
     <!-- 圆角 -->
     <attr name="shapeCornerSmall" format="dimension"/>
     <attr name="shapeCornerMedium" format="dimension"/>
     <attr name="shapeCornerLarge" format="dimension"/>
-
-    <!-- 旧版属性：仍有布局或代码引用，P1 颜色体系重建时并入上面的语义色。 -->
-    <attr name="primary_bg_default" format="color"/>
-    <attr name="secondary_bg_default" format="color"/>
-    <attr name="primary_bg_brand" format="color"/>
-    <attr name="block_gridview" format="color"/>
-    <attr name="primary90" format="color"/>
-    <attr name="tertiary60" format="color"/>
-    <attr name="semantics_blue" format="color"/>
-    <attr name="semantics_warning_red" format="color"/>
-    <attr name="divider_secondary" format="color"/>
-    <attr name="icon_primary" format="color"/>
-    <attr name="icon_brand" format="color"/>
-    <attr name="line10" format="color"/>
-    <attr name="bg_r12_secondary_bg_default" format="reference"/>
-    <attr name="bg_r999_secondary_bg_default" format="reference"/>
-    <attr name="bg_r6_block_gridview" format="reference"/>
-    <attr name="bg_r999_block_gridview" format="reference"/>
-    <attr name="bg_r999_brand_color" format="reference"/>
 </resources>

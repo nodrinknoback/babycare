@@ -1,51 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+        颜色只在这里和 values-night/colors.xml 定义，两边同名一一对应（深色是纯黑 OLED）。
+        布局与代码优先用 ?attr/ 语义属性（styles.xml 里映射）；类别色不随主题变化，可以直接引用 @color/category_*。
+        对比度按 WCAG 2.2 计算，见 docs/product-audit-2026-12-15/index.html「设计规范 · 颜色」。
+    -->
 
-    <!-- System theme override. -->
-    <color name="colorPrimary">#2FB7C8</color>
+    <!-- 中性色：页面底、卡片 / 分组、填充（分段轨道、进度槽、圆形图标按钮）、分隔线（只作装饰）、控件描边 -->
+    <color name="neutral_page">#F2F2F7</color>
+    <color name="neutral_card">#FFFFFF</color>
+    <color name="neutral_fill">#E9E9EE</color>
+    <color name="neutral_separator">#D9D9DE</color>
+    <color name="neutral_control_border">#8E8E93</color>
 
+    <!-- 文字：主、二级、三级（三级只给图表刻度、占位提示等辅助信息） -->
+    <color name="text_primary">#1C1C1E</color>
+    <color name="text_secondary">#5E5E66</color>
+    <color name="text_tertiary">#6E6E73</color>
 
+    <!-- 状态色：只用于警示（危险：破坏性操作、校验错误、高烧；提醒：待核对、过敏、体温偏低与低烧），不随主题色变化 -->
+    <color name="status_danger">#D70015</color>
+    <color name="status_warning">#B25000</color>
 
+    <!-- 主题色：按钮底、强调字、选中底；highlight 是文字选中高亮（按钮色 30%），ripple 是按压水波纹 -->
+    <!-- 海蓝（男孩和性别未知的默认） -->
+    <color name="theme_ocean_brand">#2A74B8</color>
+    <color name="theme_ocean_foreground">#1F5F99</color>
+    <color name="theme_ocean_container">#D9EAF8</color>
+    <color name="theme_ocean_highlight">#4D2A74B8</color>
+    <color name="theme_ocean_ripple">#292A74B8</color>
+    <!-- 玫瑰（女孩的默认） -->
+    <color name="theme_rose_brand">#B8526C</color>
+    <color name="theme_rose_foreground">#94394F</color>
+    <color name="theme_rose_container">#FADBE1</color>
+    <color name="theme_rose_highlight">#4DB8526C</color>
+    <color name="theme_rose_ripple">#29B8526C</color>
+    <!-- 鼠尾草 -->
+    <color name="theme_sage_brand">#4A7361</color>
+    <color name="theme_sage_foreground">#3A5C4D</color>
+    <color name="theme_sage_container">#DCEBE3</color>
+    <color name="theme_sage_highlight">#4D4A7361</color>
+    <color name="theme_sage_ripple">#294A7361</color>
+    <!-- 石墨 -->
+    <color name="theme_graphite_brand">#4B5563</color>
+    <color name="theme_graphite_foreground">#374151</color>
+    <color name="theme_graphite_container">#E3E6EB</color>
+    <color name="theme_graphite_highlight">#4D4B5563</color>
+    <color name="theme_graphite_ripple">#294B5563</color>
 
+    <!-- 类别色：只画线条图标和图表；_bg 是图标的浅底圆。不随主题色变化，也不做 harmonize -->
+    <!-- 喂养 -->
+    <color name="category_feeding">#BA560F</color>
+    <color name="category_feeding_bg">#FAF0E6</color>
+    <!-- 睡眠 -->
+    <color name="category_sleep">#5E5CE6</color>
+    <color name="category_sleep_bg">#E9E9F9</color>
+    <!-- 尿布 -->
+    <color name="category_diaper">#0D8079</color>
+    <color name="category_diaper_bg">#E1F3F2</color>
+    <!-- 护理 -->
+    <color name="category_care">#2B6CC4</color>
+    <color name="category_care_bg">#E6EFFA</color>
+    <!-- 活动 -->
+    <color name="category_activity">#9442B8</color>
+    <color name="category_activity_bg">#F3E8F8</color>
+    <!-- 健康 -->
+    <color name="category_health">#D63744</color>
+    <color name="category_health_bg">#FCE7E9</color>
+    <!-- 成长 -->
+    <color name="category_growth">#28843E</color>
+    <color name="category_growth_bg">#E4F2E7</color>
+    <!-- 里程碑 -->
+    <color name="category_milestone">#9E7600</color>
+    <color name="category_milestone_bg">#FDF5DC</color>
+    <!-- 其他 -->
+    <color name="category_other">#6C6C74</color>
+    <color name="category_other_bg">#EEEEF0</color>
 
-    <color name="windowBackground">#F5FBFC</color>
-
-
-<!--    <color name="colorBlueFade">#82A3C8</color>-->
-
-    <color name="dividerVertical">#2D3C42</color>
-    <color name="dividerHorizontal">#2D3C42</color>
-    <color name="colorDivider">#D4E4E8</color>
-    <color name="colorE3">#E3E3E3</color>
-
-
-
-    <!-- 抽屉遮罩：比系统默认 scrim 更轻，避免压暗首页的温暖背景。 -->
+    <!-- 其他 -->
+    <color name="on_brand">#FFFFFF</color>
     <color name="drawer_scrim">#6610181A</color>
-
-    <!--颜色选择弹框颜色值背景-->
-    <!--颜色选择弹框背景色 #F5F5F5 - #2C2C2E -->
-    <!--新建笔记弹框背景色 #F5F5F5 - #1C1C1E-->
-    <!--通用弹框背景色-->
-    <!--笔刷弹框title背景色-->
-    <!--滑动条背景色-->
-    <!--橡皮擦套索选项背景-->
-    <!--笔刷点状和线状选项背景-->
-    <!--开关按钮颜色-->
-
-
-
-
-
-
-
-    <!-- System theme override. -->
-
-    <!--新建笔记固定颜色-->
-    <color name="colorTemplateWhite">#FFFFFF</color>
-
-
-    <!--默认颜色选择-->
-
-
 </resources>

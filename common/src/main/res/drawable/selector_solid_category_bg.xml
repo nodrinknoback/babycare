@@ -2,7 +2,7 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/control_surface_selected" />
+            <solid android:color="?attr/colorBrandContainer" />
             <stroke
                 android:width="@dimen/surface_stroke_width"
                 android:color="?attr/colorBrandForeground" />
@@ -11,10 +11,10 @@
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/control_surface_default" />
+            <solid android:color="?attr/colorSurface" />
             <stroke
                 android:width="@dimen/surface_stroke_width"
-                android:color="@color/control_border_default" />
+                android:color="?attr/colorSeparator" />
             <corners android:radius="16dp" />
         </shape>
     </item>

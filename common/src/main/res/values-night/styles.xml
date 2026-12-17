@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 深色模式专属值；共用映射见 values/styles.xml 的 Base.AppTheme -->
+    <!-- 深色窗口属性；颜色映射见 values/styles.xml 的 Base.AppTheme（颜色值在 values-night/colors.xml） -->
     <style name="AppTheme" parent="Base.AppTheme">
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">?attr/colorBackground</item>
-        <item name="android:dividerVertical">@color/opacity_333333</item>
-        <item name="android:dividerHorizontal">@color/opacity_333333</item>
-        <item name="colorBrandForeground">@color/boy_accent</item>
-        <item name="iconColorBrand">?attr/colorBrandLight</item>
-        <item name="semantics_warning_red">@color/Red50</item>
-        <item name="divider_secondary">@color/White10</item>
-        <item name="icon_primary">?attr/colorTextPrimary</item>
-        <item name="icon_brand">?attr/colorBrand</item>
-        <item name="line10">@color/White10</item>
     </style>
 </resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        4 种主题色 overlay：由 ThemeManager 在 Activity 创建前叠到 AppTheme 上，只改主题色相关的 5 个属性。
+        颜色值在 colors.xml 里分浅色 / 深色，这里不需要 values-night 副本。
+        光标、选择手柄、文字选中高亮、水波纹和 Material 的 colorPrimary 等在 Base.AppTheme 里指向这些属性，跟着变。
+    -->
+    <!-- 海蓝：男孩和性别未知的默认 -->
+    <style name="ThemeOverlay.BabyCare.Ocean" parent="">
+        <item name="colorBrand">@color/theme_ocean_brand</item>
+        <item name="colorBrandForeground">@color/theme_ocean_foreground</item>
+        <item name="colorBrandContainer">@color/theme_ocean_container</item>
+        <item name="colorBrandHighlight">@color/theme_ocean_highlight</item>
+        <item name="colorBrandRipple">@color/theme_ocean_ripple</item>
+    </style>
+    <!-- 玫瑰：女孩的默认 -->
+    <style name="ThemeOverlay.BabyCare.Rose" parent="">
+        <item name="colorBrand">@color/theme_rose_brand</item>
+        <item name="colorBrandForeground">@color/theme_rose_foreground</item>
+        <item name="colorBrandContainer">@color/theme_rose_container</item>
+        <item name="colorBrandHighlight">@color/theme_rose_highlight</item>
+        <item name="colorBrandRipple">@color/theme_rose_ripple</item>
+    </style>
+    <!-- 鼠尾草 -->
+    <style name="ThemeOverlay.BabyCare.Sage" parent="">
+        <item name="colorBrand">@color/theme_sage_brand</item>
+        <item name="colorBrandForeground">@color/theme_sage_foreground</item>
+        <item name="colorBrandContainer">@color/theme_sage_container</item>
+        <item name="colorBrandHighlight">@color/theme_sage_highlight</item>
+        <item name="colorBrandRipple">@color/theme_sage_ripple</item>
+    </style>
+    <!-- 石墨 -->
+    <style name="ThemeOverlay.BabyCare.Graphite" parent="">
+        <item name="colorBrand">@color/theme_graphite_brand</item>
+        <item name="colorBrandForeground">@color/theme_graphite_foreground</item>
+        <item name="colorBrandContainer">@color/theme_graphite_container</item>
+        <item name="colorBrandHighlight">@color/theme_graphite_highlight</item>
+        <item name="colorBrandRipple">@color/theme_graphite_ripple</item>
+    </style>
+</resources>

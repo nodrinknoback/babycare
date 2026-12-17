@@ -19,43 +19,43 @@ enum class EventCategory(
         id = EventType.CATEGORY_DIAPER,
         nameResId = R.string.event_category_diaper,
         iconResId = R.drawable.ic_event_diaper,
-        colorResId = R.color.event_diaper
+        colorResId = R.color.category_diaper
     ),
     HEALTH(
         id = EventType.CATEGORY_HEALTH,
         nameResId = R.string.event_category_health,
         iconResId = R.drawable.ic_event_health,
-        colorResId = R.color.event_health
+        colorResId = R.color.category_health
     ),
     GROWTH(
         id = EventType.CATEGORY_GROWTH,
         nameResId = R.string.event_category_growth,
         iconResId = R.drawable.ic_event_growth,
-        colorResId = R.color.event_growth
+        colorResId = R.color.category_growth
     ),
     MILESTONE(
         id = EventType.CATEGORY_MILESTONE,
         nameResId = R.string.event_category_milestone,
         iconResId = R.drawable.ic_event_milestone,
-        colorResId = R.color.event_milestone
+        colorResId = R.color.category_milestone
     ),
     CARE(
         id = EventType.CATEGORY_CARE,
         nameResId = R.string.event_category_care,
         iconResId = R.drawable.ic_event_care,
-        colorResId = R.color.event_care
+        colorResId = R.color.category_care
     ),
     ACTIVITY(
         id = EventType.CATEGORY_ACTIVITY,
         nameResId = R.string.event_category_activity,
         iconResId = R.drawable.ic_event_activity,
-        colorResId = R.color.event_activity
+        colorResId = R.color.category_activity
     ),
     OTHER(
         id = EventType.CATEGORY_OTHER,
         nameResId = R.string.event_category_other,
         iconResId = R.drawable.ic_event_other,
-        colorResId = R.color.event_other
+        colorResId = R.color.category_other
     );
 
     companion object {

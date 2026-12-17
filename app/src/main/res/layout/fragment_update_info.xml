@@ -503,7 +503,7 @@
                 android:background="@drawable/bg_settings_group_surface_border"
                 android:gravity="center"
                 android:text="@string/delete_baby"
-                android:textColor="?attr/semantics_warning_red"
+                android:textColor="?attr/colorDanger"
                 android:visibility="gone"
                 tools:visibility="visible" />
         </LinearLayout>

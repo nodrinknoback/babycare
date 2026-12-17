@@ -1,26 +1,27 @@
 package com.zero.common.theme
 
 import android.app.Activity
+import androidx.annotation.StyleRes
 import com.zero.common.R
 import com.zero.common.mmkv.MMKVStore
 import com.zero.common.util.BabyGender
 
 /**
- * 主题管理器
- * 根据宝宝性别切换不同的主题色
+ * 主题管理器：在 Activity 创建前把主题色 overlay 叠到 AppTheme 上。
+ * 默认跟随宝宝性别（男孩和未知用海蓝，女孩用玫瑰）；鼠尾草、石墨两种 overlay 已就位，设置项在 P2 接入。
  */
 object ThemeManager {
 
     /**
-     * 宝宝主题枚举。
+     * 跟随宝宝性别时用的主题色。
      *
-     * 产品只暴露男孩 / 女孩两套视觉主题，基础 AppTheme 仅作为 Android 样式父类存在。
+     * 存的是性别对应的枚举名（BOY / GIRL），沿用历史 MMKV 值；真正生效的是 [overlayResId] 指向的主题色 overlay。
      */
-    enum class BabyTheme(val themeResId: Int) {
-        /** 男孩主题 - 天蓝色系 */
-        BOY(R.style.AppTheme_Boy),
-        /** 女孩主题 - 樱花粉系 */
-        GIRL(R.style.AppTheme_Girl)
+    enum class BabyTheme(@StyleRes val overlayResId: Int) {
+        /** 男孩和性别未知：海蓝 */
+        BOY(R.style.ThemeOverlay_BabyCare_Ocean),
+        /** 女孩：玫瑰 */
+        GIRL(R.style.ThemeOverlay_BabyCare_Rose)
     }
 
     private const val KEY_THEME = "baby_theme"
@@ -67,7 +68,8 @@ object ThemeManager {
      * @param theme 要应用的主题，默认使用已保存的主题
      */
     fun applyTheme(activity: Activity, theme: BabyTheme = getSavedTheme()) {
-        activity.setTheme(theme.themeResId)
+        activity.setTheme(R.style.AppTheme)
+        activity.theme.applyStyle(theme.overlayResId, true)
     }
 
     /**
