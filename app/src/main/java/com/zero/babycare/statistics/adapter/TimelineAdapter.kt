@@ -1,6 +1,7 @@
 package com.zero.babycare.statistics.adapter
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +13,8 @@ import com.chad.library.adapter4.BaseQuickAdapter
 import com.zero.babycare.databinding.ItemTimelineRowBinding
 import com.zero.babycare.statistics.model.TimelineUiItem
 import com.zero.common.R as CommonR
+import java.util.Calendar
+import kotlin.math.ceil
 
 /**
  * 统计页时间线：一行一条记录，点按编辑，长按弹出「编辑 / 删除」。
@@ -33,7 +36,21 @@ class TimelineAdapter(
         var actionIds: List<Int> = emptyList()
     }
 
-    override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent)
+    /** 时间列的最小宽度：按当前钟点格式里最宽的「22:58」量一次，12 小时制的「10:58 PM」也能让各行图标对齐。 */
+    private var timeColumnWidth = 0
+
+    override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent).also { holder ->
+        val time = holder.binding.tvTime
+        if (timeColumnWidth == 0) {
+            val sample = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 22)
+                set(Calendar.MINUTE, 58)
+            }.time
+            val text = DateFormat.getTimeFormat(context).format(sample)
+            timeColumnWidth = maxOf(time.minWidth, ceil(time.paint.measureText(text)).toInt())
+        }
+        time.minWidth = timeColumnWidth
+    }
 
     override fun onBindViewHolder(holder: VH, position: Int, item: TimelineUiItem?) {
         if (item == null) return

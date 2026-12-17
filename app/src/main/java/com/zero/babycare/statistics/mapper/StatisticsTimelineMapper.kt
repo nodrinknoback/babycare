@@ -40,7 +40,10 @@ import com.zero.common.R as CommonR
 class StatisticsTimelineMapper(
     private val strings: Strings,
     private val zone: ZoneId = ZoneId.systemDefault(),
-    private val units: Units = UnitConfigUnits
+    private val units: Units = UnitConfigUnits,
+    /** 钟点格式跟随系统 12 / 24 小时制，和首页、记录页的时间一致；由调用方按当前语言给出。 */
+    timePattern: String = "HH:mm",
+    locale: Locale = Locale.getDefault()
 ) {
 
     interface Strings {
@@ -69,13 +72,13 @@ class StatisticsTimelineMapper(
         override fun heightUnitLabelResId(): Int = UnitConfig.getHeightUnitLabelResId()
     }
 
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault()).apply {
+    private val timeFormat = SimpleDateFormat(timePattern, locale).apply {
         timeZone = TimeZone.getTimeZone(zone)
     }
-    private val dateTimeFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).apply {
+    private val dateTimeFormat = SimpleDateFormat("MM-dd $timePattern", locale).apply {
         timeZone = TimeZone.getTimeZone(zone)
     }
-    private val yearDateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).apply {
+    private val yearDateTimeFormat = SimpleDateFormat("yyyy-MM-dd $timePattern", locale).apply {
         timeZone = TimeZone.getTimeZone(zone)
     }
 

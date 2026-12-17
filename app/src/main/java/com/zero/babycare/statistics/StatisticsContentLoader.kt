@@ -449,8 +449,15 @@ internal class StatisticsContentLoader(
             override fun get(resId: Int): String = context.getString(resId)
             override fun format(resId: Int, vararg args: Any): String = context.getString(resId, *args)
         },
-        zone = zone
+        zone = zone,
+        timePattern = clockPattern(context),
+        locale = locale(context)
     )
+
+    /** 和 RecordTimeText.clock 同一套规则：系统选了 24 小时制用「HH:mm」，否则按语言取 12 小时制写法。 */
+    private fun clockPattern(context: Context): String =
+        if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm"
+        else android.text.format.DateFormat.getBestDateTimePattern(locale(context), "hmm")
 
     private companion object {
         /** 起点在这个钟点及以后（20 点）时，一行从前一天晚上开始。 */
