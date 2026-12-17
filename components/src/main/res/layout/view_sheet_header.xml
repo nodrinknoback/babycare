@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 面板顶栏：取消 · 标题 · 确定。两侧按钮等宽，标题保持居中；大字号时标题最多两行 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/sheet_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/min_touch_target"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/content_gap_medium"
+    android:paddingEnd="@dimen/content_gap_medium">
+
+    <TextView
+        android:id="@+id/tv_cancel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="@dimen/sheet_action_min_width"
+        android:minHeight="@dimen/min_touch_target"
+        android:gravity="center_vertical|start"
+        android:padding="@dimen/content_gap_medium"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:text="@string/cancel"
+        android:textAppearance="@style/TextAppearance.BabyCare.ActionSecondary" />
+
+    <TextView
+        android:id="@+id/tv_sheet_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:paddingStart="@dimen/content_gap_small"
+        android:paddingEnd="@dimen/content_gap_small"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
+        tools:text="选择时间" />
+
+    <TextView
+        android:id="@+id/tv_confirm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="@dimen/sheet_action_min_width"
+        android:minHeight="@dimen/min_touch_target"
+        android:gravity="center_vertical|end"
+        android:padding="@dimen/content_gap_medium"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:text="@string/confirm"
+        android:textAppearance="@style/TextAppearance.BabyCare.Action" />
+</LinearLayout>

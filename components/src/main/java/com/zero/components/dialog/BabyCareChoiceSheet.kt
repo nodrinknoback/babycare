@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,7 +28,7 @@ data class ChoiceOption<T>(
 )
 
 /**
- * 单选面板：少量固定选项用列表而不是滚轮，选中项加粗并在尾部打勾，点「确定」才提交。
+ * 单选面板：分组列表式的选项，标签靠起始边，选中项加粗并在行尾打勾，点「确定」才提交。
  *
  * 用于性别、血型、单位、去重时间窗、导入方式等。取消回调只在点「取消」时触发，
  * 返回键、点外部和下拉关闭只触发 [BabyCareDialogHandle.setOnDismissListener]。
@@ -59,13 +58,8 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
         optionContainer = container
         ViewCompat.setAccessibilityPaneTitle(container, spec.title)
         protectFromSheetDrag(view.findViewById(R.id.choice_scroll))
-        view.findViewById<TextView>(R.id.tv_cancel).setOnClickListener {
-            spec.onCancel?.invoke()
-            dismiss()
-        }
-        view.findViewById<TextView>(R.id.tv_confirm).setOnClickListener {
+        bindHeader(view, spec.title, spec.onCancel) {
             spec.options.getOrNull(selectedIndex)?.value?.let(spec.onSelected)
-            dismiss()
         }
         spec.options.forEachIndexed { index, item ->
             container.addView(createOptionRow(container.context, index, item, index == spec.options.lastIndex))
@@ -81,9 +75,9 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
         val isSelected = index == selectedIndex
         val resources = context.resources
         val horizontalPadding = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
-        val gap = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_medium)
+        val verticalPadding = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_large)
+        val gap = resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_text_gap)
         val iconSize = resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_size_standard)
-        val touchHeight = resources.getDimensionPixelSize(com.zero.common.R.dimen.min_touch_target)
         val wrapper = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
@@ -91,9 +85,11 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
-        val row = FrameLayout(context).apply {
-            minimumHeight = touchHeight + gap
-            setPadding(horizontalPadding, 0, horizontalPadding, 0)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = resources.getDimensionPixelSize(com.zero.common.R.dimen.list_row_min_height)
+            setPaddingRelative(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
             isClickable = true
             isFocusable = true
             this.isSelected = isSelected
@@ -122,46 +118,32 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
         row.addView(TextView(context).apply {
             text = item.label
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            gravity = Gravity.CENTER
-            includeFontPadding = false
             TextViewCompat.setTextAppearance(this, com.zero.common.R.style.TextAppearance_BabyCare_Body1)
-            // 两侧对称保留勾选图标宽度，长选项换行增高且不会与尾部图标重叠。
-            setPaddingRelative(iconSize + gap, gap, iconSize + gap, gap)
-            setTextColor(context.getThemeColor(com.zero.common.R.attr.colorTextPrimary))
-            typeface = Typeface.create(
-                if (isSelected) "sans-serif-medium" else "sans-serif",
-                Typeface.NORMAL
-            )
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            )
+            typeface = optionTypeface(isSelected)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = gap
+            }
         })
 
         row.addView(AppCompatImageView(context).apply {
             visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
             setImageResource(com.zero.common.R.drawable.ic_check)
             imageTintList = ColorStateList.valueOf(context.getThemeColor(com.zero.common.R.attr.colorBrandForeground))
-            scaleType = ImageView.ScaleType.CENTER
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
             contentDescription = null
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            layoutParams = FrameLayout.LayoutParams(
-                iconSize,
-                iconSize,
-                Gravity.END or Gravity.CENTER_VERTICAL
-            )
+            layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
         })
         wrapper.addView(row)
         if (!isLast) {
+            // 分隔线从文字起始处开始，只作装饰。
             wrapper.addView(View(context).apply {
-                setBackgroundColor(context.getColor(com.zero.common.R.color.neutral_separator))
+                setBackgroundColor(context.getThemeColor(com.zero.common.R.attr.colorSeparator))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    max(1, resources.getDimensionPixelSize(com.zero.common.R.dimen.surface_stroke_width))
+                    max(1, resources.getDimensionPixelSize(com.zero.common.R.dimen.separator_width))
                 ).apply {
                     marginStart = horizontalPadding
-                    marginEnd = horizontalPadding
                 }
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
@@ -169,14 +151,16 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
         return wrapper
     }
 
+    /** 选中项用中等字重，和对勾一起表达选中，不只靠颜色。 */
+    private fun optionTypeface(selected: Boolean): Typeface =
+        Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+
     private fun refreshSelection() {
         val container = optionContainer ?: return
         for (index in 0 until container.childCount) {
-            val row = (container.getChildAt(index) as LinearLayout).getChildAt(0) as FrameLayout
+            val row = (container.getChildAt(index) as LinearLayout).getChildAt(0) as LinearLayout
             val selected = index == selectedIndex
-            (row.getChildAt(0) as TextView).typeface = Typeface.create(
-                if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL
-            )
+            (row.getChildAt(0) as TextView).typeface = optionTypeface(selected)
             row.getChildAt(1).visibility = if (selected) View.VISIBLE else View.INVISIBLE
             row.isSelected = selected
         }

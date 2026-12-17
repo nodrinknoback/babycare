@@ -56,6 +56,8 @@
     <dimen name="radius_card">22dp</dimen>
     <dimen name="radius_sheet">28dp</dimen>
     <dimen name="radius_dialog">24dp</dimen>
+    <!-- 面板顶栏「取消」「确定」的最小宽度，两侧等宽让标题居中 -->
+    <dimen name="sheet_action_min_width">72dp</dimen>
     <dimen name="radius_toast">24dp</dimen>
     <dimen name="group_spacing">24dp</dimen>
     <dimen name="group_title_gap">6dp</dimen>

@@ -73,6 +73,19 @@ internal class DateTimeWheelPicker(
     /** 滚轮当前停留的时间，已按 [minTime, maxTime] 收紧。 */
     fun selectedTime(): Long = clamp(buildSelectedCalendar().timeInMillis)
 
+    /**
+     * 日期由外部 chip 选择时换一天：时、分保留，并按新的一天重新收紧到 [minTime, maxTime]。
+     * 只在不显示年月日列的模式下使用。
+     */
+    fun changeDay(dayMillis: Long) {
+        val day = calendarOf(dayMillis)
+        selectedYear = day.get(Calendar.YEAR)
+        selectedMonth = day.get(Calendar.MONTH) + 1
+        selectedDay = day.get(Calendar.DAY_OF_MONTH)
+        normalizeDateTime()
+        bindAllColumns()
+    }
+
     private fun <V : View> findViewById(id: Int): V = root.findViewById(id)
 
     private fun createColumn(recyclerView: RecyclerView): PickerColumn {
@@ -160,6 +173,7 @@ internal class DateTimeWheelPicker(
 
     private fun showTimeColumns(): Boolean {
         return mode == DateTimeMode.TIME ||
+            mode == DateTimeMode.DAY_CHIP_TIME ||
             mode == DateTimeMode.TIME_SECOND ||
             mode == DateTimeMode.DATE_TIME ||
             mode == DateTimeMode.DATE_TIME_SECOND ||
@@ -512,11 +526,10 @@ internal class DateTimeWheelPicker(
     private fun buildSelectedCalendar(): Calendar {
         return Calendar.getInstance().apply {
             timeInMillis = initialCalendar.timeInMillis
-            if (showMonthDayColumns()) {
-                set(Calendar.YEAR, selectedYear)
-                set(Calendar.MONTH, selectedMonth - 1)
-                set(Calendar.DAY_OF_MONTH, selectedDay)
-            }
+            // 不显示日期列时这三个值就是初始日期，或日期 chip 换过的那一天。
+            set(Calendar.YEAR, selectedYear)
+            set(Calendar.MONTH, selectedMonth - 1)
+            set(Calendar.DAY_OF_MONTH, selectedDay)
             if (showTimeColumns()) {
                 set(Calendar.HOUR_OF_DAY, selectedHour)
                 set(Calendar.MINUTE, selectedMinute)

@@ -9,16 +9,20 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.updateLayoutParams
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.zero.components.R
 
 /**
  * BabyCare 底部面板基类（MDC 模态 BottomSheet）。
  *
  * - 样式来自主题的 bottomSheetDialogTheme（ThemeOverlay.BabyCare.BottomSheetDialog），平板上限宽 560dp 居中贴底。
  * - 背景铺到导航栏后面，内容由 MDC 按导航栏 inset 抬高，最后一个选项不会再被三键导航栏挡住。
- * - 打开即完全展开，跳过半展开档；内容超出窗口时由面板内的滚动容器滚动。
+ * - 高度两档：默认 [Detent.FIT] 按内容高度完全展开；[Detent.LARGE] 先停在半屏、可上拉到全高（长列表、许可文本）。
  * - 手指按在 [protectFromSheetDrag] 登记的滚轮或列表上时，这次手势不拖动面板；抓手和标题行仍可下拉关闭。
  */
 abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle {
@@ -31,6 +35,16 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
 
     /** 子类只创建内容视图，基类在外层包一层拖动保护。 */
     protected abstract fun onCreateSheetView(inflater: LayoutInflater, container: ViewGroup): View
+
+    /** 面板高度档位。 */
+    enum class Detent {
+        /** 按内容高度完全展开，内容超出窗口时由面板内的滚动容器滚动。 */
+        FIT,
+        /** 先停在半屏，上拉到全高；下拉一次回半屏，再下拉关闭。 */
+        LARGE
+    }
+
+    protected open val detent: Detent get() = Detent.FIT
 
     internal fun showIn(context: Context) = session.show(context)
 
@@ -56,9 +70,40 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
 
     override fun onStart() {
         super.onStart()
-        val behavior = (dialog as? BottomSheetDialog)?.behavior ?: return
+        val sheetDialog = dialog as? BottomSheetDialog ?: return
+        val behavior = sheetDialog.behavior
         behavior.skipCollapsed = true
-        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        when (detent) {
+            Detent.FIT -> behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            Detent.LARGE -> {
+                sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                    ?.updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.MATCH_PARENT }
+                behavior.isFitToContents = false
+                behavior.halfExpandedRatio = HALF_RATIO
+                if (behavior.state != BottomSheetBehavior.STATE_EXPANDED) {
+                    behavior.state = BottomSheetBehavior.STATE_HALF_EXPANDED
+                }
+            }
+        }
+    }
+
+    /**
+     * 绑定通用顶栏（view_sheet_header）：标题居中并标为读屏标题；取消回调只在点「取消」时触发，
+     * 返回键、点外部和下拉关闭只走 [setOnDismissListener]。
+     */
+    protected fun bindHeader(root: View, title: CharSequence, onCancel: (() -> Unit)?, onConfirm: () -> Unit) {
+        root.findViewById<TextView>(R.id.tv_sheet_title).apply {
+            text = title
+            ViewCompat.setAccessibilityHeading(this, true)
+        }
+        root.findViewById<View>(R.id.tv_cancel).setOnClickListener {
+            onCancel?.invoke()
+            dismiss()
+        }
+        root.findViewById<View>(R.id.tv_confirm).setOnClickListener {
+            onConfirm()
+            dismiss()
+        }
     }
 
     override fun onDestroyView() {
@@ -102,5 +147,9 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
             }
             return super.dispatchTouchEvent(event)
         }
+    }
+
+    private companion object {
+        const val HALF_RATIO = 0.5f
     }
 }

@@ -10,47 +10,28 @@
     <com.google.android.material.bottomsheet.BottomSheetDragHandleView
         android:id="@+id/sheet_drag_handle"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:tint="?attr/colorSeparator" />
+        android:layout_height="wrap_content" />
 
-    <LinearLayout
+    <include layout="@layout/view_sheet_header" />
+
+    <!-- 日期 chip（DAY_CHIP_TIME 模式）：今天、昨天和更早几天，一行横滑 -->
+    <com.zero.components.touch.DirectionLockHorizontalScrollView
+        android:id="@+id/day_chip_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/min_touch_target"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
         android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingEnd="@dimen/page_horizontal_padding">
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tv_cancel"
-            style="@style/TextAppearance.BabyCare.Action"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/day_chip_group"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="@dimen/min_touch_target"
-            android:minHeight="@dimen/min_touch_target"
-            android:gravity="center"
-            android:padding="@dimen/content_gap_medium"
-            android:text="@string/cancel"
-            android:textColor="?attr/colorTextSecondary" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/tv_confirm"
-            style="@style/TextAppearance.BabyCare.Action"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="@dimen/min_touch_target"
-            android:minHeight="@dimen/min_touch_target"
-            android:gravity="center"
-            android:padding="@dimen/content_gap_medium"
-            android:text="@string/confirm"
-            android:textColor="?attr/colorBrandForeground" />
-    </LinearLayout>
+            app:chipSpacingHorizontal="@dimen/content_gap_medium"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </com.zero.components.touch.DirectionLockHorizontalScrollView>
 
     <!-- 高字号或矮窗口允许分组内容滚动，确认入口始终留在外部。 -->
     <androidx.core.widget.NestedScrollView

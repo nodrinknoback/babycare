@@ -534,4 +534,14 @@
         <item name="android:textColor">?attr/colorBrandForeground</item>
     </style>
 
+    <!-- 次要操作文字：面板与顶栏的「取消」，常规字重、二级文字色 -->
+    <style name="TextAppearance.BabyCare.ActionSecondary">
+        <item name="android:textSize">17sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">22sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
+        <item name="android:textColor">?attr/colorTextSecondary</item>
+    </style>
+
 </resources>
