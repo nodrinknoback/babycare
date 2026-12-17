@@ -20,6 +20,7 @@ import androidx.customview.widget.ExploreByTouchHelper
 import com.zero.babycare.R
 import com.zero.babycare.statistics.model.ScheduleRowUiModel
 import com.zero.common.ext.getThemeColor
+import com.zero.components.base.DrawsOwnFocusRing
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
@@ -38,7 +39,7 @@ import com.zero.common.R as CommonR
 class ScheduleChartView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), DrawsOwnFocusRing {
 
     /** 点某一行（只回调 openable 的行）；为空时整张图不可点。 */
     var onRowClick: ((LocalDate) -> Unit)? = null

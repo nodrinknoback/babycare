@@ -51,6 +51,8 @@
     <dimen name="chip_horizontal_padding">14dp</dimen>
     <dimen name="separator_width">0.5dp</dimen>
     <dimen name="focus_ring_width">2dp</dimen>
+    <!-- 外接键盘焦点环与控件之间留的缝：主按钮是主题色实底，贴着画会和描边连成一片 -->
+    <dimen name="focus_ring_gap">2dp</dimen>
     <dimen name="radius_input">10dp</dimen>
     <dimen name="radius_segment_thumb">8dp</dimen>
     <dimen name="radius_group">16dp</dimen>

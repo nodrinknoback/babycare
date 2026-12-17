@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.core.view.ViewCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.zero.components.R
+import com.zero.components.base.KeyboardFocusRing
 import com.zero.components.base.NightDimming
 import kotlin.math.min
 
@@ -68,6 +69,7 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
     override fun onStart() {
         super.onStart()
         val window = dialog?.window ?: return
+        KeyboardFocusRing.install(window)
         val metrics = resources.displayMetrics
         val width = min((MAX_WIDTH_DP * metrics.density).toInt(), (metrics.widthPixels * WINDOW_RATIO).toInt())
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)

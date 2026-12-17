@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
 import com.zero.common.ext.getThemeColor
 import com.zero.common.ext.getThemeDrawable
+import com.zero.components.base.KeyboardFocusRing
 import com.zero.components.motion.BabyCareHaptics
 import com.zero.common.R as CommonR
 
@@ -55,6 +56,7 @@ object BabyCareActionMenu {
         val overlap = context.resources.getDimensionPixelSize(CommonR.dimen.content_gap_medium)
         popup.showAsDropDown(anchor, -context.resources.getDimensionPixelSize(CommonR.dimen.page_horizontal_padding),
             -overlap, Gravity.END)
+        (content.rootView as? ViewGroup)?.let { KeyboardFocusRing.install(it, context) }
         return popup
     }
 

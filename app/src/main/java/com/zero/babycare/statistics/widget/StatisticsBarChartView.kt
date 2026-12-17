@@ -20,6 +20,7 @@ import androidx.customview.widget.ExploreByTouchHelper
 import com.zero.babycare.R
 import com.zero.babycare.statistics.model.BarSeriesUiModel
 import com.zero.common.ext.getThemeColor
+import com.zero.components.base.DrawsOwnFocusRing
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -34,7 +35,7 @@ import com.zero.common.R as CommonR
 class StatisticsBarChartView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), DrawsOwnFocusRing {
 
     private var series: BarSeriesUiModel? = null
     private var selectedIndex = NONE

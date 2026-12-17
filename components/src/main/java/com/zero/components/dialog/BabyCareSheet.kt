@@ -18,6 +18,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.zero.components.R
+import com.zero.components.base.KeyboardFocusRing
 import com.zero.components.base.NightDimming
 
 /**
@@ -85,6 +86,7 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
 
     override fun onStart() {
         super.onStart()
+        dialog?.window?.let { KeyboardFocusRing.install(it) }
         val sheetDialog = dialog as? BottomSheetDialog ?: return
         val behavior = sheetDialog.behavior
         behavior.skipCollapsed = true

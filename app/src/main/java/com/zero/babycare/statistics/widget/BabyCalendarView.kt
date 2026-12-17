@@ -24,6 +24,7 @@ import androidx.customview.widget.ExploreByTouchHelper
 import com.zero.babycare.statistics.mapper.StatisticsDateRange
 import com.zero.babycare.statistics.model.CalendarBrowseState
 import com.zero.common.ext.getThemeColor
+import com.zero.components.base.DrawsOwnFocusRing
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -54,7 +55,7 @@ class BabyCalendarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), DrawsOwnFocusRing {
 
     companion object {
         private const val WEEK_ROWS = 1

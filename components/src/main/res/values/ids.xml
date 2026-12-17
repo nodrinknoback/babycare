@@ -3,4 +3,6 @@
     <item name="tag_view_binding" type="id"/>
     <!-- GroupedInsetDecoration 记录行当前的圆角裁切位置 -->
     <item name="tag_grouped_inset_position" type="id"/>
+    <!-- 窗口根 View 上记录已装好的 KeyboardFocusRing，避免重复安装 -->
+    <item name="keyboard_focus_ring" type="id" />
 </resources>

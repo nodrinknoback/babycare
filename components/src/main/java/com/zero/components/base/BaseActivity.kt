@@ -17,6 +17,7 @@ abstract class BaseActivity<VB : ViewBinding> : BaseBindingActivity<VB>() {
 
         super.onCreate(savedInstanceState)
         setupSystemBars()
+        KeyboardFocusRing.install(window)
         initView(savedInstanceState)
         initData(savedInstanceState)
 

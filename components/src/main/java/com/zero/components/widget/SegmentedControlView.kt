@@ -25,6 +25,7 @@ import androidx.customview.widget.ExploreByTouchHelper
 import androidx.dynamicanimation.animation.SpringAnimation
 import com.zero.common.ext.getThemeColor
 import com.zero.components.R
+import com.zero.components.base.DrawsOwnFocusRing
 import com.zero.components.motion.BabyCareHaptics
 import com.zero.components.motion.BabyCareMotion
 import kotlin.math.abs
@@ -45,7 +46,7 @@ class SegmentedControlView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), DrawsOwnFocusRing {
 
     /** 用户点按切换后回调；代码里 [setSelectedIndex] 默认不回调。 */
     var onSegmentSelected: ((Int) -> Unit)? = null

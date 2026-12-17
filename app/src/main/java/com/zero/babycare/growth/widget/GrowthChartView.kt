@@ -25,6 +25,7 @@ import com.zero.babycare.statistics.widget.chartTextPaint
 import com.zero.babycare.statistics.widget.fillPaint
 import com.zero.babycare.statistics.widget.lineHeight
 import com.zero.common.ext.getThemeColor
+import com.zero.components.base.DrawsOwnFocusRing
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -40,7 +41,7 @@ import com.zero.common.R as CommonR
 class GrowthChartView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), DrawsOwnFocusRing {
 
     private var chart: GrowthChartUiModel? = null
     private var selectedIndex = NONE
