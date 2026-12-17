@@ -243,6 +243,11 @@ components:
     textColor: "{colors.text-primary}"
     rounded: "{rounded.dialog}"
     padding: "24px"
+  action-menu:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.text-primary}"
+    typography: "{typography.body1}"
+    rounded: "{rounded.group}"
   snackbar:
     backgroundColor: "{colors.toast}"
     textColor: "{colors.on-toast}"
@@ -434,7 +439,7 @@ BabyCare 的产品理念是不可改变且具有最高优先级的基础：记�
 ## Elevation & Depth
 
 - 卡片、列表项、输入区、统计模块都不加阴影，层级靠页面底与卡片的底色差、留白和组标题表达；卡片不加描边，0.5dp 分隔线只作装饰。
-- 只有浮层有阴影：底部面板、胶囊提示、提示框，统一由 `components` 提供，页面 XML 不单独声明 elevation。
+- 只有浮层有阴影：底部面板、胶囊提示、提示框、长按菜单，统一由 `components` 提供，页面 XML 不单独声明 elevation。
 - 浮层不透明，背后用标准遮罩压暗，不做跨窗口模糊（`FLAG_BLUR_BEHIND` 在部分设备和省电模式下会被关掉）。
 
 | 位置 | 浅色 | 深色 | 实现 |
@@ -510,6 +515,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 日期时间面板 | 日期 chip + 时、分两列滚轮；另有只选时间等模式 | `BabyCareDateTimeSheet` |
 | 长文本面板 | 抓手 + 居中标题 + 可滚动正文，先半屏、上拉全高；隐私政策、开源许可 | `BabyCareTextSheet` |
 | 提示框 | 只用于不可逆操作；标题左对齐，按钮全宽上下排列，破坏性按钮红字 | `BabyCareAlertDialog` |
+| 长按菜单 | 卡片底、16dp 圆角、浮层阴影的一列动作，贴着条目靠行尾弹出，放不下时翻到上方；破坏性动作红字 | `BabyCareActionMenu` |
 | 胶囊提示 | 深色胶囊 + 一个动作，停留 4–5 秒，出现在导航栏上方 | `BabyCareSnackbar` |
 | 大标题顶栏 | 大标题 ↔ 顶栏小标题，滚动底半透明 + 下缘渐隐 | `BaseToolbar.bindLargeTitle` |
 | 类别图标 | 浅底圆形 + 类别色线条图形 | `CategoryIconView` |
@@ -517,6 +523,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 计时环 | 60 秒呼吸圆环 + 大号等宽数字；未开始、进行中、已暂停、待保存四种外观 | `TimerRingView` |
 | 状态提示条 | 卡片底 + 状态色图标与文字 + 可选一个动作（如待核对的「核对」） | `StatusBannerView` |
 | 页面状态 | 加载圈；出错与空态是线性图标 + 一句说明 + 一个浅色按钮 | `PageStateView` |
+| 图表 | 卡片底；刻度 Caption 三级文字，网格线分隔线色；数据用类别色，参考带用中性灰；点按出填充色气泡，其余数据变淡；每个数据点有读屏节点 | `ScheduleChartView`、`StatisticsBarChartView`、`StructureBarView`、`GrowthChartView` |
 
 ### 图标
 

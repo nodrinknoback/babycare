@@ -64,7 +64,8 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 记录写入后的联动 | `home/BabyRecordChangeBus`：刷新首页派生状态并重排提醒；提醒刷新失败不会让已提交的写入报错 |
 | 记录的时间语义 | `babydata/domain/RecordReferenceTime`：展示、排序、预测和提醒共用 |
 | 首页 | `home/DashboardViewModel`、`DashboardPredictionMapper`、`DashboardClockPolicy` |
-| 统计 | `statistics/StatisticsContentLoader`（整页快照查询与区块计算）、`StatisticsViewModel` |
+| 统计 | `statistics/StatisticsContentLoader`（整页快照查询与区块计算）、`StatisticsViewModel`、`mapper/StatisticsPeriodCalculator`（日均、夜醒、最长连续睡眠的口径） |
+| 成长 | `growth/GrowthContentLoader`（测量列表、百分位带与坐标轴）、`GrowthViewModel`、`growth/widget/GrowthChartView` |
 | WHO 成长标准 | `statistics/standard/WhoGrowthStandardProvider`、`statistics/mapper/StatisticsGrowthCutoff`、`WhoSexParser`；数据 `app/src/main/assets/who_growth/` 由 `tools/who/generate_who_growth_data.py` 生成 |
 | 预测 | `home/prediction/PredictionManager`：首页与提醒共用；新策略实现 `Predictor` 后从这里接入 |
 | 提醒 | `reminder/ReminderScheduler`（WorkManager 规划）、`ReminderCandidatePolicy`（何时提醒）、`ReminderNotifier`（到期再校验后发送） |
@@ -72,7 +73,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |
-| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`）、`base/SystemBarInsets`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
+| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`、长按菜单 `BabyCareActionMenu`）、`base/SystemBarInsets`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
 
 ## 构建
 
