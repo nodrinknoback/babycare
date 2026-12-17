@@ -8,10 +8,10 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
+import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDialogFragment
-import androidx.core.view.updateLayoutParams
+import androidx.core.view.ViewCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.zero.components.R
 import kotlin.math.min
@@ -19,6 +19,7 @@ import kotlin.math.min
 /**
  * 提示框：MaterialAlertDialogBuilder + ThemeOverlay.BabyCare.Alert，内容用 BabyCare 自己的布局。
  *
+ * 标题与正文左对齐，按钮全宽上下排列：主操作在上（删除、清空等不可撤销操作用危险色），取消在下。
  * 宽度取 min(400dp, 窗口宽 85%)，高度不超过窗口 85%；正文过长时只滚动正文，按钮始终可见。
  * 取消回调只在点「取消」时触发；返回键和点外部关闭只触发 [BabyCareDialogHandle.setOnDismissListener]。
  */
@@ -33,7 +34,9 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
         val cancelText: String?,
         val onConfirm: (() -> Unit)?,
         val onCancel: (() -> Unit)?,
-        val cancelOnTouchOutside: Boolean
+        val cancelOnTouchOutside: Boolean,
+        /** 主操作不可撤销（删除、清空），按钮改用危险色。 */
+        val destructive: Boolean
     )
 
     private val session = DialogSession(this)
@@ -67,27 +70,32 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
     private fun bindContent(root: View, spec: Spec) {
         val tvTitle = root.findViewById<TextView>(R.id.tv_title)
         val tvContent = root.findViewById<TextView>(R.id.tv_content)
-        val tvCancel = root.findViewById<TextView>(R.id.tv_cancel)
-        val tvConfirm = root.findViewById<TextView>(R.id.tv_confirm)
+        val btnCancel = root.findViewById<Button>(R.id.btn_cancel)
+        val btnConfirm = root.findViewById<Button>(R.id.btn_confirm)
+        val btnDestructive = root.findViewById<Button>(R.id.btn_confirm_destructive)
         tvTitle.text = spec.title
         tvTitle.visibility = if (spec.title.isNotEmpty()) View.VISIBLE else View.GONE
+        ViewCompat.setAccessibilityHeading(tvTitle, true)
         tvContent.text = spec.content
+        tvContent.visibility = if (spec.content.isNotEmpty()) View.VISIBLE else View.GONE
         tvContent.gravity = spec.contentGravity
-        tvConfirm.text = spec.confirmText
+        // 两个主操作按钮只显示一个：样式在 XML 中定义，运行时不改按钮样式。
+        val confirm = if (spec.destructive) btnDestructive else btnConfirm
+        btnConfirm.visibility = if (spec.destructive) View.GONE else View.VISIBLE
+        btnDestructive.visibility = if (spec.destructive) View.VISIBLE else View.GONE
+        confirm.text = spec.confirmText
+        confirm.setOnClickListener {
+            spec.onConfirm?.invoke()
+            dismiss()
+        }
         if (spec.cancelText == null) {
-            tvCancel.visibility = View.GONE
-            // 只剩确认按钮时去掉间距，按钮占满整行。
-            tvConfirm.updateLayoutParams<LinearLayout.LayoutParams> { marginEnd = 0 }
+            btnCancel.visibility = View.GONE
         } else {
-            tvCancel.text = spec.cancelText
-            tvCancel.setOnClickListener {
+            btnCancel.text = spec.cancelText
+            btnCancel.setOnClickListener {
                 spec.onCancel?.invoke()
                 dismiss()
             }
-        }
-        tvConfirm.setOnClickListener {
-            spec.onConfirm?.invoke()
-            dismiss()
         }
     }
 
@@ -115,6 +123,7 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
          * @param isHideCancel 只保留确认按钮
          * @param dismissOnTouchOutside 等待明确答复的流程传 false，避免点外部后流程悬空
          * @param dismissOnBackPressed 传 false 时返回键也不能关闭，只能点按钮
+         * @param isDestructive 确认后不可撤销（删除、清空），确认按钮用危险色
          */
         fun showConfirm(
             context: Context,
@@ -126,18 +135,20 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
             onCancel: (() -> Unit)? = null,
             isHideCancel: Boolean = false,
             dismissOnTouchOutside: Boolean = true,
-            dismissOnBackPressed: Boolean = true
+            dismissOnBackPressed: Boolean = true,
+            isDestructive: Boolean = false
         ): BabyCareDialogHandle = show(
             context,
             Spec(
                 title = title,
                 content = content,
-                contentGravity = Gravity.CENTER,
+                contentGravity = Gravity.START,
                 confirmText = confirmText,
                 cancelText = cancelText.takeUnless { isHideCancel },
                 onConfirm = onConfirm,
                 onCancel = onCancel,
-                cancelOnTouchOutside = dismissOnTouchOutside && dismissOnBackPressed
+                cancelOnTouchOutside = dismissOnTouchOutside && dismissOnBackPressed,
+                destructive = isDestructive
             ),
             cancelable = dismissOnBackPressed
         )
@@ -148,7 +159,7 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
             title: String,
             content: String,
             confirmText: String = context.getString(com.zero.common.R.string.confirm),
-            contentGravity: Int = Gravity.CENTER,
+            contentGravity: Int = Gravity.START,
             onConfirm: (() -> Unit)? = null
         ): BabyCareDialogHandle = show(
             context,
@@ -160,7 +171,8 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
                 cancelText = null,
                 onConfirm = onConfirm,
                 onCancel = null,
-                cancelOnTouchOutside = true
+                cancelOnTouchOutside = true,
+                destructive = false
             ),
             cancelable = true
         )

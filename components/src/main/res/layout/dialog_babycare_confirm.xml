@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 圆角与底色由 ThemeOverlay.BabyCare.Alert 提供；高度上限由 BabyCareAlertDialog 设置。 -->
+<!-- 提示框：标题与正文左对齐，按钮全宽上下排列（主操作在上）。圆角与底色由 ThemeOverlay.BabyCare.Alert 提供，高度上限由 BabyCareAlertDialog 设置 -->
 <com.zero.components.dialog.MaxHeightLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="@dimen/card_padding">
+    android:padding="@dimen/dialog_padding">
 
-    <!-- 有限窗口中仅压缩可滚动正文，操作区独立测量，长标题和报告不能把按钮推出屏幕。 -->
+    <!-- 窗口有限时只压缩可滚动正文，操作区独立测量，长标题和报告不会把按钮推出屏幕 -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_dialog_body"
         android:layout_width="match_parent"
@@ -22,72 +22,44 @@
 
             <TextView
                 android:id="@+id/tv_title"
-                style="@style/TextAppearance.BabyCare.Heading2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textAlignment="center"
-                android:textColor="?attr/colorTextPrimary"
-                android:letterSpacing="0.01"
-                tools:text="提示" />
+                android:textAppearance="@style/TextAppearance.BabyCare.Heading1"
+                tools:text="删除这条记录？" />
 
             <TextView
                 android:id="@+id/tv_content"
-                style="@style/TextAppearance.BabyCare.Body2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/card_padding"
-                android:gravity="center"
-                android:lineSpacingExtra="@dimen/content_gap_small"
-                android:textColor="?attr/colorTextSecondary"
-                tools:text="确定要执行此操作吗？" />
-
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                tools:text="删除后将同步更新统计与预测，且无法恢复。" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- 大字号/窄窗口时按钮上下排列，并按完整文案增高，始终保留最小触控区。 -->
-    <com.zero.components.widget.AdaptiveRowLayout
-        android:id="@+id/dialog_actions"
+    <!-- 主操作：普通确认用主题色实底，删除、清空等不可撤销操作用危险色文字，二选一显示 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_confirm"
+        style="@style/Widget.BabyCare.Button.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/card_padding"
-        android:orientation="horizontal"
-        android:gravity="center">
+        android:layout_marginTop="@dimen/dialog_padding"
+        android:text="@string/confirm" />
 
-        <TextView
-            android:id="@+id/tv_cancel"
-            style="@style/TextAppearance.BabyCare.Action"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="@dimen/content_gap_large"
-            android:minHeight="@dimen/min_touch_target"
-            android:paddingStart="@dimen/content_gap_medium"
-            android:paddingEnd="@dimen/content_gap_medium"
-            android:paddingTop="@dimen/content_gap_medium"
-            android:paddingBottom="@dimen/content_gap_medium"
-            android:gravity="center"
-            android:text="@string/cancel"
-            android:textColor="?attr/colorBrandForeground"
-            android:background="@drawable/bg_btn_cancel"
-            android:stateListAnimator="@null" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_confirm_destructive"
+        style="@style/Widget.BabyCare.Button.Destructive"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dialog_padding"
+        android:visibility="gone"
+        tools:text="删除" />
 
-        <TextView
-            android:id="@+id/tv_confirm"
-            style="@style/TextAppearance.BabyCare.Action"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="@dimen/min_touch_target"
-            android:paddingStart="@dimen/content_gap_medium"
-            android:paddingEnd="@dimen/content_gap_medium"
-            android:paddingTop="@dimen/content_gap_medium"
-            android:paddingBottom="@dimen/content_gap_medium"
-            android:gravity="center"
-            android:text="@string/confirm"
-            android:textColor="?attr/colorOnBrand"
-            android:background="@drawable/bg_btn_confirm"
-            android:stateListAnimator="@null" />
-
-    </com.zero.components.widget.AdaptiveRowLayout>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_cancel"
+        style="@style/Widget.BabyCare.Button.Plain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium"
+        android:text="@string/cancel" />
 </com.zero.components.dialog.MaxHeightLinearLayout>
