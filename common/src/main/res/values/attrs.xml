@@ -37,9 +37,4 @@
     <attr name="iconColorPrimary" format="color"/>
     <attr name="iconColorSecondary" format="color"/>
     <attr name="iconColorBrand" format="color"/>
-
-    <!-- 圆角 -->
-    <attr name="shapeCornerSmall" format="dimension"/>
-    <attr name="shapeCornerMedium" format="dimension"/>
-    <attr name="shapeCornerLarge" format="dimension"/>
 </resources>

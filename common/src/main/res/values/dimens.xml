@@ -45,7 +45,6 @@
     <!-- 深夜护眼调光时计时页底部按钮放大一档，半夜手不准也好按 -->
     <dimen name="night_dimming_button_height">64dp</dimen>
     <dimen name="button_horizontal_padding">24dp</dimen>
-    <dimen name="icon_button_visual_size">34dp</dimen>
     <dimen name="icon_button_glyph_size">18dp</dimen>
     <dimen name="chip_height">36dp</dimen>
     <dimen name="chip_horizontal_padding">14dp</dimen>

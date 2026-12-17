@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 选中态对应浅暖底，文字使用品牌色保证可读性与状态感。 -->
-    <item android:state_checked="true" android:color="?attr/colorBrandForeground" />
-    <!-- 未选中状态 - 主文案色 -->
-    <item android:color="?attr/colorTextPrimary" />
-</selector>

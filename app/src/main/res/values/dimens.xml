@@ -12,11 +12,6 @@
     <dimen name="statistics_two_pane_min_width">720dp</dimen>
     <dimen name="statistics_two_pane_max_width">1040dp</dimen>
 
-    <!-- 日历网格在统一内容边界内再留一点呼吸感，避免首尾日期贴近容器边。 -->
-    <dimen name="statistics_calendar_grid_inset">0dp</dimen>
-    <!-- 翻页与周期标题组成紧凑导航，箭头本体保持轻量。 -->
-    <dimen name="statistics_calendar_nav_button_size">36dp</dimen>
-    <dimen name="statistics_calendar_nav_icon_padding">8dp</dimen>
 
     <!-- 大标题下的文字按钮（「添加生日」）自带 12dp 内边距，往前移 12dp 让文字和内容列对齐 -->
     <dimen name="statistics_inline_button_offset">-12dp</dimen>
@@ -52,11 +47,6 @@
     <dimen name="backup_report_list_margin_top">-9dp</dimen>
     <!-- 首次启动页的内容列：宽窗口里居中，按钮不拉满整屏 -->
     <dimen name="onboarding_content_max_width">480dp</dimen>
-    <dimen name="settings_group_corner_radius">16dp</dimen>
-    <dimen name="settings_switch_track_width">44dp</dimen>
-    <dimen name="settings_switch_track_height">26dp</dimen>
-    <dimen name="settings_switch_thumb_size">22dp</dimen>
-    <dimen name="settings_switch_corner_radius">999dp</dimen>
 
     <!-- 抽屉宽度（平板常驻侧栏同宽）与列表上下留白 -->
     <dimen name="drawer_width">280dp</dimen>

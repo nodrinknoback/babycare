@@ -44,26 +44,6 @@
         }
       },
       {
-        "codeKey": "times_count_format",
-        "language": {
-          "zh-Hans": "%1$d次",
-          "en": "Count: %1$d",
-          "zh-Hant": "%1$d次",
-          "ja": "%1$d 回",
-          "ko": "%1$d회"
-        }
-      },
-      {
-        "codeKey": "baby_not_born_yet_playful",
-        "language": {
-          "zh-Hans": "时光机没开张，我还没出生哟！",
-          "en": "The time machine is not open yet - I have not been born!",
-          "zh-Hant": "時光機沒開張，我還沒出生喲！",
-          "ja": "タイムマシンは開かず、私はまだ生まれていませんでした。",
-          "ko": "타임머신은 열리지 않았고, 나는 아직 태어나지도 않았습니다!"
-        }
-      },
-      {
         "codeKey": "statistics_add_birthdate_hint",
         "language": {
           "zh-Hans": "添加生日，查看宝宝月龄",
@@ -214,16 +194,6 @@
         }
       },
       {
-        "codeKey": "unit_g",
-        "language": {
-          "zh-Hans": "克",
-          "en": "g",
-          "zh-Hant": "克",
-          "ja": "グラム",
-          "ko": "그램"
-        }
-      },
-      {
         "codeKey": "unit_g_abbr",
         "language": {
           "zh-Hans": "g",
@@ -234,16 +204,6 @@
         }
       },
       {
-        "codeKey": "unit_cm",
-        "language": {
-          "zh-Hans": "厘米",
-          "en": "cm",
-          "zh-Hant": "公分",
-          "ja": "センチメートル",
-          "ko": "센티미터"
-        }
-      },
-      {
         "codeKey": "nameIsNullTip",
         "language": {
           "zh-Hans": "请给孩子取个名字吧",
@@ -251,26 +211,6 @@
           "zh-Hant": "請給孩子取名字吧",
           "ja": "お子様の名前を付けてください",
           "ko": "아이에게 이름을 지어주세요"
-        }
-      },
-      {
-        "codeKey": "formula",
-        "language": {
-          "zh-Hans": "奶粉",
-          "en": "Formula",
-          "zh-Hant": "奶粉",
-          "ja": "ミルク",
-          "ko": "분유"
-        }
-      },
-      {
-        "codeKey": "other",
-        "language": {
-          "zh-Hans": "其他",
-          "en": "Other",
-          "zh-Hant": "其他",
-          "ja": "その他",
-          "ko": "기타"
         }
       },
       {
@@ -314,26 +254,6 @@
         }
       },
       {
-        "codeKey": "sleep_duration",
-        "language": {
-          "zh-Hans": "睡眠时长",
-          "en": "sleep duration",
-          "zh-Hant": "睡眠時長",
-          "ja": "睡眠時間",
-          "ko": "수면 시간"
-        }
-      },
-      {
-        "codeKey": "sleep_duration_format",
-        "language": {
-          "zh-Hans": "%1$d小时%2$d分钟",
-          "en": "%1$d hours %2$d minutes",
-          "zh-Hant": "%1$d小時%2$d分鐘",
-          "ja": "%1$d時間 %2$d分",
-          "ko": "%1$d시간 %2$d분"
-        }
-      },
-      {
         "codeKey": "sleep_duration_hours",
         "language": {
           "zh-Hans": "%1$d小时",
@@ -341,16 +261,6 @@
           "zh-Hant": "%1$d小時",
           "ja": "%1$d時間",
           "ko": "%1$d시간"
-        }
-      },
-      {
-        "codeKey": "sleep_duration_minutes",
-        "language": {
-          "zh-Hans": "%1$d分钟",
-          "en": "%1$d minutes",
-          "zh-Hant": "%1$d分鐘",
-          "ja": "%1$d分",
-          "ko": "%1$d분"
         }
       },
       {
@@ -401,46 +311,6 @@
           "zh-Hant": "下一週期",
           "ja": "次の期間",
           "ko": "다음 기간"
-        }
-      },
-      {
-        "codeKey": "countAndTotalTime",
-        "language": {
-          "zh-Hans": "次数:%1$s,总时长:%2$s分钟（白天:%3$s;夜里:%4$s）",
-          "en": "Number of times: %1$s, total duration: %2$s minutes (day: %3$s; night: %4$s)",
-          "zh-Hant": "次數:%1$s,總時長:%2$s分鐘（白天:%3$s;夜裡:%4$s）",
-          "ja": "回数：%1$s、合計所要時間：%2$s分（昼：%3$s、夜：%4$s）",
-          "ko": "횟수: %1$s, 총 소요 시간: %2$s분(낮: %3$s, 밤: %4$s)"
-        }
-      },
-      {
-        "codeKey": "avgTime",
-        "language": {
-          "zh-Hans": "平均每次时长:%1$s",
-          "en": "Average duration:%1$s",
-          "zh-Hant": "平均每次時長:%1$s",
-          "ja": "平均継続時間:%1$s",
-          "ko": "평균 소요 시간:%1$s"
-        }
-      },
-      {
-        "codeKey": "cannotPredict",
-        "language": {
-          "zh-Hans": "无法预测",
-          "en": "Unpredictable",
-          "zh-Hant": "無法預測",
-          "ja": "予測不能",
-          "ko": "예측할 수 없음"
-        }
-      },
-      {
-        "codeKey": "predictNextIn",
-        "language": {
-          "zh-Hans": "预测下一次在",
-          "en": "Predict next time",
-          "zh-Hant": "預測下一次在",
-          "ja": "次回を予測する",
-          "ko": "다음 시간을 예측해 보세요"
         }
       },
       {
@@ -524,16 +394,6 @@
         }
       },
       {
-        "codeKey": "feeding_type_title_format",
-        "language": {
-          "zh-Hans": "%1$s喂养",
-          "en": "%1$s feeding",
-          "zh-Hant": "%1$s餵養",
-          "ja": "%1$sの授乳",
-          "ko": "%1$s 수유"
-        }
-      },
-      {
         "codeKey": "feeding_amount",
         "language": {
           "zh-Hans": "喂奶量",
@@ -541,36 +401,6 @@
           "zh-Hant": "餵奶量",
           "ja": "給餌量",
           "ko": "먹이는 양"
-        }
-      },
-      {
-        "codeKey": "feeding_breast_side_minutes_format",
-        "language": {
-          "zh-Hans": "%1$s%2$d分钟",
-          "en": "%1$s %2$d min",
-          "zh-Hant": "%1$s%2$d分鐘",
-          "ja": "%1$s%2$d分",
-          "ko": "%1$s%2$d분"
-        }
-      },
-      {
-        "codeKey": "feeding_total_minutes_format",
-        "language": {
-          "zh-Hans": "共%1$d分钟",
-          "en": "Total %1$d min",
-          "zh-Hant": "共%1$d分鐘",
-          "ja": "合計 %1$d 分",
-          "ko": "총 %1$d분"
-        }
-      },
-      {
-        "codeKey": "feeding_amount_unit_format",
-        "language": {
-          "zh-Hans": "%1$s%2$s",
-          "en": "%1$s%2$s",
-          "zh-Hant": "%1$s%2$s",
-          "ja": "%1$s%2$s",
-          "ko": "%1$s%2$s"
         }
       },
       {
@@ -1034,16 +864,6 @@
         }
       },
       {
-        "codeKey": "unit_ml",
-        "language": {
-          "zh-Hans": "毫升",
-          "en": "ml",
-          "zh-Hant": "毫升",
-          "ja": "ミリリットル",
-          "ko": "밀리리터"
-        }
-      },
-      {
         "codeKey": "unit_ml_abbr",
         "language": {
           "zh-Hans": "ml",
@@ -1151,16 +971,6 @@
           "zh-Hant": "時間不能是未來時間",
           "ja": "時間を未来の時間にすることはできません",
           "ko": "시간은 미래의 시간이 될 수 없습니다"
-        }
-      },
-      {
-        "codeKey": "unsaved_record_tip",
-        "language": {
-          "zh-Hans": "有未保存的记录，确定退出吗？",
-          "en": "There are unsaved records. Are you sure you want to exit?",
-          "zh-Hant": "有未儲存的記錄，確定退出嗎？",
-          "ja": "未保存のレコードがあります。終了してもよろしいですか?",
-          "ko": "저장되지 않은 기록이 있습니다. 종료하시겠습니까?"
         }
       },
       {
@@ -1344,16 +1154,6 @@
         }
       },
       {
-        "codeKey": "tip",
-        "language": {
-          "zh-Hans": "提示",
-          "en": "Tip",
-          "zh-Hant": "提示",
-          "ja": "ヒント",
-          "ko": "팁"
-        }
-      },
-      {
         "codeKey": "settings",
         "language": {
           "zh-Hans": "设置",
@@ -1361,16 +1161,6 @@
           "zh-Hant": "設定",
           "ja": "設定",
           "ko": "설정"
-        }
-      },
-      {
-        "codeKey": "days_born",
-        "language": {
-          "zh-Hans": "已出生 %1$d 天",
-          "en": "Born %1$d days",
-          "zh-Hant": "已出生 %1$d 天",
-          "ja": "%1$d日生まれ",
-          "ko": "%1$d일에 태어났습니다."
         }
       },
       {
@@ -1844,16 +1634,6 @@
         }
       },
       {
-        "codeKey": "backup_import_report_detail_title",
-        "language": {
-          "zh-Hans": "报告详情",
-          "en": "Report details",
-          "zh-Hant": "報告詳情",
-          "ja": "レポートの詳細",
-          "ko": "보고서 세부정보"
-        }
-      },
-      {
         "codeKey": "backup_import_report_export",
         "language": {
           "zh-Hans": "导出报告",
@@ -2061,16 +1841,6 @@
           "zh-Hant": "%1$s 可能該睡覺了，記得記錄哦",
           "ja": "%1$s もう寝る時間でしょう、忘れずに録音してください",
           "ko": "%1$s 아마도 잠자리에 들 시간입니다. 녹음하는 것을 잊지 마세요"
-        }
-      },
-      {
-        "codeKey": "delete_baby",
-        "language": {
-          "zh-Hans": "删除宝宝",
-          "en": "Delete baby",
-          "zh-Hant": "刪除寶寶",
-          "ja": "赤ちゃんを削除",
-          "ko": "아기 삭제"
         }
       },
       {
@@ -2524,16 +2294,6 @@
         }
       },
       {
-        "codeKey": "feeding_duration",
-        "language": {
-          "zh-Hans": "喂奶中 %1$s",
-          "en": "Feeding %1$s",
-          "zh-Hant": "餵奶中 %1$s",
-          "ja": "授乳中 %1$s",
-          "ko": "수유 중 %1$s"
-        }
-      },
-      {
         "codeKey": "today_count",
         "language": {
           "zh-Hans": "今日 %1$d次",
@@ -2541,66 +2301,6 @@
           "zh-Hant": "今天 %1$d次",
           "ja": "今日は%1$d回",
           "ko": "오늘 %1$d회"
-        }
-      },
-      {
-        "codeKey": "predict_feeding",
-        "language": {
-          "zh-Hans": "下次喂奶 约 %1$s",
-          "en": "The next feeding will be around %1$s",
-          "zh-Hant": "下次餵奶 約 %1$s",
-          "ja": "次の給餌は%1$s頃になります",
-          "ko": "다음 수유 시간은 %1$s쯤 될 것입니다."
-        }
-      },
-      {
-        "codeKey": "predict_sleep",
-        "language": {
-          "zh-Hans": "下次睡觉 约 %1$s",
-          "en": "Next sleep around %1$s",
-          "zh-Hant": "下次睡覺 約 %1$s",
-          "ja": "次の睡眠は約 %1$s",
-          "ko": "다음 수면 약 %1$s"
-        }
-      },
-      {
-        "codeKey": "confidence_high",
-        "language": {
-          "zh-Hans": "准确度高",
-          "en": "High accuracy",
-          "zh-Hant": "準確度高",
-          "ja": "高精度",
-          "ko": "높은 정확도"
-        }
-      },
-      {
-        "codeKey": "confidence_medium",
-        "language": {
-          "zh-Hans": "准确度中",
-          "en": "Moderate accuracy",
-          "zh-Hant": "準確度中",
-          "ja": "中程度の精度",
-          "ko": "보통의 정확도"
-        }
-      },
-      {
-        "codeKey": "confidence_low",
-        "language": {
-          "zh-Hans": "准确度低",
-          "en": "low accuracy",
-          "zh-Hant": "準確度低",
-          "ja": "精度が低い",
-          "ko": "낮은 정확도"
-        }
-      },
-      {
-        "codeKey": "confidence_very_low",
-        "language": {
-          "zh-Hans": "仅供参考",
-          "en": "For reference only",
-          "zh-Hant": "僅供參考",
-          "ja": "参照のみ",
-          "ko": "참고용으로만 사용하세요"
         }
       },
       {
@@ -2654,116 +2354,6 @@
         }
       },
       {
-        "codeKey": "event_diaper_wet_title",
-        "language": {
-          "zh-Hans": "换尿布（小便）",
-          "en": "Diaper change (wet)",
-          "zh-Hant": "換尿布（小便）",
-          "ja": "おむつ交換（おしっこ）",
-          "ko": "기저귀 갈기(오줌 누기)"
-        }
-      },
-      {
-        "codeKey": "event_diaper_dirty_title",
-        "language": {
-          "zh-Hans": "换尿布（大便）",
-          "en": "Diaper change (dirty)",
-          "zh-Hant": "換尿布（大便）",
-          "ja": "おむつ交換（うんち）",
-          "ko": "기저귀 갈아주기 (똥)"
-        }
-      },
-      {
-        "codeKey": "event_diaper_mixed_title",
-        "language": {
-          "zh-Hans": "换尿布（混合）",
-          "en": "Diaper change (mixed)",
-          "zh-Hant": "換尿布（混合）",
-          "ja": "おむつ交換（混合）",
-          "ko": "기저귀 교환(혼합)"
-        }
-      },
-      {
-        "codeKey": "event_diaper_dry_title",
-        "language": {
-          "zh-Hans": "换尿布（干净）",
-          "en": "Diaper change (dry)",
-          "zh-Hant": "換尿布（乾淨）",
-          "ja": "おむつ交換（清潔）",
-          "ko": "기저귀 갈아주기 (깨끗하게)"
-        }
-      },
-      {
-        "codeKey": "event_measure_title_format",
-        "language": {
-          "zh-Hans": "测量%1$s",
-          "en": "Measure %1$s",
-          "zh-Hant": "測量%1$s",
-          "ja": "%1$sを測定する",
-          "ko": "%1$s 측정"
-        }
-      },
-      {
-        "codeKey": "event_record_title_format",
-        "language": {
-          "zh-Hans": "%1$s记录",
-          "en": "%1$s record",
-          "zh-Hant": "%1$s記錄",
-          "ja": "%1$s記録",
-          "ko": "%1$s 기록"
-        }
-      },
-      {
-        "codeKey": "event_milestone_title_format",
-        "language": {
-          "zh-Hans": "里程碑：%1$s",
-          "en": "Milestone: %1$s",
-          "zh-Hant": "里程碑：%1$s",
-          "ja": "マイルストーン: %1$s",
-          "ko": "마일스톤: %1$s"
-        }
-      },
-      {
-        "codeKey": "event_vaccine_title",
-        "language": {
-          "zh-Hans": "疫苗接种",
-          "en": "Vaccination",
-          "zh-Hant": "疫苗接種",
-          "ja": "予防接種",
-          "ko": "예방접종"
-        }
-      },
-      {
-        "codeKey": "event_doctor_title",
-        "language": {
-          "zh-Hans": "就医检查",
-          "en": "Medical examination",
-          "zh-Hant": "就醫檢查",
-          "ja": "健康診断",
-          "ko": "건강진단"
-        }
-      },
-      {
-        "codeKey": "event_other_title",
-        "language": {
-          "zh-Hans": "其他事件",
-          "en": "Other events",
-          "zh-Hant": "其他事件",
-          "ja": "その他のイベント",
-          "ko": "기타 이벤트"
-        }
-      },
-      {
-        "codeKey": "event_duration_minutes_format",
-        "language": {
-          "zh-Hans": "时长 %1$d分钟",
-          "en": "Duration %1$d min",
-          "zh-Hant": "時長 %1$d分鐘",
-          "ja": "時間 %1$d分",
-          "ko": "시간 %1$d분"
-        }
-      },
-      {
         "codeKey": "start_time",
         "language": {
           "zh-Hans": "开始时间",
@@ -2781,16 +2371,6 @@
           "zh-Hant": "結束時間",
           "ja": "終了時間",
           "ko": "종료 시간"
-        }
-      },
-      {
-        "codeKey": "event_duration",
-        "language": {
-          "zh-Hans": "持续时长",
-          "en": "Duration",
-          "zh-Hant": "持續時長",
-          "ja": "期間",
-          "ko": "기간"
         }
       },
       {
@@ -4194,16 +3774,6 @@
         }
       },
       {
-        "codeKey": "statistics_day_record_count_format",
-        "language": {
-          "zh-Hans": "当天 %1$d 条记录",
-          "en": "Records: %1$d",
-          "zh-Hant": "當天 %1$d 條記錄",
-          "ja": "当日 %1$d 件の記録",
-          "ko": "해당 날짜 기록 %1$d개"
-        }
-      },
-      {
         "codeKey": "no_records_today",
         "language": {
           "zh-Hans": "这一天还没有记录",
@@ -4234,16 +3804,6 @@
         }
       },
       {
-        "codeKey": "count_times",
-        "language": {
-          "zh-Hans": "%d次",
-          "en": "Count: %d",
-          "zh-Hant": "%d次",
-          "ja": "%d 回",
-          "ko": "%d회"
-        }
-      },
-      {
         "codeKey": "left_side",
         "language": {
           "zh-Hans": "左侧",
@@ -4261,16 +3821,6 @@
           "zh-Hant": "右側",
           "ja": "右側",
           "ko": "오른쪽"
-        }
-      },
-      {
-        "codeKey": "amount_ml",
-        "language": {
-          "zh-Hans": "%dml",
-          "en": "%dml",
-          "zh-Hant": "%dml",
-          "ja": "%dml",
-          "ko": "%dml"
         }
       },
       {
