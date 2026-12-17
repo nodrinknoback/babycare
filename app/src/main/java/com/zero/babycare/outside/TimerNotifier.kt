@@ -148,11 +148,16 @@ internal object TimerNotifier {
             .setContentIntent(openPage(context, model, baby, "open"))
             // Android 14 起常驻通知也能被划掉：记下这个会话，不自动重发，首页提供「在通知栏显示」。
             .setDeleteIntent(broadcast(context, model, TimerActionRequest.Command.DISMISSED))
+            // Android 16 QPR2 起升级为 Live Updates，计时出现在锁屏和状态栏；更低版本或用户、厂商不允许时系统忽略，
+            // 仍是普通常驻通知。资格要求：常驻、有标题、标准样式、不着色、不用自定义视图、渠道重要性不是最低。
+            .setRequestPromotedOngoing(true)
         val base = model.chronometerBase
         if (base != null) {
+            // 运行中不设 shortCriticalText：一旦设置，状态栏 chip 就一直显示这段静态文字，不再走秒。
             builder.setShowWhen(true).setUsesChronometer(true).setWhen(base)
         } else {
             builder.setShowWhen(false).setUsesChronometer(false)
+                .setShortCriticalText(localized.getString(stateLabel(model)))
         }
         model.actions.forEach { action ->
             val intent = if (action.opensApp) openPage(context, model, baby, action.name)
@@ -195,6 +200,15 @@ internal object TimerNotifier {
                 DurationText.compact(context, model.elapsedMs))
             Phase.NEEDS_REVIEW -> context.getString(CommonR.string.timer_notification_needs_review)
         }
+    }
+
+    /** 不走秒时状态栏 chip 上的状态词，和正文开头一致；新建的通知每次从空 Builder 起，恢复走秒时自然回到 null。 */
+    private fun stateLabel(model: Model): Int = when (model.phase) {
+        Phase.PAUSED -> if (model.kind == TimerRecordKind.SLEEP) AppR.string.dashboard_state_awake
+            else CommonR.string.timer_state_paused
+        Phase.PENDING_SAVE -> CommonR.string.timer_state_pending_save
+        Phase.TOO_LONG, Phase.NEEDS_REVIEW -> CommonR.string.timer_state_needs_review
+        Phase.RUNNING, Phase.RUNNING_AFTER_REBOOT -> CommonR.string.timer_state_running
     }
 
     private fun label(action: Action): Int = when (action) {
