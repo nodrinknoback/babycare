@@ -3,12 +3,21 @@ package com.zero.components.widget
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.zero.common.ext.getThemeColor
 import com.zero.components.R
+import kotlin.math.roundToInt
 import com.zero.components.base.applyStatusBarPadding
 import com.zero.components.databinding.LayoutBaseToolBarBinding
 
@@ -48,6 +57,10 @@ import com.zero.components.databinding.LayoutBaseToolBarBinding
  * toolbar.title = "编辑信息"
  * toolbar.showBackButton { onBackPressed() }
  * toolbar.setActions(listOf(ToolbarAction(text = "保存"))) { save() }
+ *
+ * // 二级页面大标题：大标题放在滚动内容最上方（Widget.BabyCare.LargeTitle），滚走后顶栏显示小标题
+ * toolbar.title = "设置"
+ * toolbar.bindLargeTitle(binding.tvLargeTitle, binding.recyclerView)
  * ```
  */
 class BaseToolbar @JvmOverloads constructor(
@@ -70,12 +83,15 @@ class BaseToolbar @JvmOverloads constructor(
         onLeftActionClick?.invoke(action)
     }
 
-    /** 标题文字 */
+    private var largeTitle: LargeTitleState? = null
+
+    /** 标题文字；大标题模式下同时写入绑定的大标题。 */
     var title: String?
         get() = binding.tvTitle.text.toString()
         set(value) {
             showCenteredTitle()
             binding.tvTitle.text = value
+            (largeTitle?.titleView as? TextView)?.text = value
         }
 
     init {
@@ -269,5 +285,114 @@ class BaseToolbar @JvmOverloads constructor(
             start = titleBasePaddingStart + reserved,
             end = titleBasePaddingEnd + reserved
         )
+    }
+
+    // ==================== 大标题模式 ====================
+
+    /**
+     * 大标题模式（二级页面）：大标题跟随内容滚动，滚走后顶栏淡入小标题、88% 卡片底色和底部 16dp 渐隐。
+     *
+     * 进度按滚动距离 / 大标题高度计算，所以大标题必须是滚动内容的第一项。
+     * 渐隐画在父容器的 overlay 上：不占布局、不拦截触摸，只盖住滚到顶栏下方的那一小段内容。
+     *
+     * @param largeTitle 滚动内容最上方的大标题（Widget.BabyCare.LargeTitle）；是 TextView 时由 [title] 同步文字
+     * @param scrollingView 页面滚动容器：RecyclerView 用滚动偏移，其他容器用 scrollY
+     */
+    fun bindLargeTitle(largeTitle: View, scrollingView: View) {
+        unbindLargeTitle()
+        val state = LargeTitleState(largeTitle, scrollingView)
+        this.largeTitle = state
+        ViewCompat.setAccessibilityHeading(largeTitle, true)
+        (largeTitle as? TextView)?.let { tv ->
+            if (binding.tvTitle.text.isNullOrEmpty()) binding.tvTitle.text = tv.text else tv.text = binding.tvTitle.text
+        }
+        background = state.barDrawable
+        if (isAttachedToWindow) state.attach()
+        state.update(force = true)
+    }
+
+    /** 退出大标题模式，恢复普通顶栏。 */
+    fun unbindLargeTitle() {
+        val state = largeTitle ?: return
+        state.detach()
+        largeTitle = null
+        binding.tvTitle.alpha = 1f
+        binding.tvTitle.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        setBackgroundResource(R.drawable.bg_toolbar)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        largeTitle?.attach()
+    }
+
+    override fun onDetachedFromWindow() {
+        largeTitle?.detach()
+        super.onDetachedFromWindow()
+    }
+
+    private inner class LargeTitleState(val titleView: View, val scrollingView: View) {
+        private val barColor = context.getThemeColor(com.zero.common.R.attr.colorSurface)
+        val barDrawable = ColorDrawable(barColor)
+        private val fade = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(barColor, barColor and 0x00FFFFFF)
+        )
+        private val fadeHeight = resources.getDimensionPixelSize(com.zero.common.R.dimen.toolbar_fade_height)
+        private var progress = -1f
+        private var overlayHost: ViewGroup? = null
+        private val scrollListener = ViewTreeObserver.OnScrollChangedListener { update() }
+        private val layoutListener = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
+
+        fun attach() {
+            if (overlayHost != null) return
+            viewTreeObserver.addOnScrollChangedListener(scrollListener)
+            scrollingView.addOnLayoutChangeListener(layoutListener)
+            addOnLayoutChangeListener(layoutListener)
+            overlayHost = (parent as? ViewGroup)?.also { it.overlay.add(fade) }
+            update(force = true)
+        }
+
+        fun detach() {
+            if (viewTreeObserver.isAlive) viewTreeObserver.removeOnScrollChangedListener(scrollListener)
+            scrollingView.removeOnLayoutChangeListener(layoutListener)
+            removeOnLayoutChangeListener(layoutListener)
+            overlayHost?.overlay?.remove(fade)
+            overlayHost = null
+        }
+
+        fun update(force: Boolean = false) {
+            fade.setBounds(left, bottom, right, bottom + fadeHeight)
+            val offset = when (scrollingView) {
+                is RecyclerView -> scrollingView.computeVerticalScrollOffset()
+                else -> scrollingView.scrollY
+            }
+            val titleHeight = titleView.height
+            val newProgress = when {
+                titleHeight > 0 -> (offset.toFloat() / titleHeight).coerceIn(0f, 1f)
+                offset > 0 -> 1f
+                else -> 0f
+            }
+            if (!force && newProgress == progress) return
+            progress = newProgress
+            // 小标题在大标题滚走一半后才淡入，避免两个标题同时清晰可见。
+            val titleAlpha = ((newProgress - TITLE_FADE_START) / (1f - TITLE_FADE_START)).coerceIn(0f, 1f)
+            binding.tvTitle.alpha = titleAlpha
+            // 大标题还在时小标题不给读屏，避免同一标题读两遍。
+            binding.tvTitle.importantForAccessibility = if (titleAlpha > 0f) {
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            } else {
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val barAlpha = (newProgress * BAR_ALPHA * 255).roundToInt()
+            barDrawable.alpha = barAlpha
+            fade.alpha = barAlpha
+        }
+    }
+
+    private companion object {
+        /** 收起后顶栏底色的不透明度（白色 / #1C1C1E 的 88%）。 */
+        const val BAR_ALPHA = 0.88f
+        const val TITLE_FADE_START = 0.5f
     }
 }
