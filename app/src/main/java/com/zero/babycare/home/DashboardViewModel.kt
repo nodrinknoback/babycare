@@ -3,6 +3,7 @@ package com.zero.babycare.home
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.zero.babycare.home.record.QuickRecordCommands
+import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.home.record.QuickTimerCommands
 import com.zero.babycare.home.record.formula.FormulaFormView
 import com.zero.babycare.home.bean.DashboardData
@@ -65,6 +66,9 @@ class DashboardViewModel : BaseViewModel() {
     private val quickRecords = QuickRecordCommands()
     private var commandJob: Job? = null
 
+    /** 「其他记录」面板、小表单和尿布补充详情：结果由页面收集后弹面板或显示胶囊提示。 */
+    internal val otherRecords = OtherRecordsController(viewModelScope, quickRecords = quickRecords)
+
     private var currentBaby: BabyInfo? = null
     private var loadJob: Job? = null
     private var loadedSnapshot: LoadedDashboard? = null
@@ -123,6 +127,21 @@ class DashboardViewModel : BaseViewModel() {
 
     /** 状态卡「醒了」「结束」：结束并保存；需要核对或确认时改为打开记录页。 */
     fun finishTimer(kind: TimerRecordKind) = runCommand { quickTimer.finish(it, kind) }
+
+    /** 「其他记录」行：读出常用顺序和里程碑日期后打开分组面板。 */
+    fun openOtherRecords() {
+        currentBaby?.babyId?.let(otherRecords::openSheet)
+    }
+
+    /** 分组面板里选了一项：计时类进计时页，其余打开小表单。 */
+    fun pickOtherRecord(type: Int) {
+        currentBaby?.babyId?.let { otherRecords.pick(it, type) }
+    }
+
+    /** 小表单「保存」：新增记到当前宝宝名下，修改按原记录写回。 */
+    fun saveEventRecord(record: EventRecord) {
+        currentBaby?.babyId?.let { otherRecords.save(it, record) }
+    }
 
     /** 一键尿布：点一下就保存，[time] 为空表示「现在」。 */
     fun addDiaper(type: Int, time: Long?) = runAdd { babyId ->

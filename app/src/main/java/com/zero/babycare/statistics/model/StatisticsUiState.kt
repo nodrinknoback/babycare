@@ -113,7 +113,8 @@ data class TimelineUiItem(
 sealed interface TimelineEditTarget {
     data class Feeding(val recordId: Int) : TimelineEditTarget
     data class Sleep(val recordId: Int) : TimelineEditTarget
-    data class Event(val recordId: Int) : TimelineEditTarget
+    /** [type] 决定去处：6 种计时活动进计时页编辑，其余在小表单面板里编辑。 */
+    data class Event(val recordId: Int, val type: Int) : TimelineEditTarget
 }
 
 /**

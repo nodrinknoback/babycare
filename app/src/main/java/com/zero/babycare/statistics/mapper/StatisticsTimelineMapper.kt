@@ -132,7 +132,7 @@ class StatisticsTimelineMapper(
             iconResId = info.iconRes,
             colorResId = info.colorRes,
             surfaceColorResId = info.bgColorRes,
-            editTarget = TimelineEditTarget.Event(record.eventId)
+            editTarget = TimelineEditTarget.Event(record.eventId, record.type)
         )
     }
 

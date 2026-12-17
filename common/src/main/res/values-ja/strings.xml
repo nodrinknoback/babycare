@@ -160,6 +160,7 @@
     <string name="last_feeding_time">前回: %1$s</string>
     <string name="yesterday">昨日</string>
     <string name="select_time">時間を選択してください</string>
+    <string name="select_date">日付を選択</string>
     <string name="record_time_date_current_year_format">%1$02d月%2$02d日</string>
     <string name="record_time_date_cross_year_format">%1$d/%2$02d/%3$02d</string>
     <string name="record_time_clock_format">%1$02d:%2$02d:%3$02d</string>
@@ -624,6 +625,11 @@
     <string name="sleep_wake_summary_format">目覚め %1$d回 · 計 %2$s を除外</string>
     <string name="state_expanded">展開済み</string>
     <string name="state_collapsed">折りたたみ済み</string>
+    <string name="other_records_frequent">よく使う</string>
+    <string name="field_required">必須</string>
+    <string name="field_description">説明</string>
+    <string name="doctor_advice">医師の指示</string>
+    <string name="last_value_format">前回 %1$s</string>
     <string name="event_diaper_dry_card_label">きれいなおむつ交換</string>
     <string name="privacy_policy_title">プライバシーポリシー</string>
     <string name="record_load_retry_message">データを読み込めませんでした。入力内容は保持されています。もう一度お試しください。</string>

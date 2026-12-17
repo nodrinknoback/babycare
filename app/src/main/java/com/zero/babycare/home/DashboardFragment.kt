@@ -29,6 +29,9 @@ import com.zero.babycare.home.DashboardStatusMapper.Kind
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.bean.DashboardData.OngoingState
 import com.zero.babycare.home.record.RecordFeedback
+import com.zero.babycare.home.record.event.EventFormSheet
+import com.zero.babycare.home.record.event.OtherRecordsController
+import com.zero.babycare.home.record.event.OtherRecordsSheet
 import com.zero.babycare.home.record.RecordLabels
 import com.zero.babycare.home.record.RecordUndo
 import com.zero.babycare.home.record.event.EventSubtype
@@ -70,6 +73,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         private const val DIALOG_FEEDING_SIDE = "feeding_side"
         private const val DIALOG_DIAPER = "diaper"
         private const val DIALOG_FORMULA = "formula"
+        private const val DIALOG_OTHER = "other_records"
+        private const val DIALOG_EVENT_FORM = "event_form"
     }
 
     private val vm by viewModels<DashboardViewModel>()
@@ -127,6 +132,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         }
         launchInLifecycle {
             vm.events.collect(::handleEvent)
+        }
+        launchInLifecycle {
+            vm.otherRecords.results.collect(::handleOtherResult)
         }
         // 不在这里刷新：此时还没收到当前宝宝，会先算出「没有宝宝」；onResume 时宝宝已经传进来了。
     }
@@ -221,6 +229,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             DIALOG_PREDICTION -> showPredictionSheet()
             DIALOG_DIAPER -> showDiaperSheet(args)
             DIALOG_FORMULA -> showFormulaSheet(args)
+            DIALOG_OTHER -> showOtherRecordsSheet(OtherRecordsSheet.Data.from(args))
+            DIALOG_EVENT_FORM -> showEventForm(args)
             DIALOG_FEEDING_SIDE -> {
                 val data = content?.data ?: return
                 val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)
@@ -448,7 +458,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             tvRecordSummary.setText(R.string.dashboard_other_records_hint)
             btnRecordAdd.visibility = View.GONE
             ivRecordChevron.visibility = View.VISIBLE
-            root.setOnClickListener { mainVm.navigateTo(NavTarget.EventRecord()) }
+            // 点开「其他记录」分组面板：常用 4 项置顶 + 6 大类。
+            root.setOnClickListener { vm.openOtherRecords() }
         }
     }
 
@@ -513,7 +524,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     }
 
     /**
-     * 一键尿布面板：点一下保存（首页出现「已记录 小便 · 撤销」），长按进记录页补充颜色、性状和量。
+     * 一键尿布面板：点一下保存（首页出现「已记录 小便 · 撤销」），长按打开尿布小表单补充颜色、性状和量。
      * [state] 是重建前面板里选好的时间和时间滚轮是否开着。
      */
     private fun showDiaperSheet(state: Bundle?) {
@@ -522,10 +533,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         dialogs.show(DIALOG_DIAPER, argsProvider = { sheet?.state() }) {
             DiaperQuickSheet.show(requireContext(), state, data.lastDiaperTimes,
                 onRecord = { type, time -> vm.addDiaper(type, time) },
-                onDetails = { type, time ->
-                    mainVm.navigateTo(NavTarget.EventRecord(preSelectedCategory = EventType.CATEGORY_DIAPER,
-                        preSelectedType = type, presetTime = time))
-                }
+                onDetails = { type, time -> vm.otherRecords.openDiaperDetails(type, time) }
             ).also { sheet = it }
         }
     }
@@ -537,6 +545,43 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         dialogs.show(DIALOG_FORMULA, argsProvider = { sheet?.state() }) {
             FormulaQuickSheet.show(requireContext(), state, data.formulaHistory) { input -> vm.addFormula(input) }
                 .also { sheet = it }
+        }
+    }
+
+    /** 「其他记录」分组面板：点一项先收起面板，计时类进计时页，其余打开小表单。 */
+    private fun showOtherRecordsSheet(data: OtherRecordsSheet.Data?) {
+        data ?: return
+        var sheet: OtherRecordsSheet? = null
+        dialogs.show(DIALOG_OTHER, argsProvider = { sheet?.state() }) {
+            OtherRecordsSheet.show(requireContext(), data) { type -> vm.pickOtherRecord(type) }.also { sheet = it }
+        }
+    }
+
+    /** 小表单（含尿布的补充详情）：保存后首页出现「已记录 体温 · 撤销」。[args] 是打开参数或重建前的表单内容。 */
+    private fun showEventForm(args: Bundle?) {
+        args ?: return
+        var sheet: EventFormSheet? = null
+        dialogs.show(DIALOG_EVENT_FORM, argsProvider = { sheet?.state() }) {
+            EventFormSheet.show(requireContext(), args, EventFormSheet.Callbacks(
+                onSave = { record -> vm.saveEventRecord(record) },
+                onDelete = { record -> vm.otherRecords.delete(record) }
+            )).also { sheet = it }
+        }
+    }
+
+    private fun handleOtherResult(result: OtherRecordsController.Result) {
+        val activity = activity ?: return
+        when (result) {
+            is OtherRecordsController.Result.OpenSheet -> showOtherRecordsSheet(result.data)
+            is OtherRecordsController.Result.OpenTimer -> mainVm.navigateTo(NavTarget.EventRecord(
+                preSelectedCategory = EventType.getCategory(result.type), preSelectedType = result.type))
+            is OtherRecordsController.Result.OpenForm -> showEventForm(result.form.toBundle())
+            is OtherRecordsController.Result.Added -> RecordFeedback.showAdded(activity, result.record)
+            is OtherRecordsController.Result.Edited -> RecordFeedback.showEdited(activity, result.before, result.after)
+            is OtherRecordsController.Result.Deleted ->
+                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(result.deleted))
+            is OtherRecordsController.Result.Failed ->
+                BabyCareSnackbar.show(activity.findViewById(android.R.id.content), getString(result.messageRes))
         }
     }
 

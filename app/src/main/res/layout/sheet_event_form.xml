@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「其他记录」小表单面板：抓手固定，下面整块可滚动（大字号或键盘弹出时放不下也能滚到「保存」）。
+     标题 +「现在 ›」时间按钮；尿布多一排类型和颜色、性状、量；字段行由代码按事件类型建进分组卡片 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/formScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_horizontal_padding"
+            android:paddingEnd="@dimen/page_horizontal_padding"
+            android:paddingBottom="@dimen/page_horizontal_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvFormTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
+                    tools:text="体温" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFormTime"
+                    style="@style/Widget.BabyCare.Button.Tinted.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:icon="@drawable/ic_sym_chevron_right"
+                    tools:text="现在" />
+            </LinearLayout>
+
+            <!-- 尿布：类型（小便 / 大便 / 混合 / 干净）可改，下面按类型显示性状、颜色、小便量 -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipsDiaperType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:visibility="gone"
+                app:chipSpacingHorizontal="@dimen/content_gap_medium"
+                app:selectionRequired="true"
+                app:singleSelection="true"
+                tools:visibility="visible" />
+
+            <LinearLayout
+                android:id="@+id/diaperDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/tvConsistencyLabel"
+                    style="@style/Widget.BabyCare.GroupTitle"
+                    android:layout_marginTop="@dimen/content_gap_large"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    android:text="@string/stool_consistency" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipsConsistency"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="@dimen/content_gap_medium" />
+
+                <TextView
+                    android:id="@+id/tvColorLabel"
+                    style="@style/Widget.BabyCare.GroupTitle"
+                    android:layout_marginTop="@dimen/content_gap_large"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    android:text="@string/stool_color" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipsColor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="@dimen/content_gap_medium" />
+
+                <TextView
+                    android:id="@+id/tvUrineLabel"
+                    style="@style/Widget.BabyCare.GroupTitle"
+                    android:layout_marginTop="@dimen/content_gap_large"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
+                    android:text="@string/urine_amount" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipsUrine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="@dimen/content_gap_medium" />
+            </LinearLayout>
+
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupMain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <!-- 数值下面的一行：体重「上次 6.6 kg · 11月20日」；体温只在不正常时显示状态词和图标 -->
+            <TextView
+                android:id="@+id/tvFormHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:drawablePadding="@dimen/content_gap_small"
+                android:gravity="center_vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding"
+                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                android:textColor="?attr/colorTextSecondary"
+                android:visibility="gone"
+                tools:text="上次 6.6 kg · 11月20日"
+                tools:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFormMore"
+                style="@style/Widget.BabyCare.Button.Plain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_small"
+                android:text="@string/record_more_info"
+                android:visibility="gone"
+                app:icon="@drawable/ic_sym_chevron_down"
+                app:iconGravity="end"
+                app:iconPadding="@dimen/dp_2"
+                app:iconSize="@dimen/icon_size_small"
+                tools:visibility="visible" />
+
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupMore"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_small"
+                android:visibility="gone" />
+
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFormSave"
+                style="@style/Widget.BabyCare.Button.Filled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="@string/save" />
+
+            <!-- 编辑历史时：删除不确认，靠「已删除 … · 撤销」挽回 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFormDelete"
+                style="@style/Widget.BabyCare.Button.Destructive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:text="@string/delete_record"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

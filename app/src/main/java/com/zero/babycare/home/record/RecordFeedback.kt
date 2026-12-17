@@ -5,7 +5,15 @@ import android.content.Context
 import android.view.View
 import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babydata.domain.StoredRecord
+import com.zero.babydata.entity.CustomEventData
+import com.zero.babydata.entity.EventExtraData
 import com.zero.babydata.entity.EventRecord
+import com.zero.babydata.entity.EventType
+import com.zero.babydata.entity.GrowthData
+import com.zero.babydata.entity.MedicineData
+import com.zero.babydata.entity.MilestoneData
+import com.zero.babydata.entity.TemperatureData
+import com.zero.babydata.entity.VaccineData
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.FeedingType
 import com.zero.babydata.entity.SleepRecord
@@ -94,9 +102,37 @@ internal object RecordLabels {
         else name
     }
 
-    fun event(context: Context, record: EventRecord): String =
-        EventSubtype.fromType(record.type)?.let { context.getString(it.nameResId) }
+    /** 「体温 39.2℃」「体重 6.6 kg」「用药 布洛芬」「洗澡 12分」；没有可说的细节时只写类型名。 */
+    fun event(context: Context, record: EventRecord): String {
+        val name = EventSubtype.fromType(record.type)?.let { context.getString(it.nameResId) }
             ?: context.getString(R.string.event_category_other)
+        val detail = eventDetail(context, record)
+        return detail?.let { context.getString(R.string.record_label_detail_format, name, it) } ?: name
+    }
+
+    private fun eventDetail(context: Context, record: EventRecord): String? {
+        if (record.endTime > record.time) {
+            val duration = record.activeDurationMs ?: (record.endTime - record.time)
+            return DurationText.precise(context, duration)
+        }
+        return when (val extra = EventExtraData.parse(record.type, record.extraData)) {
+            // 「38.2℃」：摄氏度符号紧跟数字，与时间轴一致。
+            is TemperatureData -> UnitConverter.formatDecimal(extra.value) + context.getString(R.string.temperature_unit)
+            is GrowthData -> {
+                val weight = record.type == EventType.GROWTH_WEIGHT
+                val unit = if (weight) UnitConfig.getWeightUnit() else UnitConfig.getHeightUnit()
+                val value = if (weight) UnitConverter.weightToDisplay(extra.value, extra.unit, unit)
+                    else UnitConverter.heightToDisplay(extra.value, extra.unit, unit)
+                context.getString(R.string.value_with_unit_format, UnitConverter.formatDecimal(value), context.getString(
+                    if (weight) UnitConfig.getWeightUnitLabelResId() else UnitConfig.getHeightUnitLabelResId()))
+            }
+            is MedicineData -> extra.name.takeIf { it.isNotBlank() }
+            is VaccineData -> extra.name.takeIf { it.isNotBlank() }
+            is MilestoneData -> extra.name?.takeIf { it.isNotBlank() }
+            is CustomEventData -> extra.name?.takeIf { it.isNotBlank() }
+            else -> null
+        }
+    }
 
     /** 「140 ml」「4.5 oz」：按设置里的喂奶单位换算，数字和单位之间空一格。 */
     fun feedingAmount(context: Context, ml: Int): String {

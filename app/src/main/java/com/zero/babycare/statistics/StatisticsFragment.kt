@@ -13,6 +13,11 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentStatisticsBinding
+import com.zero.babycare.home.record.RecordFeedback
+import com.zero.babycare.home.record.RecordUndo
+import com.zero.babycare.home.record.event.EventFormSheet
+import com.zero.babycare.home.record.event.OtherRecordsCatalog
+import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.statistics.adapter.StatisticsBabyAgeAdapter
@@ -30,6 +35,8 @@ import com.zero.babycare.statistics.model.TimelineEditTarget
 import com.zero.babycare.statistics.model.TimelineUiItem
 import com.zero.babycare.statistics.model.StatisticsUiState
 import com.zero.common.ext.launchInLifecycle
+import com.zero.components.dialog.DialogRestorer
+import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
 import kotlinx.coroutines.flow.combine
@@ -40,10 +47,15 @@ import kotlinx.coroutines.flow.combine
 class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressHandler {
 
     companion object {
+        private const val DIALOG_EVENT_FORM = "event_form"
+
         fun create(): StatisticsFragment {
             return StatisticsFragment()
         }
     }
+
+    /** 时间轴打开的小表单面板：旋转、分屏重建后按记录重新弹出。 */
+    private val dialogs = DialogRestorer()
 
     private val vm by viewModels<StatisticsViewModel>()
     private val mainVm: MainViewModel by lazy {
@@ -89,6 +101,7 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
 
         // 初始化列表内容
         setupContentList()
+        dialogs.restore(savedInstanceState) { key, args -> if (key == DIALOG_EVENT_FORM) showEventForm(args) }
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
@@ -244,6 +257,35 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         launchInLifecycle {
             vm.uiState.collect(::renderStatistics)
         }
+        launchInLifecycle {
+            vm.otherRecords.results.collect(::handleOtherResult)
+        }
+    }
+
+    /** 瞬时事件的小表单（编辑态）：保存或删除后出现「已修改 / 已删除 … · 撤销」。 */
+    private fun showEventForm(args: Bundle?) {
+        args ?: return
+        var sheet: EventFormSheet? = null
+        dialogs.show(DIALOG_EVENT_FORM, argsProvider = { sheet?.state() }) {
+            EventFormSheet.show(requireContext(), args, EventFormSheet.Callbacks(
+                onSave = { record -> vm.otherRecords.save(record.babyId, record) },
+                onDelete = { record -> vm.otherRecords.delete(record) }
+            )).also { sheet = it }
+        }
+    }
+
+    private fun handleOtherResult(result: OtherRecordsController.Result) {
+        val activity = activity ?: return
+        when (result) {
+            is OtherRecordsController.Result.OpenForm -> showEventForm(result.form.toBundle())
+            is OtherRecordsController.Result.Edited -> RecordFeedback.showEdited(activity, result.before, result.after)
+            is OtherRecordsController.Result.Deleted ->
+                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(result.deleted))
+            is OtherRecordsController.Result.Added -> RecordFeedback.showAdded(activity, result.record)
+            is OtherRecordsController.Result.Failed ->
+                BabyCareSnackbar.show(activity.findViewById(android.R.id.content), getString(result.messageRes))
+            is OtherRecordsController.Result.OpenSheet, is OtherRecordsController.Result.OpenTimer -> Unit
+        }
     }
 
     private fun renderStatistics(state: StatisticsUiState) {
@@ -296,7 +338,13 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        dialogs.save(outState)
+    }
+
     override fun onDestroyView() {
+        dialogs.dismiss()
         // ConcatAdapter 的日历 holder 带有回调和 View 引用，View 销毁时同步断开列表连接。
         binding.rvStatistics.adapter = null
         renderedState = null
@@ -347,13 +395,17 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
                 )
             }
             is TimelineEditTarget.Event -> {
-                // 跳转到事件编辑页面
-                mainVm.navigateTo(
-                    NavTarget.EventRecord(
-                        editRecordId = target.recordId,
-                        returnTarget = NavTarget.Statistics(getReturnTarget())
+                if (OtherRecordsCatalog.isTimed(target.type)) {
+                    // 计时活动进计时页编辑起止时间
+                    mainVm.navigateTo(
+                        NavTarget.EventRecord(
+                            editRecordId = target.recordId,
+                            returnTarget = NavTarget.Statistics(getReturnTarget())
+                        )
                     )
-                )
+                } else {
+                    vm.otherRecords.openEdit(target.recordId)
+                }
             }
         }
     }

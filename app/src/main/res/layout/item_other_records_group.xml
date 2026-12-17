@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「其他记录」面板的一组：组标题 + 填充色底的 4 列图标网格（行由代码按 4 个一行生成） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tvGroupTitle"
+        style="@style/Widget.BabyCare.GroupTitle"
+        android:layout_marginTop="@dimen/content_gap_large"
+        tools:text="健康" />
+
+    <LinearLayout
+        android:id="@+id/groupGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_fill_group"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/content_gap_small"
+        android:paddingTop="@dimen/content_gap_medium"
+        android:paddingEnd="@dimen/content_gap_small"
+        android:paddingBottom="@dimen/content_gap_medium" />
+</LinearLayout>

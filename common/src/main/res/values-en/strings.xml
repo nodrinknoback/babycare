@@ -160,6 +160,7 @@
     <string name="last_feeding_time">Last time: %1$s</string>
     <string name="yesterday">yesterday</string>
     <string name="select_time">Select time</string>
+    <string name="select_date">Select date</string>
     <string name="record_time_date_current_year_format">%1$02d/%2$02d</string>
     <string name="record_time_date_cross_year_format">%1$d/%2$02d/%3$02d</string>
     <string name="record_time_clock_format">%1$02d:%2$02d:%3$02d</string>
@@ -624,6 +625,11 @@
     <string name="sleep_wake_summary_format">Awake %1$d× · %2$s not counted</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
+    <string name="other_records_frequent">Frequent</string>
+    <string name="field_required">Required</string>
+    <string name="field_description">Description</string>
+    <string name="doctor_advice">Doctor\'s advice</string>
+    <string name="last_value_format">Last %1$s</string>
     <string name="event_diaper_dry_card_label">Dry diaper</string>
     <string name="privacy_policy_title">Privacy policy</string>
     <string name="record_load_retry_message">Data could not be loaded. Your current input is kept. Please try again.</string>

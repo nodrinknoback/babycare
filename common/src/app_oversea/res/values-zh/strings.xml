@@ -160,6 +160,7 @@
     <string name="last_feeding_time">上次: %1$s</string>
     <string name="yesterday">昨天</string>
     <string name="select_time">选择时间</string>
+    <string name="select_date">选择日期</string>
     <string name="record_time_date_current_year_format">%1$02d月%2$02d日</string>
     <string name="record_time_date_cross_year_format">%1$d/%2$02d/%3$02d</string>
     <string name="record_time_clock_format">%1$02d:%2$02d:%3$02d</string>
@@ -436,7 +437,7 @@
     <string name="event_care_nose">清洁鼻腔</string>
     <string name="event_care_ear">清洁耳朵</string>
     <string name="event_activity_outdoor">户外活动</string>
-    <string name="event_activity_tummy">趴趴时间</string>
+    <string name="event_activity_tummy">趴卧练习</string>
     <string name="event_activity_swimming">游泳</string>
     <string name="event_activity_play">亲子游戏</string>
     <string name="use_timer">使用计时器</string>
@@ -624,6 +625,11 @@
     <string name="sleep_wake_summary_format">已扣清醒 %1$d次 · 共 %2$s</string>
     <string name="state_expanded">已展开</string>
     <string name="state_collapsed">已收起</string>
+    <string name="other_records_frequent">常用</string>
+    <string name="field_required">必填</string>
+    <string name="field_description">描述</string>
+    <string name="doctor_advice">医嘱</string>
+    <string name="last_value_format">上次 %1$s</string>
     <string name="event_diaper_dry_card_label">干净\n换尿布</string>
     <string name="privacy_policy_title">隐私政策</string>
     <string name="record_load_retry_message">暂时无法读取数据，当前输入已保留。请重试。</string>

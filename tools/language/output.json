@@ -1604,6 +1604,16 @@
         }
       },
       {
+        "codeKey": "select_date",
+        "language": {
+          "zh-Hans": "选择日期",
+          "en": "Select date",
+          "zh-Hant": "選擇日期",
+          "ja": "日付を選択",
+          "ko": "날짜 선택"
+        }
+      },
+      {
         "codeKey": "record_time_date_current_year_format",
         "language": {
           "zh-Hans": "%1$02d月%2$02d日",
@@ -4366,9 +4376,9 @@
       {
         "codeKey": "event_activity_tummy",
         "language": {
-          "zh-Hans": "趴趴时间",
+          "zh-Hans": "趴卧练习",
           "en": "Tummy time",
-          "zh-Hant": "趴趴時間",
+          "zh-Hant": "趴臥練習",
           "ja": "うつぶせ遊び",
           "ko": "터미 타임"
         }
@@ -6241,6 +6251,56 @@
           "zh-Hant": "已收合",
           "ja": "折りたたみ済み",
           "ko": "접힘"
+        }
+      },
+      {
+        "codeKey": "other_records_frequent",
+        "language": {
+          "zh-Hans": "常用",
+          "en": "Frequent",
+          "zh-Hant": "常用",
+          "ja": "よく使う",
+          "ko": "자주 사용"
+        }
+      },
+      {
+        "codeKey": "field_required",
+        "language": {
+          "zh-Hans": "必填",
+          "en": "Required",
+          "zh-Hant": "必填",
+          "ja": "必須",
+          "ko": "필수"
+        }
+      },
+      {
+        "codeKey": "field_description",
+        "language": {
+          "zh-Hans": "描述",
+          "en": "Description",
+          "zh-Hant": "描述",
+          "ja": "説明",
+          "ko": "설명"
+        }
+      },
+      {
+        "codeKey": "doctor_advice",
+        "language": {
+          "zh-Hans": "医嘱",
+          "en": "Doctor's advice",
+          "zh-Hant": "醫囑",
+          "ja": "医師の指示",
+          "ko": "의사 소견"
+        }
+      },
+      {
+        "codeKey": "last_value_format",
+        "language": {
+          "zh-Hans": "上次 %1$s",
+          "en": "Last %1$s",
+          "zh-Hant": "上次 %1$s",
+          "ja": "前回 %1$s",
+          "ko": "지난번 %1$s"
         }
       },
       {

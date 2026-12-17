@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.zero.babycare.home.BabyRecordChangeBus
+import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.statistics.mapper.StatisticsDateRange
 import com.zero.babycare.statistics.model.DayRecordSectionUiModel
 import com.zero.babycare.statistics.model.CalendarBrowseState
@@ -39,6 +40,9 @@ class StatisticsViewModel @JvmOverloads constructor(
     // 默认仍使用应用数据库；隔离回归可通过同一查询实现验证提交后的派生状态。
     private val repository = injectedRepository ?: BabyRepository(application)
     private val contentLoader = StatisticsContentLoader(application, repository)
+
+    /** 时间轴点瞬时事件：在小表单面板里修改或删除，结果由页面显示「已修改 / 已删除 … · 撤销」。 */
+    internal val otherRecords = OtherRecordsController(viewModelScope, { repository })
 
     // ==================== 状态 ====================
 
