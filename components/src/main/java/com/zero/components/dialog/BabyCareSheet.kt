@@ -46,7 +46,8 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
 
     protected open val detent: Detent get() = Detent.FIT
 
-    internal fun showIn(context: Context) = session.show(context)
+    /** 经 DialogSession 显示；protected 是为了让 app 模块里的页面专属面板也走同一套显示与重建丢弃流程。 */
+    protected fun showIn(context: Context) = session.show(context)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
