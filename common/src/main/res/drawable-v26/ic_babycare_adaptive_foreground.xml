@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标的 108dp 画布四周留 18dp 动效区，与旧版复用同一 72dp 标志。 -->
+<!-- 自适应图标的 108dp 画布四周留 18dp 动效区，中间 72dp 放标志；前景层和 monochrome 层共用它。 -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_babycare_mark"
     android:inset="16.6667%" />
