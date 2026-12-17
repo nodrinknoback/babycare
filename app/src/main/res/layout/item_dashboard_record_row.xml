@@ -76,8 +76,8 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnRecordAdd"
         style="@style/Widget.BabyCare.Button.Icon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="@dimen/min_touch_target"
+        android:layout_height="@dimen/min_touch_target"
         android:contentDescription="@string/add_record"
         app:icon="@drawable/ic_sym_plus" />
 
