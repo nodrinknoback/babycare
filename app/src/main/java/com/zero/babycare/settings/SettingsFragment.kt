@@ -21,6 +21,7 @@ import com.zero.babycare.R
 import com.zero.babycare.databinding.FragmentSettingsBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.showBackUnlessTopLevel
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.theme.ThemeSwitchTransition
 import com.zero.babycare.settings.backup.BackupTimeText
@@ -75,7 +76,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
         binding.scrollSettings.applyNavigationBarPadding()
         binding.toolbar.title = getString(com.zero.common.R.string.settings)
-        binding.toolbar.showBackButton { mainVm.navigateBack() }
+        binding.toolbar.showBackUnlessTopLevel(this, mainVm.navStack.value) { mainVm.navigateBack() }
         binding.toolbar.hideAction()
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollSettings)
         setupRows()

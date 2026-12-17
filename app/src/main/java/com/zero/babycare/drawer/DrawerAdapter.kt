@@ -25,7 +25,9 @@ internal class DrawerAdapter(
     private val onBabyClick: (DrawerItem.Baby) -> Unit,
     private val onEditBaby: (DrawerItem.Baby) -> Unit,
     private val onAddBaby: () -> Unit,
-    private val onDestination: (DrawerDestination) -> Unit
+    private val onDestination: (DrawerDestination) -> Unit,
+    /** 抽屉常驻：入口是同级视图之间切换，不画箭头 */
+    private val permanent: Boolean = false
 ) : BaseMultiItemAdapter<DrawerItem>() {
 
     private class BabyHolder(val binding: ItemDrawerBabyBinding) : RecyclerView.ViewHolder(binding.root)
@@ -73,8 +75,8 @@ internal class DrawerAdapter(
                     setIcon(row.destination.iconRes)
                     title = context.getString(row.destination.titleRes)
                     isCurrent = row.isCurrent
-                    // 当前所在的入口不再给箭头：点它只是收起抽屉。
-                    accessory = if (row.isCurrent) ListRowView.Accessory.NONE else ListRowView.Accessory.CHEVRON
+                    // 当前所在的入口不再给箭头：点它只是收起抽屉。常驻侧栏里是同级切换，都不给。
+                    accessory = if (row.isCurrent || permanent) ListRowView.Accessory.NONE else ListRowView.Accessory.CHEVRON
                     setOnClickListener { onDestination(row.destination) }
                 }
             }

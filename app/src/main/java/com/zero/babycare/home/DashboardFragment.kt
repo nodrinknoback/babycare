@@ -184,8 +184,14 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             BabyAgePolicy.age(it.birthDate, LocalDate.now(zone), zone).format(requireContext())
         }
         // 首页头部表达「当前宝宝」而不是页面标题；点按打开抽屉，承接宝宝切换与其他入口。
-        binding.toolbar.showIdentityTitle(name, age, getString(CommonR.string.drawer_open_action)) {
-            (activity as? MainActivity)?.openDrawer()
+        // 抽屉常驻（≥840dp）时宝宝切换就在侧栏里：去掉头像，名字和月龄照常显示，不可点。
+        val host = activity as? MainActivity
+        if (host?.permanentDrawer == true) {
+            binding.toolbar.showIdentityTitle(name, age, showAvatar = false)
+        } else {
+            binding.toolbar.showIdentityTitle(name, age, getString(CommonR.string.drawer_open_action)) {
+                host?.openDrawer()
+            }
         }
         binding.toolbar.hideAction()
     }

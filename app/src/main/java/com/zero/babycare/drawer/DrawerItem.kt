@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.zero.babycare.R
 import com.zero.babycare.babies.BabyAge
 import com.zero.babycare.babies.BabyCardUiModel
+import com.zero.babycare.navigation.NavStack
 import com.zero.babycare.navigation.NavTarget
 import com.zero.common.theme.ThemeManager
 
@@ -57,9 +58,10 @@ sealed class DrawerItem(val group: DrawerGroup?) {
     data object Footer : DrawerItem(null)
 }
 
-/** 由宝宝列表、正在计时的宝宝和当前页面组装抽屉行。 */
+/** 由宝宝列表、正在计时的宝宝和页面栈组装抽屉行。 */
 internal object DrawerItemsMapper {
-    fun map(cards: List<BabyCardUiModel>, timingBabyIds: Set<Int>, top: NavTarget): List<DrawerItem> = buildList {
+    fun map(cards: List<BabyCardUiModel>, timingBabyIds: Set<Int>, stack: NavStack): List<DrawerItem> = buildList {
+        val section = sectionOf(stack)
         add(DrawerItem.GroupTitle(DrawerGroup.BABIES.titleRes))
         cards.forEach { card ->
             add(
@@ -78,9 +80,16 @@ internal object DrawerItemsMapper {
         DrawerGroup.entries.filter { it != DrawerGroup.BABIES }.forEach { group ->
             add(DrawerItem.GroupTitle(group.titleRes))
             DrawerDestination.entries.filter { it.group == group }.forEach { destination ->
-                add(DrawerItem.Destination(destination, destination.matches(top)))
+                add(DrawerItem.Destination(destination, destination.matches(section)))
             }
         }
         add(DrawerItem.Footer)
     }
+
+    /**
+     * 当前所在的顶层视图：栈里第一层是顶层视图就是它（从它打开的二级页面也算在它下面），否则是根页面「今天」。
+     * 常驻侧栏一直看得见，按栈顶算的话进了二级页面就没有选中项了。
+     */
+    private fun sectionOf(stack: NavStack): NavTarget =
+        stack.entries.firstOrNull()?.takeIf { entry -> DrawerDestination.entries.any { it.matches(entry) } } ?: stack.root
 }

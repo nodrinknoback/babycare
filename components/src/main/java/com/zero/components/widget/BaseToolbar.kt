@@ -185,17 +185,20 @@ class BaseToolbar @JvmOverloads constructor(
      * setLeftActions()/hideLeftButton() 会恢复标准居中标题模式。
      *
      * @param actionLabel 读屏朗读的点按动作（如「打开菜单」），为 null 时用系统默认的「点按两次即可激活」
+     * @param showAvatar 为 false 时只显示名字和副标题（抽屉常驻时头像不再承担「打开抽屉」）
      */
     fun showIdentityTitle(
         title: CharSequence,
         subtitle: CharSequence? = null,
         actionLabel: CharSequence? = null,
+        showAvatar: Boolean = true,
         listener: (() -> Unit)? = null
     ) {
         binding.tvIdentityTitle.text = title
         binding.tvIdentitySubtitle.text = subtitle
         binding.tvIdentitySubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
         binding.avIdentity.setName(title.toString())
+        binding.avIdentity.visibility = if (showAvatar) View.VISIBLE else View.GONE
         binding.tvTitle.visibility = View.GONE
         binding.llIdentityTitle.visibility = View.VISIBLE
         binding.rvLeftActions.visibility = View.GONE

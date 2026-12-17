@@ -44,13 +44,19 @@ fun View.applyNavigationBarPadding() {
     doOnAttach { ViewCompat.requestApplyInsets(it) }
 }
 
-/** 页面容器：左右加系统栏与挖孔宽度，横屏三键导航和挖孔不挡内容。 */
-fun View.applyHorizontalSystemBarPadding() {
+/**
+ * 页面容器：左右加系统栏与挖孔宽度，横屏三键导航和挖孔不挡内容。
+ * [includeStart] 为 false 时起始一侧不加：那一侧贴着常驻侧栏，系统栏由侧栏自己让开。
+ */
+fun View.applyHorizontalSystemBarPadding(includeStart: Boolean = true) {
     val initialLeft = paddingLeft
     val initialRight = paddingRight
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
         val sides = insets.getInsets(SIDE_BAR_TYPES)
-        view.updatePadding(left = initialLeft + sides.left, right = initialRight + sides.right)
+        val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val left = if (!includeStart && !rtl) 0 else sides.left
+        val right = if (!includeStart && rtl) 0 else sides.right
+        view.updatePadding(left = initialLeft + left, right = initialRight + right)
         insets
     }
     doOnAttach { ViewCompat.requestApplyInsets(it) }

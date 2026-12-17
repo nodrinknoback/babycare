@@ -44,7 +44,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 
 /**
- * 唯一的 Activity：页面栈（首页常驻为根）、侧滑抽屉、主题色和系统返回的宿主。
+ * 唯一的 Activity：页面栈（首页常驻为根）、抽屉、主题色和系统返回的宿主。
+ * 抽屉有两种形态：窗口宽度 <840dp 是侧滑抽屉（DrawerLayout）；≥840dp 常驻在左侧（layout-w840dp，没有 DrawerLayout）。
  */
 class MainActivity : BaseActivity<ActivityMainBinding>() {
 
@@ -58,6 +59,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private lateinit var drawerAdapter: DrawerAdapter
     private var drawerPredictiveBack: DrawerPredictiveBack? = null
+    /** 侧滑抽屉；≥840dp 的布局里没有它，抽屉常驻。 */
+    private val drawerLayout: DrawerLayout? get() = binding.drawerLayout
+
+    /** 抽屉常驻在左侧（窗口宽度 ≥840dp）。页面据此隐藏顶层视图的返回键和首页的抽屉头像。 */
+    val permanentDrawer: Boolean get() = binding.drawerLayout == null
     /** 主题色要变时抽屉还开着：等它关上再截图重建，截图里不留半开的抽屉。 */
     private var themeRecreatePending = false
     private val ageClockReceiver = object : BroadcastReceiver() {
@@ -107,7 +113,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (savedInstanceState == null && !vm.babyDataLoaded.value) holdFirstFrameUntilBabiesLoaded()
         ThemeSwitchTransition.playIfPending(this)
         // 横屏时三键导航与挖孔在两侧，由页面容器让开；顶部和底部由各页面的顶栏、滚动容器自己处理。
-        binding.flContainer.applyHorizontalSystemBarPadding()
+        // 常驻侧栏时起始一侧贴着侧栏，由侧栏让开。
+        binding.flContainer.applyHorizontalSystemBarPadding(includeStart = !permanentDrawer)
         // 页面栈：首帧前先把根页面放好，之后随 ViewModel 的栈增减页面
         navigator = PageStackNavigator(this, R.id.flContainer, vm::onPagesPopped)
         navigator.render(vm.navStack.value)
@@ -120,37 +127,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     /**
-     * 抽屉：宝宝（切换、编辑、添加）、记录（今天、统计）、管理（数据备份、设置）三组分组列表。
-     * 只在首页从左上角头像打开；二级页面锁住抽屉，屏幕左缘只留给系统返回手势。
+     * 抽屉：宝宝（切换、编辑、添加）、记录（今天、统计、成长）、管理（数据备份、设置）三组分组列表。
+     * 侧滑形态只在首页从左上角头像打开，二级页面锁住抽屉，屏幕左缘只留给系统返回手势；常驻形态一直显示。
      */
     private fun setupDrawer() {
-        val drawerLayout = binding.drawerLayout
-        drawerLayout.setScrimColor(ContextCompat.getColor(this, com.zero.common.R.color.drawer_scrim))
         val drawerPanel = binding.navDrawer.root
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            drawerPredictiveBack = DrawerPredictiveBack(this, drawerLayout, drawerPanel)
-        }
-        drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
-            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
-                updateBackPressAvailability(drawerVisible = slideOffset > 0f)
-            }
-
-            override fun onDrawerOpened(drawerView: View) {
-                vm.refreshBabyAges()
-                updateBackPressAvailability()
-                // drawerlayout 在这之后才注册它自己的返回回调，跟手回调要排在它后面。
-                drawerView.post { if (drawerLayout.isDrawerOpen(GravityCompat.START)) drawerPredictiveBack?.register() }
-            }
-
-            override fun onDrawerClosed(drawerView: View) {
-                drawerPredictiveBack?.unregister()
-                updateBackPressAvailability()
-                if (themeRecreatePending) {
-                    themeRecreatePending = false
-                    ThemeSwitchTransition.recreateWithFade(this@MainActivity)
-                }
-            }
-        })
+        drawerLayout?.let { setupSlidingDrawer(it, drawerPanel) }
 
         drawerAdapter = DrawerAdapter(
             onBabyClick = ::onDrawerBabyClick,
@@ -162,7 +144,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 closeDrawer()
                 vm.navigateTo(NavTarget.BabyInfo.create())
             },
-            onDestination = ::onDrawerDestination
+            onDestination = ::onDrawerDestination,
+            permanent = permanentDrawer
         )
         val list = binding.navDrawer.rvDrawer
         list.layoutManager = LinearLayoutManager(this)
@@ -187,6 +170,35 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
+    /** 侧滑形态：遮罩、预测返回跟手，开合时更新返回处理；主题色等抽屉关上后再截图重建。 */
+    private fun setupSlidingDrawer(drawerLayout: DrawerLayout, drawerPanel: View) {
+        drawerLayout.setScrimColor(ContextCompat.getColor(this, com.zero.common.R.color.drawer_scrim))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            drawerPredictiveBack = DrawerPredictiveBack(this, drawerLayout, drawerPanel)
+        }
+        drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                updateBackPressAvailability(drawerVisible = slideOffset > 0f)
+            }
+
+            override fun onDrawerOpened(drawerView: View) {
+                vm.refreshBabyAges()
+                updateBackPressAvailability()
+                // drawerlayout 在这之后才注册它自己的返回回调，跟手回调要排在它后面。
+                drawerView.post { if (drawerLayout.isDrawerOpen(GravityCompat.START)) drawerPredictiveBack?.register() }
+            }
+
+            override fun onDrawerClosed(drawerView: View) {
+                drawerPredictiveBack?.unregister()
+                updateBackPressAvailability()
+                if (themeRecreatePending) {
+                    themeRecreatePending = false
+                    ThemeSwitchTransition.recreateWithFade(this@MainActivity)
+                }
+            }
+        })
+    }
+
     /** 抽屉面板只有一个 inset 监听：顶部让开状态栏，朝屏幕边的一侧让开横屏导航栏与挖孔，列表底部让开导航栏。 */
     private fun applyDrawerInsets(panel: View) {
         val list = binding.navDrawer.rvDrawer
@@ -207,6 +219,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private fun onDrawerBabyClick(baby: DrawerItem.Baby) {
         closeDrawer()
         if (baby.isCurrent) return
+        // 换宝宝会回到「今天」，常驻侧栏下当前页面可能还有没保存的修改
+        if (permanentDrawer && askTopPageToConfirmLeaving()) return
         // 主题色若随之变化，由 observeCurrentBaby 在抽屉关上后截图重建。
         vm.getBabyById(baby.babyId)?.let(vm::setCurrentBaby)
         if (vm.navStack.value.entries.isNotEmpty()) vm.navigateTo(NavTarget.Dashboard)
@@ -214,13 +228,30 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private fun onDrawerDestination(destination: DrawerDestination) {
         closeDrawer()
-        when (destination) {
-            DrawerDestination.TODAY -> vm.navigateTo(NavTarget.Dashboard)
-            DrawerDestination.STATISTICS -> vm.navigateTo(NavTarget.Statistics())
-            DrawerDestination.GROWTH -> vm.navigateTo(NavTarget.Growth)
-            DrawerDestination.BACKUP -> vm.navigateTo(NavTarget.Backup())
-            DrawerDestination.SETTINGS -> vm.navigateTo(NavTarget.Settings())
+        val target = when (destination) {
+            DrawerDestination.TODAY -> NavTarget.Dashboard
+            DrawerDestination.STATISTICS -> NavTarget.Statistics()
+            DrawerDestination.GROWTH -> NavTarget.Growth
+            DrawerDestination.BACKUP -> NavTarget.Backup()
+            DrawerDestination.SETTINGS -> NavTarget.Settings()
         }
+        if (!permanentDrawer) {
+            vm.navigateTo(target)
+            return
+        }
+        if (askTopPageToConfirmLeaving()) return
+        vm.openSection(target)
+    }
+
+    /**
+     * 常驻侧栏一直能点（侧滑抽屉只在首页能拉出，没有这个问题）：当前页面有没保存的修改时，
+     * 先交给它确认（「放弃这次修改？」），这一下不切换。返回 true 表示页面拦下了。
+     */
+    private fun askTopPageToConfirmLeaving(): Boolean {
+        val top = navigator.topFragment
+        if (top !is BackPressHandler || !top.interceptsSystemBack()) return false
+        top.onSystemBackPressed()
+        return true
     }
 
     /** 页面的 [BackPressHandler.interceptsSystemBack] 变了（如表单改动后需要先确认）：重新决定由谁处理返回。 */
@@ -233,7 +264,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
      * 其余情况交给 FragmentManager 弹栈（预测返回跟手），在根页面交给系统（回桌面预览）。
      */
     private fun updateBackPressAvailability(
-        drawerVisible: Boolean = binding.drawerLayout.isDrawerVisible(GravityCompat.START)
+        drawerVisible: Boolean = drawerLayout?.isDrawerVisible(GravityCompat.START) == true
     ) {
         val top = if (::navigator.isInitialized) navigator.topFragment else null
         backPressCallback.isEnabled = drawerVisible || (top as? BackPressHandler)?.interceptsSystemBack() == true
@@ -249,13 +280,20 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 renderedRoot = stack.root
                 if (rootChanged) ThemeSwitchTransition.crossfade(this@MainActivity) { navigator.render(stack) }
                 else navigator.render(stack)
-                // 只有首页能拉出抽屉：二级页面锁住，屏幕左缘只留给系统返回手势；首次启动的页面没有宝宝可切换。
-                val drawerAvailable = stack.entries.isEmpty() && stack.root == NavTarget.Dashboard
-                binding.drawerLayout.setDrawerLockMode(
-                    if (drawerAvailable) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
-                    GravityCompat.START
-                )
-                if (!drawerAvailable && binding.drawerLayout.isDrawerVisible(GravityCompat.START)) closeDrawer()
+                val drawerLayout = drawerLayout
+                if (drawerLayout != null) {
+                    // 只有首页能拉出抽屉：二级页面锁住，屏幕左缘只留给系统返回手势；首次启动的页面没有宝宝可切换。
+                    val drawerAvailable = stack.entries.isEmpty() && stack.root == NavTarget.Dashboard
+                    drawerLayout.setDrawerLockMode(
+                        if (drawerAvailable) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
+                        GravityCompat.START
+                    )
+                    if (!drawerAvailable && drawerLayout.isDrawerVisible(GravityCompat.START)) closeDrawer()
+                } else {
+                    // 常驻侧栏：首次启动（欢迎、添加宝宝、开启通知）还没有宝宝可切换，先不显示
+                    binding.navDrawer.root.visibility =
+                        if (stack.root == NavTarget.Dashboard) View.VISIBLE else View.GONE
+                }
                 updateBackPressAvailability()
             }
         }
@@ -338,9 +376,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         })
     }
 
-    /** 主题色变了：抽屉开着就等它关上，再截图淡出重建。 */
+    /** 主题色变了：侧滑抽屉开着就等它关上，再截图淡出重建（常驻侧栏不用等）。 */
     private fun recreateForTheme() {
-        if (binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
+        if (drawerLayout?.isDrawerVisible(GravityCompat.START) == true) {
             themeRecreatePending = true
             closeDrawer()
         } else {
@@ -348,15 +386,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
-    /** 首页左上角头像打开抽屉。 */
+    /** 首页左上角头像打开抽屉（只有侧滑形态）。 */
     fun openDrawer() {
+        val drawerLayout = drawerLayout ?: return
         // 打开动画的首帧之前也应先关闭抽屉，不能让快速返回直接退出首页。
         backPressCallback.isEnabled = true
-        binding.drawerLayout.openDrawer(GravityCompat.START)
+        drawerLayout.openDrawer(GravityCompat.START)
     }
 
     fun closeDrawer() {
-        binding.drawerLayout.closeDrawer(GravityCompat.START)
+        drawerLayout?.closeDrawer(GravityCompat.START)
     }
 
     override fun initData(savedInstanceState: Bundle?) {
@@ -412,7 +451,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     private fun handleSystemBack() {
-        if (binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
+        if (drawerLayout?.isDrawerVisible(GravityCompat.START) == true) {
             closeDrawer()
             return
         }

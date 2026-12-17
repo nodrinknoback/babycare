@@ -10,11 +10,15 @@
     android:layout_height="match_parent"
     android:background="?attr/colorBackground">
 
+    <!-- 顶栏和下面的内容列同宽居中：平板上名字和卡片左边对齐，手机上照旧占满 -->
     <com.zero.components.widget.BaseToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/dashboard_content_max_width" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/contentScroll"

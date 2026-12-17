@@ -84,4 +84,14 @@
         <attr name="bannerActionText" format="string" />
     </declare-styleable>
 
+    <!-- 宽窗口两栏：自己的宽度够时左右排，不够时上下排 -->
+    <declare-styleable name="TwoPaneLayout">
+        <!-- 左右排所需的最小宽度（不含 padding），默认 600dp -->
+        <attr name="minTwoPaneWidth" format="dimension" />
+        <!-- 两栏之间的间距，默认 group_spacing -->
+        <attr name="paneGap" format="dimension" />
+        <!-- 起始栏占的比例，默认 0.42 -->
+        <attr name="startPaneRatio" format="float" />
+    </declare-styleable>
+
 </resources>

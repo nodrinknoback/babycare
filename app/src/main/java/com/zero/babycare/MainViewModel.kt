@@ -105,9 +105,9 @@ class MainViewModel @JvmOverloads constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptySet())
 
-    /** 抽屉的分组列表：宝宝（含其他宝宝的计时状态）、记录与管理入口，当前页面的入口带选中底。 */
+    /** 抽屉的分组列表：宝宝（含其他宝宝的计时状态）、记录与管理入口，当前所在的顶层视图带选中底。 */
     val drawerItems: StateFlow<List<DrawerItem>> = combine(babyCards, timingBabyIds, navStack) { cards, timing, stack ->
-        DrawerItemsMapper.map(cards, timing, stack.top)
+        DrawerItemsMapper.map(cards, timing, stack)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     enum class BabyDeletionResult { SUCCESS, FAILED }
@@ -215,6 +215,17 @@ class MainViewModel @JvmOverloads constructor(
         if (remainingEntries >= stack.entries.size) return
         reminderRequestVersion++
         updateNavStack(stack.truncate(remainingEntries))
+    }
+
+    /**
+     * 常驻侧栏（≥840dp）切换顶层视图：替换当前视图、不压返回栈，栈里只留「今天」和这个视图，返回回到「今天」。
+     * 首次启动的根页面上不切换。
+     */
+    fun openSection(target: NavTarget) {
+        val root = _navStack.value.root
+        if (root != NavTarget.Dashboard) return
+        reminderRequestVersion++
+        updateNavStack(NavStack(root).navigate(target))
     }
 
     /** 从 App 外的入口（通知、快捷方式）打开页面：先回到根页面再入栈，返回时回到首页而不是之前停留的页面。 */

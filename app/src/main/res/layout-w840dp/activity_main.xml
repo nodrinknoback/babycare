@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  窗口宽度 ≥840dp：抽屉常驻在左侧（280dp），页面在右边，没有 DrawerLayout。
+  MainActivity 按 binding.drawerLayout 是否为空区分两种形态；两份布局的其余 id 保持一致。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorBackground">
+
+    <!-- baselineAligned 必须关：默认开时 LinearLayout 会先用宽 0 的 UNSPECIFIED 量一遍带权重的页面容器，
+         限宽列（ConstraintLayout 0dp + max）因此被量成 0 宽，部分缓存路径下文字就停在这次的排版（标题只剩一个字） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/navDrawer"
+            layout="@layout/layout_nav_drawer"
+            android:layout_width="@dimen/drawer_width"
+            android:layout_height="match_parent" />
+
+        <FrameLayout
+            android:id="@+id/flContainer"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+    </LinearLayout>
+</FrameLayout>

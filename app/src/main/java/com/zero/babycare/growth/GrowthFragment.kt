@@ -20,6 +20,7 @@ import com.zero.babycare.home.record.event.EventFormSheet
 import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.showBackUnlessTopLevel
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
@@ -62,7 +63,7 @@ class GrowthFragment : BaseFragment<FragmentGrowthBinding>(), BackPressHandler {
         binding.pageState.applyNavigationBarPadding()
 
         binding.toolbar.title = getString(CommonR.string.event_category_growth)
-        binding.toolbar.showBackButton { mainVm.navigateBack() }
+        binding.toolbar.showBackUnlessTopLevel(this, mainVm.navStack.value) { mainVm.navigateBack() }
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollGrowth)
         binding.toolbar.setActions(listOf(ToolbarAction(
             iconRes = CommonR.drawable.ic_sym_plus, contentDescription = getString(CommonR.string.add_record)

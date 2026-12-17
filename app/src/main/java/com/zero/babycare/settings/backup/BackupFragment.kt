@@ -11,6 +11,7 @@ import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentBackupBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.showBackUnlessTopLevel
 import com.zero.babydata.backup.BackupImportStrategy
 import com.zero.babydata.backup.CommittedBackupImport
 import com.zero.common.ext.launchInLifecycle
@@ -89,7 +90,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         binding.scrollBackup.applyNavigationBarPadding()
         binding.pageState.applyNavigationBarPadding()
         binding.toolbar.title = getString(CommonR.string.settings_backup)
-        binding.toolbar.showBackButton { mainVm.navigateBack() }
+        binding.toolbar.showBackUnlessTopLevel(this, mainVm.navStack.value) { mainVm.navigateBack() }
         binding.toolbar.hideAction()
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollBackup)
 

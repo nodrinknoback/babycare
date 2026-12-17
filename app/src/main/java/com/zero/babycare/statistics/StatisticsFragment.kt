@@ -12,6 +12,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupWindow
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.activityViewModels
@@ -30,6 +31,7 @@ import com.zero.babycare.home.record.event.OtherRecordsCatalog
 import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.showBackUnlessTopLevel
 import com.zero.babycare.statistics.adapter.TimelineAdapter
 import com.zero.babycare.statistics.mapper.StatisticsDateRange
 import com.zero.babycare.statistics.mapper.StatisticsDateText
@@ -108,8 +110,9 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         binding.pageState.applyNavigationBarPadding()
 
         binding.toolbar.title = getString(CommonR.string.statistics)
-        binding.toolbar.showBackButton { mainVm.navigateTo(getReturnTarget()) }
+        binding.toolbar.showBackUnlessTopLevel(this, mainVm.navStack.value) { mainVm.navigateTo(getReturnTarget()) }
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollStatistics)
+        binding.scrollStatistics.addOnLayoutChangeListener(pageWidthListener)
 
         binding.segPeriod.setSegments(listOf(
             getString(CommonR.string.statistics_period_day),
@@ -586,7 +589,28 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         dialogs.save(outState)
     }
 
+    /**
+     * 页面够宽时统计放两栏（日视图左月历右时间线，周 / 月 / 年左 KPI 和图表右构成），内容列从 520dp 放宽到 1040dp。
+     * 按页面自己的宽度算：抽屉常驻（≥840dp）时侧栏占掉 280dp；两栏的起始栏至少要放下 7 个 40dp 的日期格。
+     */
+    private val pageWidthListener = View.OnLayoutChangeListener { page, left, _, right, _, oldLeft, _, oldRight, _ ->
+        if (right - left != oldRight - oldLeft) page.post { if (page.isAttachedToWindow) updateContentColumnWidth(page.width) }
+    }
+
+    private fun updateContentColumnWidth(pageWidth: Int) {
+        val twoPane = pageWidth >= resources.getDimensionPixelSize(R.dimen.statistics_two_pane_min_width) +
+            2 * resources.getDimensionPixelSize(CommonR.dimen.page_horizontal_padding)
+        val maxWidth = resources.getDimensionPixelSize(
+            if (twoPane) R.dimen.statistics_two_pane_max_width else R.dimen.statistics_content_max_width
+        )
+        val params = binding.contentColumn.layoutParams as ConstraintLayout.LayoutParams
+        if (params.matchConstraintMaxWidth == maxWidth) return
+        params.matchConstraintMaxWidth = maxWidth
+        binding.contentColumn.layoutParams = params
+    }
+
     override fun onDestroyView() {
+        binding.scrollStatistics.removeOnLayoutChangeListener(pageWidthListener)
         dialogs.dismiss()
         actionMenu?.dismiss()
         actionMenu = null
