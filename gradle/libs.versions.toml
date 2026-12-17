@@ -10,7 +10,6 @@ lifecycleRuntimeKtx = "2.6.1"
 appcompat = "1.7.1"
 material = "1.14.0"
 room = "2.8.4"
-xpopup = "2.10.0"
 recyclerview = "1.4.0"
 annotation = "1.9.1"
 databinding_runtime = "8.13.0"
@@ -41,7 +40,6 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle_viewmodel" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinx_coroutines_android" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
-xpopup = { group = "com.github.li-xiaojun", name = "XPopup", version.ref = "xpopup" }
 androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 databinding-runtime = { group = "androidx.databinding", name = "databinding-runtime", version.ref = "databinding_runtime" }

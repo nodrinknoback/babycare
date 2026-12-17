@@ -1,10 +1,10 @@
 package com.zero.babycare.home.record
 
 import androidx.fragment.app.Fragment
-import com.lxj.xpopup.core.BasePopupView
 import com.zero.common.R
 import com.zero.common.ext.launchInLifecycle
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareDialogHandle
 
 /** 只处理读取反馈的展示；重试仍交给原查询控制器，离开 View 生命周期即释放弹窗。 */
 internal fun <K, T> Fragment.observeRecordRead(
@@ -14,7 +14,7 @@ internal fun <K, T> Fragment.observeRecordRead(
     onLoaded: (K, T?) -> Unit
 ) {
     viewLifecycleOwner.launchInLifecycle {
-        var popup: BasePopupView? = null
+        var popup: BabyCareDialogHandle? = null
         try {
             controller.state.collect { state ->
                 popup?.dismiss()
@@ -25,7 +25,7 @@ internal fun <K, T> Fragment.observeRecordRead(
                     return@collect
                 }
                 if (state.failed) {
-                    popup = DialogHelper.showConfirmDialog(
+                    popup = BabyCareAlertDialog.showConfirm(
                         requireContext(), getString(R.string.data_load_failed),
                         getString(R.string.record_load_retry_message),
                         confirmText = getString(R.string.retry),

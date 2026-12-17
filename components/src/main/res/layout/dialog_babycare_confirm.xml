@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 圆角与底色由 ThemeOverlay.BabyCare.Alert 提供；高度上限由 BabyCareAlertDialog 设置。 -->
+<com.zero.components.dialog.MaxHeightLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_popup_dialog"
     android:orientation="vertical"
     android:padding="@dimen/card_padding">
 
@@ -90,4 +90,4 @@
             android:stateListAnimator="@null" />
 
     </com.zero.components.widget.AdaptiveRowLayout>
-</LinearLayout>
+</com.zero.components.dialog.MaxHeightLinearLayout>

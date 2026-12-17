@@ -5,17 +5,10 @@ import androidx.annotation.IdRes
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.viewbinding.ViewBinding
-import com.lxj.xpopup.impl.LoadingPopupView
 import com.zero.common.theme.ThemeManager
-import com.zero.common.util.ActivityCompatHelper
 import com.zero.common.util.StatusBarUtil
-import com.zero.components.base.util.DialogHelper
 
 abstract class BaseActivity<VB : ViewBinding> : BaseBindingActivity<VB>() {
-
-    val loadingPop: LoadingPopupView by lazy {
-        DialogHelper.generateLoadingDialog(this)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 应用主题 - 必须在 super.onCreate() 之前
@@ -31,18 +24,6 @@ abstract class BaseActivity<VB : ViewBinding> : BaseBindingActivity<VB>() {
     abstract fun initView(savedInstanceState: Bundle?)
 
     abstract fun initData(savedInstanceState: Bundle?)
-
-    protected fun showLoading() {
-        if (loadingPop.isDismiss && !ActivityCompatHelper.isDestroy(this)) {
-            loadingPop.show()
-        }
-    }
-
-    protected fun dismissLoading() {
-        if (!loadingPop.isDismiss) {
-            loadingPop.smartDismiss()
-        }
-    }
 
     fun addFragmentToView(fragment: Fragment, @IdRes containerViewId: Int) {
 

@@ -1,22 +1,21 @@
-package com.zero.components.base.util
+package com.zero.components.dialog
 
 import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.TextView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.view.doOnLayout
-import androidx.core.view.ViewCompat
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseQuickAdapter
+import com.zero.common.ext.getThemeColor
 import com.zero.components.R
 import java.util.Calendar
 import kotlin.math.abs
@@ -24,21 +23,22 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * BabyCare 统一日期/时间 Sheet。
+ * 日期时间滚轮：按 [DateTimeMode] 显示年 / 月 / 日 / 时 / 分 / 秒列，限制在 [minTime, maxTime] 内并产出所选时间。
  *
- * 组件只负责产出时间值，跨天、未来时间等业务约束仍由调用方或 ViewModel 处理。
+ * 由 [BabyCareDateTimeSheet] 持有，只负责产出时间值；跨天、未来时间等业务约束仍由调用方或 ViewModel 处理。
+ * 每列是一个吸附到中心线的 RecyclerView，列宽和行高按最长文案测量，放不下时日期与时钟上下分组。
  */
-internal class BabyCareDateTimePopup(
-    context: Context,
-    private val title: String,
-    private val mode: DialogHelper.DateTimeMode,
+internal class DateTimeWheelPicker(
+    private val root: View,
+    private val mode: DateTimeMode,
     initialTime: Long,
-    private val minTime: Long? = null,
-    private val maxTime: Long? = null,
-    private val yearRange: IntRange? = null,
-    private val onConfirm: (Long) -> Unit,
-    private val onCancel: (() -> Unit)? = null
-) : BabyCareBottomSheetPopup(context) {
+    private val minTime: Long?,
+    private val maxTime: Long?,
+    private val yearRange: IntRange?
+) {
+
+    private val context: Context = root.context
+    private val resources = root.resources
 
     private val initialCalendar = calendarOf(clamp(initialTime))
     private var selectedYear = initialCalendar.get(Calendar.YEAR)
@@ -49,57 +49,31 @@ internal class BabyCareDateTimePopup(
     private var selectedSecond = initialCalendar.get(Calendar.SECOND)
     private var isBindingColumns = false
 
-    private lateinit var dateGroup: View
-    private lateinit var timeGroup: View
-    private lateinit var yearColumn: PickerColumn
-    private lateinit var monthColumn: PickerColumn
-    private lateinit var dayColumn: PickerColumn
-    private lateinit var hourColumn: PickerColumn
-    private lateinit var minuteColumn: PickerColumn
-    private lateinit var secondColumn: PickerColumn
-    private lateinit var groupGap: View
-    private lateinit var contentTouchArea: View
+    private val dateGroup: View = findViewById(R.id.picker_date_group)
+    private val timeGroup: View = findViewById(R.id.picker_time_group)
+    private val groupGap: View = findViewById(R.id.picker_date_time_group_gap)
+    private val contentTouchArea: View = findViewById(R.id.picker_frame)
+    private val yearColumn = createColumn(findViewById(R.id.list_year))
+    private val monthColumn = createColumn(findViewById(R.id.list_month))
+    private val dayColumn = createColumn(findViewById(R.id.list_day))
+    private val hourColumn = createColumn(findViewById(R.id.list_hour))
+    private val minuteColumn = createColumn(findViewById(R.id.list_minute))
+    private val secondColumn = createColumn(findViewById(R.id.list_second))
 
-    override fun getImplLayoutId(): Int = R.layout.popup_babycare_date_time_sheet
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (::contentTouchArea.isInitialized) {
-            protectSheetDragForContentTouch(event, contentTouchArea)
-        }
-        return super.dispatchTouchEvent(event)
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        findViewById<TextView>(R.id.tv_cancel).setOnClickListener {
-            onCancel?.invoke()
-            dismiss()
-        }
-        findViewById<TextView>(R.id.tv_confirm).setOnClickListener {
-            onConfirm(clamp(buildSelectedCalendar().timeInMillis))
-            dismiss()
-        }
-
-        dateGroup = findViewById(R.id.picker_date_group)
-        timeGroup = findViewById(R.id.picker_time_group)
-        groupGap = findViewById(R.id.picker_date_time_group_gap)
-        contentTouchArea = findViewById(R.id.picker_frame)
-        ViewCompat.setAccessibilityPaneTitle(contentTouchArea, title)
-
-        yearColumn = createColumn(findViewById(R.id.list_year))
-        monthColumn = createColumn(findViewById(R.id.list_month))
-        dayColumn = createColumn(findViewById(R.id.list_day))
-        hourColumn = createColumn(findViewById(R.id.list_hour))
-        minuteColumn = createColumn(findViewById(R.id.list_minute))
-        secondColumn = createColumn(findViewById(R.id.list_second))
+    init {
         applyModeVisibility()
         bindAllColumns()
         applyColumnGroupLayout()
-        // 以实际弹层内容宽度决定分组方向，分屏窗口不能使用整个显示屏宽度。
+        // 以实际面板内容宽度决定分组方向，分屏窗口不能使用整个显示屏宽度。
         contentTouchArea.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) applyColumnGroupLayout()
         }
     }
+
+    /** 滚轮当前停留的时间，已按 [minTime, maxTime] 收紧。 */
+    fun selectedTime(): Long = clamp(buildSelectedCalendar().timeInMillis)
+
+    private fun <V : View> findViewById(id: Int): V = root.findViewById(id)
 
     private fun createColumn(recyclerView: RecyclerView): PickerColumn {
         val layoutManager = LinearLayoutManager(context, RecyclerView.VERTICAL, false)
@@ -126,8 +100,8 @@ internal class BabyCareDateTimePopup(
         recyclerView.layoutManager = layoutManager
         recyclerView.adapter = adapter
         recyclerView.itemAnimator = null
-        // 时间列只在自身内部滚动，禁用嵌套滚动避免 XPopup 父 Sheet 消费快速 fling。
-        recyclerView.isNestedScrollingEnabled = false
+        // 保留嵌套滚动：外层 NestedScrollView 只在没有子级嵌套滚动时才拦截纵向拖动，
+        // 关掉后滚轮拖不动。面板本身在手指落在滚轮上时已暂停拖动（BabyCareSheet），不会跟着下拉。
         recyclerView.setHasFixedSize(true)
         snapHelper.attachToRecyclerView(recyclerView)
 
@@ -171,32 +145,32 @@ internal class BabyCareDateTimePopup(
     }
 
     private fun showYearColumn(): Boolean {
-        return mode == DialogHelper.DateTimeMode.DATE ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME_SECOND
+        return mode == DateTimeMode.DATE ||
+            mode == DateTimeMode.DATE_TIME ||
+            mode == DateTimeMode.DATE_TIME_SECOND
     }
 
     private fun showMonthDayColumns(): Boolean {
-        return mode == DialogHelper.DateTimeMode.DATE ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME_SECOND ||
-            mode == DialogHelper.DateTimeMode.MONTH_DAY_TIME ||
-            mode == DialogHelper.DateTimeMode.MONTH_DAY_TIME_SECOND
+        return mode == DateTimeMode.DATE ||
+            mode == DateTimeMode.DATE_TIME ||
+            mode == DateTimeMode.DATE_TIME_SECOND ||
+            mode == DateTimeMode.MONTH_DAY_TIME ||
+            mode == DateTimeMode.MONTH_DAY_TIME_SECOND
     }
 
     private fun showTimeColumns(): Boolean {
-        return mode == DialogHelper.DateTimeMode.TIME ||
-            mode == DialogHelper.DateTimeMode.TIME_SECOND ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME_SECOND ||
-            mode == DialogHelper.DateTimeMode.MONTH_DAY_TIME ||
-            mode == DialogHelper.DateTimeMode.MONTH_DAY_TIME_SECOND
+        return mode == DateTimeMode.TIME ||
+            mode == DateTimeMode.TIME_SECOND ||
+            mode == DateTimeMode.DATE_TIME ||
+            mode == DateTimeMode.DATE_TIME_SECOND ||
+            mode == DateTimeMode.MONTH_DAY_TIME ||
+            mode == DateTimeMode.MONTH_DAY_TIME_SECOND
     }
 
     private fun showSecondColumn(): Boolean {
-        return mode == DialogHelper.DateTimeMode.TIME_SECOND ||
-            mode == DialogHelper.DateTimeMode.DATE_TIME_SECOND ||
-            mode == DialogHelper.DateTimeMode.MONTH_DAY_TIME_SECOND
+        return mode == DateTimeMode.TIME_SECOND ||
+            mode == DateTimeMode.DATE_TIME_SECOND ||
+            mode == DateTimeMode.MONTH_DAY_TIME_SECOND
     }
 
     /** 完整文字和至少 48dp 热区优先；放不下整行时将日期与时钟上下分组。 */
@@ -577,14 +551,12 @@ internal class BabyCareDateTimePopup(
         }
     }
 
-    override fun onDetachedFromWindow() {
-        if (::yearColumn.isInitialized) {
-            listOf(yearColumn, monthColumn, dayColumn, hourColumn, minuteColumn, secondColumn).forEach { column ->
-                column.scrollRequest?.let(column.recyclerView::removeCallbacks)
-                column.scrollRequest = null
-            }
+    /** 面板视图销毁时撤掉尚未执行的滚动请求。 */
+    fun release() {
+        listOf(yearColumn, monthColumn, dayColumn, hourColumn, minuteColumn, secondColumn).forEach { column ->
+            column.scrollRequest?.let(column.recyclerView::removeCallbacks)
+            column.scrollRequest = null
         }
-        super.onDetachedFromWindow()
     }
 
     private data class PickerColumn(
@@ -635,9 +607,9 @@ internal class BabyCareDateTimePopup(
             if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
         }
 
-        private val primaryColor = viewContext.resolveThemeColor(com.zero.common.R.attr.colorTextPrimary)
-        private val secondaryColor = viewContext.resolveThemeColor(com.zero.common.R.attr.colorTextSecondary)
-        private val hintColor = viewContext.resolveThemeColor(com.zero.common.R.attr.colorTextHint)
+        private val primaryColor = viewContext.getThemeColor(com.zero.common.R.attr.colorTextPrimary)
+        private val secondaryColor = viewContext.getThemeColor(com.zero.common.R.attr.colorTextSecondary)
+        private val hintColor = viewContext.getThemeColor(com.zero.common.R.attr.colorTextHint)
 
         fun submitValues(values: List<PickerColumnItem>, selectedIndex: Int) {
             this.selectedIndex = selectedIndex

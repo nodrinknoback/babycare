@@ -3,14 +3,13 @@ package com.zero.babycare.settings.backup
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.blankj.utilcode.util.ToastUtils
-import com.lxj.xpopup.core.BasePopupView
-import com.lxj.xpopup.interfaces.SimpleCallback
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.R
 import com.zero.babycare.databinding.FragmentBackupBinding
@@ -18,7 +17,10 @@ import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareChoiceSheet
+import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.ChoiceOption
 import com.zero.components.base.vm.UiState
 import com.zero.babydata.backup.BackupImportStrategy
 import com.zero.babydata.backup.CommittedBackupImport
@@ -35,16 +37,16 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
     private val vm by viewModels<BackupViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
-    private var importDialog: BasePopupView? = null
+    private var importDialog: BabyCareDialogHandle? = null
     private var displayedImportPromptId: String? = null
     private var importDialogEpoch = 0L
-    private var importReportDialog: BasePopupView? = null
+    private var importReportDialog: BabyCareDialogHandle? = null
     private var displayedImportCommitId: String? = null
     private var importReportEpoch = 0L
-    private var reportActionDialog: BasePopupView? = null
+    private var reportActionDialog: BabyCareDialogHandle? = null
     private var displayedReportActionId: String? = null
     private var reportActionEpoch = 0L
-    private var failureDialog: BasePopupView? = null
+    private var failureDialog: BabyCareDialogHandle? = null
     private var displayedFailure: UiState.Error? = null
     private var displayedFailureIsImport = false
     private var failureDialogEpoch = 0L
@@ -181,33 +183,33 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         if (!canShowImportUi()) return
         when (val state = vm.exportState.value) {
             UiState.None -> Unit
-            UiState.Loading -> showLoading(getString(com.zero.common.R.string.backup_exporting))
+            UiState.Loading -> showPageLoading(com.zero.common.R.string.backup_exporting)
             is UiState.Success -> {
-                hideLoading()
+                binding.pageState.hide()
                 startCreateDocument(state.data)
             }
             is UiState.Error -> {
-                hideLoading()
+                binding.pageState.hide()
             }
         }
         when (val state = vm.reportExportState.value) {
             UiState.None -> Unit
-            UiState.Loading -> showLoading(getString(com.zero.common.R.string.backup_exporting))
+            UiState.Loading -> showPageLoading(com.zero.common.R.string.backup_exporting)
             is UiState.Success -> {
-                hideLoading()
+                binding.pageState.hide()
                 startCreateDocument(state.data)
             }
             is UiState.Error -> {
-                hideLoading()
+                binding.pageState.hide()
                 ToastUtils.showShort(state.messageFor(requireContext()))
                 vm.resetReportExportState()
             }
         }
         when (val state = vm.documentExportState.value) {
             BackupDocumentExportState.Idle -> Unit
-            BackupDocumentExportState.Writing -> showLoading(getString(com.zero.common.R.string.backup_exporting))
+            BackupDocumentExportState.Writing -> showPageLoading(com.zero.common.R.string.backup_exporting)
             is BackupDocumentExportState.Finished -> {
-                hideLoading()
+                binding.pageState.hide()
                 showDocumentExportResult(state.result)
                 vm.consumeDocumentExportResult()
             }
@@ -232,18 +234,16 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         val epoch = failureDialogEpoch
         val title = getString(if (isImport) com.zero.common.R.string.backup_import_failed
             else com.zero.common.R.string.backup_export_failed)
-        failureDialog = DialogHelper.showAlertDialog(
+        failureDialog = BabyCareAlertDialog.showAlert(
             requireContext(), title, error.messageFor(requireContext()) ?: title
         ).also { popup ->
-            popup.popupInfo.xPopupCallback = object : SimpleCallback() {
-                override fun onDismiss(popupView: BasePopupView?) {
-                    // 重建和离页只撤窗；旧窗口也不能消费后续操作的失败。
-                    if (failureDialogEpoch != epoch || displayedFailure !== error || !canShowImportUi()) return
-                    displayedFailure = null
-                    failureDialog = null
-                    if (isImport && vm.importState.value === error) vm.resetImportState()
-                    if (!isImport && vm.exportState.value === error) vm.resetExportState()
-                }
+            popup.setOnDismissListener {
+                // 重建和离页只撤窗；旧窗口也不能消费后续操作的失败。
+                if (failureDialogEpoch != epoch || displayedFailure !== error || !canShowImportUi()) return@setOnDismissListener
+                displayedFailure = null
+                failureDialog = null
+                if (isImport && vm.importState.value === error) vm.resetImportState()
+                if (!isImport && vm.exportState.value === error) vm.resetExportState()
             }
         }
     }
@@ -334,6 +334,11 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         vm.prepareImport(uri)
     }
 
+    /** 导出 / 导入进行中在页面内显示转圈并挡住操作；超过 300ms 才出现，短操作不闪。 */
+    private fun showPageLoading(@StringRes messageResId: Int) {
+        binding.pageState.showLoading(messageResId, delayMillis = 300L)
+    }
+
     /** 弹窗只是 VM 状态的渲染；隐藏页面和非前台页面不得显示或消费确认。 */
     private fun canShowImportUi(): Boolean = isAdded && view != null && isResumed && !isHidden &&
         mainVm.navTarget.value is NavTarget.Backup
@@ -344,16 +349,16 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             UiState.None -> dismissImportDialog()
             UiState.Loading -> {
                 dismissImportDialog()
-                showLoading(getString(com.zero.common.R.string.backup_import_parsing))
+                showPageLoading(com.zero.common.R.string.backup_import_parsing)
             }
             is UiState.Error -> {
                 dismissImportDialog()
-                hideLoading()
+                binding.pageState.hide()
                 ToastUtils.showShort(state.messageFor(requireContext()))
                 vm.consumeImportPromptError()
             }
             is UiState.Success -> {
-                hideLoading()
+                binding.pageState.hide()
                 val prompt = state.data ?: return
                 if (displayedImportPromptId == prompt.id) return
                 dismissImportDialog()
@@ -363,14 +368,12 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
                     BackupImportPrompt.Step.SELECT_MODE -> showImportModePicker(prompt, epoch)
                     BackupImportPrompt.Step.CONFIRM -> showImportConfirm(prompt, epoch)
                 }.also { popup ->
-                    popup.popupInfo.xPopupCallback = object : SimpleCallback() {
-                        override fun onDismiss(popupView: BasePopupView?) {
-                            // 生命周期清理先递增世代，旧窗口延迟回调不会取消重建后的同一提示。
-                            if (importDialogEpoch != epoch || displayedImportPromptId != prompt.id) return
-                            importDialog = null
-                            displayedImportPromptId = null
-                            if (canShowImportUi()) vm.cancelImport(prompt.id)
-                        }
+                    popup.setOnDismissListener {
+                        // 生命周期清理先递增世代，旧窗口延迟回调不会取消重建后的同一提示。
+                        if (importDialogEpoch != epoch || displayedImportPromptId != prompt.id) return@setOnDismissListener
+                        importDialog = null
+                        displayedImportPromptId = null
+                        if (canShowImportUi()) vm.cancelImport(prompt.id)
                     }
                 }
             }
@@ -383,15 +386,15 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             UiState.None -> dismissImportReportDialog()
             UiState.Loading -> {
                 dismissImportReportDialog()
-                showLoading(getString(com.zero.common.R.string.backup_importing))
+                showPageLoading(com.zero.common.R.string.backup_importing)
             }
             is UiState.Success -> {
-                hideLoading()
+                binding.pageState.hide()
                 showImportReport(state.data)
             }
             is UiState.Error -> {
                 dismissImportReportDialog()
-                hideLoading()
+                binding.pageState.hide()
             }
         }
         renderBackupFailure()
@@ -401,12 +404,12 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         importDialogEpoch == epoch && displayedImportPromptId == prompt.id && canShowImportUi()
 
     /** 合并在首位并默认选中，覆盖必须经过明确选择和第二次确认。 */
-    private fun showImportModePicker(prompt: BackupImportPrompt, epoch: Long): BasePopupView =
-        DialogHelper.showChoiceSheet(
+    private fun showImportModePicker(prompt: BackupImportPrompt, epoch: Long): BabyCareDialogHandle =
+        BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.backup_import_confirm_title),
             options = listOf(BackupImportMode.MERGE, BackupImportMode.OVERWRITE).map {
-                DialogHelper.PickerOption(
+                ChoiceOption(
                     value = it,
                     label = getString(it.labelResId)
                 )
@@ -426,7 +429,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     /**
      * 导入确认弹窗
      */
-    private fun showImportConfirm(prompt: BackupImportPrompt, epoch: Long): BasePopupView {
+    private fun showImportConfirm(prompt: BackupImportPrompt, epoch: Long): BabyCareDialogHandle {
         val mode = prompt.mode
         val preview = prompt.preview
         val modeLabel = getString(mode.labelResId)
@@ -443,7 +446,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             preview.eventCount,
             preview.childDailyCount
         )
-        return DialogHelper.showConfirmDialog(
+        return BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.backup_import_confirm_title),
             content = content,
@@ -484,19 +487,17 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             report.childDailyInserted,
             report.childDailyUpdated
         )
-        importReportDialog = DialogHelper.showAlertDialog(
+        importReportDialog = BabyCareAlertDialog.showAlert(
             context = requireContext(),
             title = getString(com.zero.common.R.string.backup_import_report_title),
             content = content
         ).also { popup ->
-            popup.popupInfo.xPopupCallback = object : SimpleCallback() {
-                override fun onDismiss(popupView: BasePopupView?) {
-                    // 旋转、隐藏和旧窗口的回调不消费收据；只有当前页面的真实关闭才确认已读。
-                    if (importReportEpoch != epoch || displayedImportCommitId != committed.commitId || !canShowImportUi()) return
-                    displayedImportCommitId = null
-                    importReportDialog = null
-                    vm.consumeImportResult(committed.commitId)
-                }
+            popup.setOnDismissListener {
+                // 旋转、隐藏和旧窗口的回调不消费收据；只有当前页面的真实关闭才确认已读。
+                if (importReportEpoch != epoch || displayedImportCommitId != committed.commitId || !canShowImportUi()) return@setOnDismissListener
+                displayedImportCommitId = null
+                importReportDialog = null
+                vm.consumeImportResult(committed.commitId)
             }
         }
     }
@@ -538,21 +539,19 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         }
         reportActionDialog = when (prompt.action) {
             BackupReportPrompt.Action.DETAIL -> showReportDetail(requireNotNull(item), confirm, cancel)
-            BackupReportPrompt.Action.DELETE -> DialogHelper.showConfirmDialog(
+            BackupReportPrompt.Action.DELETE -> BabyCareAlertDialog.showConfirm(
                 requireContext(), getString(com.zero.common.R.string.backup_report_delete_title),
                 getString(com.zero.common.R.string.backup_report_delete_confirm_format, requireNotNull(item).fileName),
                 onConfirm = confirm, onCancel = cancel
             )
-            BackupReportPrompt.Action.CLEAR -> DialogHelper.showConfirmDialog(
+            BackupReportPrompt.Action.CLEAR -> BabyCareAlertDialog.showConfirm(
                 requireContext(), getString(com.zero.common.R.string.backup_report_clear_title),
                 getString(com.zero.common.R.string.backup_report_clear_confirm),
                 onConfirm = confirm, onCancel = cancel
             )
         }.also { popup ->
-            popup.popupInfo.xPopupCallback = object : SimpleCallback() {
-                override fun onDismiss(popupView: BasePopupView?) {
-                    if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id)
-                }
+            popup.setOnDismissListener {
+                if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id)
             }
         }
     }
@@ -567,7 +566,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         binding.tvReportEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
     }
 
-    private fun showReportDetail(item: BackupReportItem, confirm: () -> Unit, cancel: () -> Unit): BasePopupView {
+    private fun showReportDetail(item: BackupReportItem, confirm: () -> Unit, cancel: () -> Unit): BabyCareDialogHandle {
         val report = requireNotNull(item.report)
         val modeLabel = when (report.strategy) {
             com.zero.babydata.backup.BackupImportStrategy.OVERWRITE ->
@@ -590,7 +589,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             report.childDailyInserted,
             report.childDailyUpdated
         )
-        return DialogHelper.showConfirmDialog(
+        return BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.backup_import_report_detail_title),
             content = content,
@@ -602,7 +601,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     }
 
     private fun showExportHint(fileName: String, hintResId: Int) {
-        DialogHelper.showAlertDialog(
+        BabyCareAlertDialog.showAlert(
             context = requireContext(),
             title = getString(com.zero.common.R.string.tip),
             content = getString(hintResId, fileName)
@@ -614,11 +613,11 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
      */
     private fun showDedupPicker(current: Int) {
         val options = vm.getAllowedDedupMinutes()
-        DialogHelper.showChoiceSheet(
+        BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.backup_dedup_title),
             options = options.map {
-                DialogHelper.PickerOption(
+                ChoiceOption(
                     value = it,
                     label = formatDedupMinutes(it)
                 )
@@ -659,7 +658,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         // Activity 重建、系统选择器和离开前台都只撤下窗口，不取消用户正在确认的导入。
         dismissImportDialog()
         dismissImportReportDialog()
-        hideLoading()
+        binding.pageState.hide()
         super.onPause()
     }
 
@@ -670,7 +669,8 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             dismissReportActionDialog()
             dismissImportDialog()
             dismissImportReportDialog()
-            hideLoading()
+            // 启动时页面以隐藏状态加入，此时还没有视图。
+            if (view != null) binding.pageState.hide()
         } else {
             renderImportPrompt()
             renderImportResult()

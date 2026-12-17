@@ -56,7 +56,6 @@ dependencies {
     implementation(libs.androidx.recyclerview)
 //    implementation(libs.baserecyclerviewadapterhelper)
     implementation(libs.material)
-    implementation(libs.xpopup)
     implementation(libs.fragment.ktx)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.kotlinx.coroutines.android)

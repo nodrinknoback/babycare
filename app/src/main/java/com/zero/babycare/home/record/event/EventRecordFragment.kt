@@ -65,7 +65,9 @@ import com.zero.common.ext.launchInLifecycle
 import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareDateTimeSheet
+import com.zero.components.dialog.DateTimeMode
 import com.zero.components.touch.HorizontalNestedScrollTouchDelegate
 import com.zero.components.widget.ToolbarAction
 import java.text.SimpleDateFormat
@@ -566,7 +568,7 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
     private fun showDiscardTimerDialog() {
         val snapshot = currentPersistentTimer()?.snapshot ?: return
         val expectedDraft = draftId
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(), title = getString(R.string.timer_discard),
             content = getString(R.string.timer_discard_confirm),
             confirmText = getString(R.string.timer_discard), cancelText = getString(R.string.cancel),
@@ -682,15 +684,15 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
         val expectedView = view
         val expectedDraft = draftId
         val expectedType = vm.selectedSubtype.value?.type
-        DialogHelper.showDateTimeSheet(
+        BabyCareDateTimeSheet.show(
             context = requireContext(),
             title = getString(R.string.select_time),
             initialTime = vm.eventTime.value,
-            mode = DialogHelper.DateTimeMode.DATE_TIME,
+            mode = DateTimeMode.DATE_TIME,
             maxTime = System.currentTimeMillis(),
             onConfirm = { timestamp ->
                 if (view !== expectedView || isHidden || draftId != expectedDraft ||
-                    vm.selectedSubtype.value?.type != expectedType) return@showDateTimeSheet
+                    vm.selectedSubtype.value?.type != expectedType) return@show
                 hasUnsavedChanges = true
                 val subtype = vm.selectedSubtype.value
                 if (subtype != null && EventType.hasDuration(subtype.type) && vm.durationStartTime.value != null) {
@@ -1490,7 +1492,7 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
         val record = editingRecord ?: return
         if (vm.mutation.isPending) return
         val target = mutationTarget(record.babyId)
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(R.string.delete_record),
             content = getString(R.string.delete_record_confirm),
@@ -1696,7 +1698,7 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
 
     private fun handleBack() {
         if (hasUnsavedChanges || RecordDraftState.inputValues(binding.root) != cleanInputs) {
-            DialogHelper.showConfirmDialog(
+            BabyCareAlertDialog.showConfirm(
                 context = requireContext(),
                 title = getString(R.string.tip),
                 content = getString(if (currentPersistentTimer()?.snapshot != null)

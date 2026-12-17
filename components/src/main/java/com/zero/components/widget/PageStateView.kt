@@ -25,7 +25,29 @@ class PageStateView @JvmOverloads constructor(
         visibility = View.GONE
     }
 
-    fun showLoading(@StringRes messageResId: Int) {
+    /** 等待显示加载态的任务；显示其他状态或隐藏时撤销，避免短操作闪一下转圈。 */
+    private var pendingLoading: Runnable? = null
+
+    /**
+     * 显示加载态。
+     *
+     * @param delayMillis 大于 0 时延迟显示，操作在此之前结束就不出现转圈（交互规范：加载超过 300ms 才显示）
+     */
+    fun showLoading(@StringRes messageResId: Int, delayMillis: Long = 0L) {
+        cancelPendingLoading()
+        if (delayMillis > 0 && visibility != View.VISIBLE) {
+            val task = Runnable {
+                pendingLoading = null
+                renderLoading(messageResId)
+            }
+            pendingLoading = task
+            postDelayed(task, delayMillis)
+            return
+        }
+        renderLoading(messageResId)
+    }
+
+    private fun renderLoading(@StringRes messageResId: Int) {
         visibility = View.VISIBLE
         binding.progressState.visibility = View.VISIBLE
         binding.tvStateMessage.setText(messageResId)
@@ -33,11 +55,17 @@ class PageStateView @JvmOverloads constructor(
         binding.tvStateAction.setOnClickListener(null)
     }
 
+    private fun cancelPendingLoading() {
+        pendingLoading?.let(::removeCallbacks)
+        pendingLoading = null
+    }
+
     fun showMessage(
         message: CharSequence,
         actionText: CharSequence? = null,
         onAction: (() -> Unit)? = null
     ) {
+        cancelPendingLoading()
         visibility = View.VISIBLE
         binding.progressState.visibility = View.GONE
         binding.tvStateMessage.text = message
@@ -49,7 +77,13 @@ class PageStateView @JvmOverloads constructor(
     }
 
     fun hide() {
+        cancelPendingLoading()
         visibility = View.GONE
         binding.tvStateAction.setOnClickListener(null)
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelPendingLoading()
+        super.onDetachedFromWindow()
     }
 }

@@ -28,20 +28,6 @@ dependencyResolutionManagement {
 
         google()
         mavenCentral()
-
-        // JitPack 仅允许解析项目实际使用的 XPopup 依赖，避免扩大制品来源范围。
-        exclusiveContent {
-            forRepository {
-                maven {
-                    name = "JitPack"
-                    url = uri("https://jitpack.io")
-                }
-            }
-            filter {
-                includeGroup("com.github.li-xiaojun")
-            }
-        }
-
     }
 }
 

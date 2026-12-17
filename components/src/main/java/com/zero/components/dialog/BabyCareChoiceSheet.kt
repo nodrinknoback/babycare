@@ -1,85 +1,85 @@
-package com.zero.components.base.util
+package com.zero.components.dialog
 
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.util.TypedValue
+import android.os.Bundle
 import android.view.Gravity
-import android.view.MotionEvent
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
-import androidx.core.widget.TextViewCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.widget.TextViewCompat
+import com.zero.common.ext.getThemeColor
+import com.zero.common.ext.getThemeDrawable
 import com.zero.components.R
 import kotlin.math.max
 
+/** 单选面板的一个选项：value 交给业务层，label 是已本地化的展示文案。 */
+data class ChoiceOption<T>(
+    val value: T,
+    val label: String
+)
+
 /**
- * BabyCare 统一单选 Sheet。
+ * 单选面板：少量固定选项用列表而不是滚轮，选中项加粗并在尾部打勾，点「确定」才提交。
  *
- * 低数量选项不再使用滚轮或描边选中块，避免局部高亮破坏列表整体感；业务页只提交最终确认值。
+ * 用于性别、血型、单位、去重时间窗、导入方式等。取消回调只在点「取消」时触发，
+ * 返回键、点外部和下拉关闭只触发 [BabyCareDialogHandle.setOnDismissListener]。
  */
-internal class BabyCareChoicePopup<T>(
-    context: Context,
-    private val title: String,
-    private val items: List<DialogHelper.PickerOption<T>>,
-    initialIndex: Int,
-    private val onSelected: (T) -> Unit,
-    private val onCancel: (() -> Unit)? = null
-) : BabyCareBottomSheetPopup(context) {
+class BabyCareChoiceSheet<T> : BabyCareSheet() {
 
-    private var selectedIndex: Int = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
-    private lateinit var contentTouchArea: View
+    private class Spec<T>(
+        val title: String,
+        val options: List<ChoiceOption<T>>,
+        val onSelected: (T) -> Unit,
+        val onCancel: (() -> Unit)?
+    )
 
-    override fun getImplLayoutId(): Int = R.layout.popup_babycare_choice_sheet
+    private var spec: Spec<T>? = null
+    private var selectedIndex = 0
+    private var optionContainer: LinearLayout? = null
 
-    override fun getMaxHeight(): Int {
-        // 按宿主实际窗口扣除系统安全区，横屏/分屏不能用整张选项列表撑高底部弹层。
-        val decor = activity?.window?.decorView
-        val windowHeight = decor?.height?.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-        val insets = decor?.let(ViewCompat::getRootWindowInsets)
-            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        return (windowHeight - (insets?.top ?: 0) - (insets?.bottom ?: 0)).coerceAtLeast(1)
-    }
+    override fun hasContent(): Boolean = spec != null
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (::contentTouchArea.isInitialized) {
-            protectSheetDragForContentTouch(event, contentTouchArea)
-        }
-        return super.dispatchTouchEvent(event)
-    }
+    override fun onCreateSheetView(inflater: LayoutInflater, container: ViewGroup): View =
+        inflater.inflate(R.layout.sheet_babycare_choice, container, false)
 
-    override fun onCreate() {
-        super.onCreate()
-        contentTouchArea = findViewById(R.id.choice_scroll)
-        ViewCompat.setAccessibilityPaneTitle(findViewById(R.id.option_container), title)
-        findViewById<TextView>(R.id.tv_cancel).setOnClickListener {
-            onCancel?.invoke()
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val spec = spec ?: return
+        val container = view.findViewById<LinearLayout>(R.id.option_container)
+        optionContainer = container
+        ViewCompat.setAccessibilityPaneTitle(container, spec.title)
+        protectFromSheetDrag(view.findViewById(R.id.choice_scroll))
+        view.findViewById<TextView>(R.id.tv_cancel).setOnClickListener {
+            spec.onCancel?.invoke()
             dismiss()
         }
-        findViewById<TextView>(R.id.tv_confirm).setOnClickListener {
-            items.getOrNull(selectedIndex)?.value?.let(onSelected)
+        view.findViewById<TextView>(R.id.tv_confirm).setOnClickListener {
+            spec.options.getOrNull(selectedIndex)?.value?.let(spec.onSelected)
             dismiss()
         }
-        renderOptions()
-    }
-
-    private fun renderOptions() {
-        val container = findViewById<LinearLayout>(R.id.option_container)
-        container.removeAllViews()
-        items.forEachIndexed { index, item ->
-            container.addView(createOptionRow(index, item, index == items.lastIndex))
+        spec.options.forEachIndexed { index, item ->
+            container.addView(createOptionRow(container.context, index, item, index == spec.options.lastIndex))
         }
     }
 
-    private fun createOptionRow(index: Int, item: DialogHelper.PickerOption<T>, isLast: Boolean): View {
+    override fun onDestroyView() {
+        optionContainer = null
+        super.onDestroyView()
+    }
+
+    private fun createOptionRow(context: Context, index: Int, item: ChoiceOption<T>, isLast: Boolean): View {
         val isSelected = index == selectedIndex
+        val resources = context.resources
         val horizontalPadding = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
         val gap = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_medium)
         val iconSize = resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_size_standard)
@@ -127,7 +127,7 @@ internal class BabyCareChoicePopup<T>(
             TextViewCompat.setTextAppearance(this, com.zero.common.R.style.TextAppearance_BabyCare_Body1)
             // 两侧对称保留勾选图标宽度，长选项换行增高且不会与尾部图标重叠。
             setPaddingRelative(iconSize + gap, gap, iconSize + gap, gap)
-            setTextColor(context.resolveThemeColor(com.zero.common.R.attr.colorTextPrimary))
+            setTextColor(context.getThemeColor(com.zero.common.R.attr.colorTextPrimary))
             typeface = Typeface.create(
                 if (isSelected) "sans-serif-medium" else "sans-serif",
                 Typeface.NORMAL
@@ -142,7 +142,7 @@ internal class BabyCareChoicePopup<T>(
         row.addView(AppCompatImageView(context).apply {
             visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
             setImageResource(com.zero.common.R.drawable.ic_check)
-            imageTintList = ColorStateList.valueOf(context.resolveThemeColor(com.zero.common.R.attr.colorBrandForeground))
+            imageTintList = ColorStateList.valueOf(context.getThemeColor(com.zero.common.R.attr.colorBrandForeground))
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = null
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -170,8 +170,8 @@ internal class BabyCareChoicePopup<T>(
     }
 
     private fun refreshSelection() {
-        val container = findViewById<LinearLayout>(R.id.option_container)
-        for (index in items.indices) {
+        val container = optionContainer ?: return
+        for (index in 0 until container.childCount) {
             val row = (container.getChildAt(index) as LinearLayout).getChildAt(0) as FrameLayout
             val selected = index == selectedIndex
             (row.getChildAt(0) as TextView).typeface = Typeface.create(
@@ -182,15 +182,26 @@ internal class BabyCareChoicePopup<T>(
         }
     }
 
-}
+    companion object {
 
-internal fun Context.resolveThemeColor(attr: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attr, typedValue, true)
-    return if (typedValue.resourceId != 0) getColor(typedValue.resourceId) else typedValue.data
-}
-
-private fun Context.getThemeDrawable(attr: Int) = TypedValue().let { typedValue ->
-    theme.resolveAttribute(attr, typedValue, true)
-    getDrawable(typedValue.resourceId)
+        /**
+         * 弹出单选面板。[selectedValue] 不在选项里时默认选中第一项。
+         *
+         * @param context 页面或 Activity 的 Context，面板挂在它所属 Activity 上
+         */
+        fun <T> show(
+            context: Context,
+            title: String,
+            options: List<ChoiceOption<T>>,
+            selectedValue: T? = null,
+            onSelected: (T) -> Unit,
+            onCancel: (() -> Unit)? = null
+        ): BabyCareDialogHandle {
+            val sheet = BabyCareChoiceSheet<T>()
+            sheet.spec = Spec(title, options, onSelected, onCancel)
+            sheet.selectedIndex = options.indexOfFirst { it.value == selectedValue }.coerceAtLeast(0)
+            sheet.showIn(context)
+            return sheet
+        }
+    }
 }

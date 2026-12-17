@@ -324,11 +324,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     /** 当前宝宝变化时同步侧栏与主题，包括备份覆盖导入后的数据域切换。 */
     private fun observeCurrentBaby() {
         launchInLifecycle {
-            var popup: com.lxj.xpopup.core.BasePopupView? = null
+            var popup: com.zero.components.dialog.BabyCareDialogHandle? = null
             try {
                 vm.babyLoadFailed.collect { failed ->
                     popup?.dismiss()
-                    popup = if (failed) com.zero.components.base.util.DialogHelper.showConfirmDialog(
+                    popup = if (failed) com.zero.components.dialog.BabyCareAlertDialog.showConfirm(
                         this@MainActivity,
                         getString(com.zero.common.R.string.data_load_failed),
                         getString(com.zero.common.R.string.record_load_retry_message),

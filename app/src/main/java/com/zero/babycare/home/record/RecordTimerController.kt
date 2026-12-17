@@ -3,12 +3,14 @@ package com.zero.babycare.home.record
 import android.content.Context
 import android.view.View
 import com.blankj.utilcode.util.ToastUtils
-import com.lxj.xpopup.core.BasePopupView
 import com.zero.common.R
 import com.zero.common.util.DateUtils
 import com.zero.common.util.TimerClock
 import com.zero.common.util.TimerClockSnapshot
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareDateTimeSheet
+import com.zero.components.dialog.DateTimeMode
+import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.widget.RecordView
 import com.zero.components.widget.RecordView.RecordState
 import com.zero.components.widget.TimeEditText
@@ -48,7 +50,7 @@ class RecordTimerController(
 
     private var pausedEndTimestamp = 0L
     private var pendingTimerStart: Runnable? = null
-    private var pendingPopup: BasePopupView? = null
+    private var pendingPopup: BabyCareDialogHandle? = null
     private var callbackGeneration = 0L
     private var disposed = false
     private var renderedStart: Long = 0L
@@ -401,7 +403,7 @@ class RecordTimerController(
     private fun showResumeTimerConfirmDialog() {
         dismissPendingUi()
         val generation = callbackGeneration
-        pendingPopup = DialogHelper.showConfirmDialog(
+        pendingPopup = BabyCareAlertDialog.showConfirm(
             context = context,
             title = context.getString(R.string.continue_timing),
             content = context.getString(R.string.end_time_will_be_cleared),
@@ -439,10 +441,11 @@ class RecordTimerController(
 
         dismissPendingUi()
         val generation = callbackGeneration
-        pendingPopup = DialogHelper.showDateTimeSecondSheet(
+        pendingPopup = BabyCareDateTimeSheet.show(
             context = context,
             title = context.getString(R.string.select_time),
             initialTime = initialTime,
+            mode = DateTimeMode.DATE_TIME_SECOND,
             minTime = effectiveMinTime,
             maxTime = now,
             onConfirm = { timestamp ->
@@ -515,7 +518,7 @@ class RecordTimerController(
     fun showReviewConfirmation(onConfirm: () -> Unit) {
         dismissPendingUi()
         val generation = callbackGeneration
-        pendingPopup = DialogHelper.showConfirmDialog(context,
+        pendingPopup = BabyCareAlertDialog.showConfirm(context,
             context.getString(R.string.timer_review_title), context.getString(R.string.timer_review_required),
             context.getString(R.string.confirm), context.getString(R.string.cancel), onConfirm = {
                 if (!disposed && callbackGeneration == generation && timerView.isShown) onConfirm()

@@ -97,6 +97,9 @@
         <item name="chipStyle">@style/Widget.BabyCare.Chip</item>
         <item name="snackbarStyle">@style/Widget.BabyCare.Snackbar</item>
         <item name="circularProgressIndicatorStyle">@style/Widget.BabyCare.CircularProgressIndicator</item>
+        <!-- 底部面板与提示框（components/dialog）从这两个 overlay 取样式 -->
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.BabyCare.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.BabyCare.Alert</item>
 
         <!-- 滚动条：不要删除 -->
         <item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb_vertical</item>
@@ -147,6 +150,44 @@
     <style name="Widget.BabyCare.Chip" parent="Widget.Material3.Chip.Filter" />
     <style name="Widget.BabyCare.Snackbar" parent="Widget.Material3.Snackbar" />
     <style name="Widget.BabyCare.CircularProgressIndicator" parent="Widget.Material3.CircularProgressIndicator" />
+
+    <!-- 底部面板：顶部 24dp 圆角、表层底色，平板上限宽 560dp 居中；遮罩深度沿用旧弹层，P1 再按新规范调整 -->
+    <style name="ThemeOverlay.BabyCare.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.BabyCare.BottomSheet.Modal</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+    </style>
+    <style name="Widget.BabyCare.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Sheet</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="android:maxWidth">@dimen/picker_sheet_max_width</item>
+    </style>
+    <style name="ShapeAppearance.BabyCare.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <!-- 提示框：沿用旧弹窗的 16dp 圆角与卡片底色，四周不留 inset，宽度由 BabyCareAlertDialog 按窗口计算 -->
+    <style name="ThemeOverlay.BabyCare.Alert" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.BabyCare</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+    </style>
+    <style name="MaterialAlertDialog.BabyCare" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">?attr/primary_bg_default</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Dialog</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="backgroundInsetStart">0dp</item>
+        <item name="backgroundInsetEnd">0dp</item>
+        <item name="backgroundInsetTop">0dp</item>
+        <item name="backgroundInsetBottom">0dp</item>
+    </style>
+    <style name="ShapeAppearance.BabyCare.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
 
     <style name="divide_horizontal_line">
         <item name="android:layout_width">match_parent</item>

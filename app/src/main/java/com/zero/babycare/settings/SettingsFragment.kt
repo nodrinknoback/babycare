@@ -25,7 +25,9 @@ import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.common.ext.getThemeColor
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareChoiceSheet
+import com.zero.components.dialog.ChoiceOption
 
 /**
  * 设置页面
@@ -47,7 +49,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     private val heightUnitRow get() = binding.rowHeightUnit
     private val versionRow get() = binding.rowVersion
     private val privacyRow get() = binding.rowPrivacy
-    private var privacyPopup: com.lxj.xpopup.core.BasePopupView? = null
+    private var privacyPopup: com.zero.components.dialog.BabyCareDialogHandle? = null
     private val languageRow get() = binding.rowLanguage
     private val backupRow get() = binding.rowBackup
     private val familyRow get() = binding.rowFamily
@@ -113,7 +115,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         // 政策全文随安装包提供，离线也能查看；与公开网页使用同一份多语言源数据。
         privacyRow.root.setOnClickListener {
             privacyPopup?.dismiss()
-            privacyPopup = DialogHelper.showAlertDialog(requireContext(),
+            privacyPopup = BabyCareAlertDialog.showAlert(requireContext(),
                 localizedString(com.zero.common.R.string.privacy_policy_title),
                 localizedString(com.zero.common.R.string.privacy_policy_body),
                 contentGravity = android.view.Gravity.START)
@@ -200,7 +202,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     /** 系统总开关、渠道关闭或永久拒绝均提供可恢复入口，避免出现无法生效的“已开启”。 */
     private fun showNotificationSettingsDialog() {
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.settings_reminder),
             content = getString(com.zero.common.R.string.settings_notifications_blocked),
@@ -285,11 +287,11 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
      */
     private fun showLanguagePicker(current: LanguageOption) {
         val options = LanguageOption.values().toList()
-        DialogHelper.showChoiceSheet(
+        BabyCareChoiceSheet.show(
             context = requireContext(),
             title = localizedString(com.zero.common.R.string.settings_language),
             options = options.map {
-                DialogHelper.PickerOption(
+                ChoiceOption(
                     value = it,
                     label = localizedString(it.labelResId)
                 )
@@ -312,7 +314,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         current: T,
         onSelected: (T) -> Unit
     ) where T : Enum<T> {
-        DialogHelper.showChoiceSheet(
+        BabyCareChoiceSheet.show(
             context = requireContext(),
             title = title,
             options = options.map { option ->
@@ -322,7 +324,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
                     is HeightUnit -> option.labelResId
                     else -> null
                 }
-                DialogHelper.PickerOption(
+                ChoiceOption(
                     value = option,
                     label = labelResId?.let { localizedString(it) } ?: ""
                 )

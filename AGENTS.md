@@ -37,7 +37,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
    - 宝宝主题只有 `AppTheme.Boy` 和 `AppTheme.Girl`，性别未知时使用 Boy；`AppTheme` 只作父主题。
    - 喂养、睡眠、排泄、健康、成长、里程碑使用固定的业务功能色（`feeding_primary`、`sleep_primary`、`event_*`），不随主题变化。
    - 字号只用 `TextAppearance.BabyCare.*`，缺少层级时扩展它，不新增 `sp_N`。尺寸先用 `common` 的语义 dimen；从设计稿还原且没有可复用语义的几何尺寸，用 `common` 的 `dp_N`（如 `@dimen/dp_28`）。
-6. **依赖按模块表的方向**。新增三方库写入 `gradle/libs.versions.toml`，并先确认现有能力（AndroidX、Material、Room、WorkManager、MMKV、Gson、XPopup、utilcodex、`baby_recyclerview`）不够用；版本目录中的 `statelayout`、`baserecyclerviewadapterhelper` 未被使用，列表一律用 `baby_recyclerview`。
+6. **依赖按模块表的方向**。新增三方库写入 `gradle/libs.versions.toml`，并先确认现有能力（AndroidX、Material、Room、WorkManager、MMKV、Gson、utilcodex、`baby_recyclerview`）不够用；版本目录中的 `statelayout`、`baserecyclerviewadapterhelper` 未被使用，列表一律用 `baby_recyclerview`。
 7. **凭据不入库**。SDK 路径、签名、密钥和账号只放 `local.properties`、本地 Gradle properties 或环境变量。
 
 ## 架构约定
@@ -69,7 +69,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |
-| 通用 UI | `components`：`BaseToolbar`、`PageStateView`、`AdaptiveRowLayout`、`AdaptiveTrailingLayout`、`WrappingRadioGroup`、`ConfirmPopup`、`BabyCareChoicePopup`、`RecordTimerPanelView`、`TimeEditText` |
+| 通用 UI | `components`：`BaseToolbar`、`PageStateView`、`AdaptiveRowLayout`、`AdaptiveTrailingLayout`、`WrappingRadioGroup`、`dialog/`（`BabyCareAlertDialog`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`）、`RecordTimerPanelView`、`TimeEditText` |
 
 ## 构建
 

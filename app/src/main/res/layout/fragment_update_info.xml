@@ -509,4 +509,16 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- 保存中的页面内加载：盖住表单并挡住点击，顶栏返回仍可用。 -->
+    <com.zero.components.widget.PageStateView
+        android:id="@+id/pageState"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

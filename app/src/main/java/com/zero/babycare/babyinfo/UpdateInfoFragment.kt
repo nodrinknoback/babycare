@@ -17,8 +17,12 @@ import com.zero.babydata.entity.BabyInfo
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.util.BabyGender
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
-import com.lxj.xpopup.core.BasePopupView
+import com.zero.components.dialog.BabyCareAlertDialog
+import com.zero.components.dialog.BabyCareChoiceSheet
+import com.zero.components.dialog.BabyCareDateTimeSheet
+import com.zero.components.dialog.ChoiceOption
+import com.zero.components.dialog.DateTimeMode
+import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.widget.ToolbarAction
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,7 +69,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     private var initialSnapshot = BabyInfoFormSnapshot()
     private var activeTargetKey: String? = null
     private var isRestoringForm = false
-    private var formDialog: BasePopupView? = null
+    private var formDialog: BabyCareDialogHandle? = null
     private var birthdayTimestamp: Long? = null
     private var birthdayTimestampText = ""
 
@@ -144,7 +148,8 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         if (hidden) {
             formDialog?.dismiss()
             formDialog = null
-            hideLoading()
+            // 启动时页面以隐藏状态加入，此时还没有视图。
+            if (view != null) binding.pageState.hide()
         }
     }
 
@@ -167,15 +172,18 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     override fun onPause() {
         formDialog?.dismiss()
         formDialog = null
-        hideLoading()
+        binding.pageState.hide()
         super.onPause()
     }
 
     private fun renderSaveState(state: BabyInfoSaveState) {
         if (state is BabyInfoSaveState.Saving) {
-            if (!isHidden && mainVm.navTarget.value == state.target) showLoading()
+            // 保存中在页面内转圈并挡住表单，超过 300ms 才出现。
+            if (!isHidden && mainVm.navTarget.value == state.target) {
+                binding.pageState.showLoading(com.zero.common.R.string.loading, delayMillis = 300L)
+            }
         } else {
-            hideLoading()
+            binding.pageState.hide()
         }
         if (state is BabyInfoSaveState.Finished) {
             val belongs = !isHidden && state.belongsTo(vm.getDraft(state.target.key()), mainVm.navTarget.value)
@@ -409,7 +417,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         if (mainVm.isDeletingBaby(baby.babyId) || vm.isSavePending) return
         val acceptsCallback = currentFormGuard()
 
-        formDialog = DialogHelper.showConfirmDialog(
+        formDialog = BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.delete_baby),
             content = getString(com.zero.common.R.string.delete_baby_confirm, baby.name),
@@ -439,7 +447,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             }
         }
         if (currentSnapshot() == initialSnapshot) leave()
-        else formDialog = DialogHelper.showConfirmDialog(
+        else formDialog = BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.tip),
             content = getString(com.zero.common.R.string.unsaved_record_tip),
@@ -463,12 +471,12 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
 
     private fun showGenderDialog() {
         val acceptsCallback = currentFormGuard()
-        formDialog = DialogHelper.showChoiceSheet(
+        formDialog = BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyGender),
             options = listOf(
-                DialogHelper.PickerOption(BabyGender.BOY, getString(com.zero.common.R.string.boy)),
-                DialogHelper.PickerOption(BabyGender.GIRL, getString(com.zero.common.R.string.girl))
+                ChoiceOption(BabyGender.BOY, getString(com.zero.common.R.string.boy)),
+                ChoiceOption(BabyGender.GIRL, getString(com.zero.common.R.string.girl))
             ),
             selectedValue = selectedGenderCode.takeIf { it.isNotBlank() },
             onSelected = { code ->
@@ -494,10 +502,10 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             getString(com.zero.common.R.string.blood_type_o),
             getString(com.zero.common.R.string.blood_type_unknown)
         )
-        formDialog = DialogHelper.showChoiceSheet(
+        formDialog = BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyBloodType),
-            options = labels.map { DialogHelper.PickerOption(it, it) },
+            options = labels.map { ChoiceOption(it, it) },
             selectedValue = binding.etBloodType.text?.toString()?.takeIf { it.isNotBlank() },
             onSelected = {
                 if (acceptsCallback()) {
@@ -521,11 +529,11 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         val initialTime = vm.resolveBirthdayTimestamp(currentSnapshot())
             ?: System.currentTimeMillis()
 
-        formDialog = DialogHelper.showDateTimeSheet(
+        formDialog = BabyCareDateTimeSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyBirthday),
             initialTime = initialTime,
-            mode = DialogHelper.DateTimeMode.DATE_TIME,
+            mode = DateTimeMode.DATE_TIME,
             maxTime = System.currentTimeMillis(),
             onConfirm = { timestamp ->
                 if (acceptsCallback()) {

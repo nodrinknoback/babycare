@@ -20,7 +20,7 @@ import com.zero.babydata.entity.BabyInfo
 import com.zero.common.util.BabyGender
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.widget.ToolbarAction
 
 /**
@@ -140,7 +140,7 @@ class AllChildrenFragment : BaseFragment<FragmentAllChildrenBinding>(), BackPres
      * 删除宝宝
      */
     private fun deleteBaby(baby: BabyInfo) {
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = localizedString(com.zero.common.R.string.delete_baby),
             content = localizedString(com.zero.common.R.string.delete_baby_confirm, baby.name),

@@ -21,7 +21,7 @@ import com.zero.common.ext.launchInLifecycle
 import kotlinx.coroutines.flow.combine
 import java.util.UUID
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.widget.RecordView.RecordState
 import com.zero.components.widget.ToolbarAction
 
@@ -336,7 +336,7 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
                 binding.btn.setActions(listOf(ToolbarAction(text = label, contentDescription = label,
                     enabled = !timerBusy && !mutationInProgress))) {
                     val expectedSession = timerController?.ongoingSessionId
-                    DialogHelper.showConfirmDialog(requireContext(), getString(R.string.timer_discard),
+                    BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.timer_discard),
                         getString(R.string.timer_discard_confirm), getString(R.string.timer_discard), getString(R.string.cancel),
                         onConfirm = {
                             if (expectedSession == timerController?.ongoingSessionId && !isHidden) {
@@ -482,7 +482,7 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
         val record = editingRecord ?: return
         if (vm.mutation.isPending) return
         val target = mutationTarget(record.babyId)
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(R.string.delete_record),
             content = getString(R.string.delete_record_confirm),
@@ -671,14 +671,14 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
             val expectedDraftId = draftId
             val expectedBabyId = currentDraftBabyId()
             val expectedSessionId = timerController?.ongoingSessionId
-            DialogHelper.showConfirmDialog(
+            BabyCareAlertDialog.showConfirm(
                 context = requireContext(),
                 title = getString(R.string.tip),
                 content = getString(if (expectedSessionId != null) R.string.timer_leave_tip else R.string.unsaved_record_tip),
                 confirmText = getString(R.string.confirm),
                 cancelText = getString(R.string.cancel),
                 onConfirm = {
-                    if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirmDialog
+                    if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirm
                     hasUnsavedChanges = false
                     mainVm.navigateTo(getReturnTarget())
                 }

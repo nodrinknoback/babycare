@@ -3,14 +3,10 @@ package com.zero.components.base
 import android.os.Bundle
 import android.view.View
 import androidx.viewbinding.ViewBinding
-import com.lxj.xpopup.core.BasePopupView
-import com.lxj.xpopup.impl.LoadingPopupView
-import com.zero.components.base.util.DialogHelper
 import com.zero.common.ext.launchInLifecycle
 import kotlinx.coroutines.Job
 
 open class BaseFragment<VB : ViewBinding> : BaseBindingFragment<VB>() {
-    private var loadingPop: BasePopupView? = null
     private var keyboardSafeScrollDelegate: KeyboardSafeScrollDelegate? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -35,27 +31,9 @@ open class BaseFragment<VB : ViewBinding> : BaseBindingFragment<VB>() {
     protected fun launchInLifecycle(block: suspend () -> Unit): Job =
         viewLifecycleOwner.launchInLifecycle(block = block)
 
-
-
-    protected fun showLoading(title: String? = null) {
-        if (loadingPop == null) {
-            loadingPop = DialogHelper.generateLoadingDialog(requireContext(), title)
-        }
-
-        if (loadingPop?.isShow != true) {
-            loadingPop?.show()
-        }
-    }
-
-    protected fun hideLoading() {
-        loadingPop?.takeIf { it.isShow }?.dismiss()
-    }
-
     override fun onDestroyView() {
         keyboardSafeScrollDelegate?.dispose()
         keyboardSafeScrollDelegate = null
         super.onDestroyView()
-        loadingPop?.dismiss()
-        loadingPop = null
     }
 }

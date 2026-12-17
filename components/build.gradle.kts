@@ -48,7 +48,6 @@ dependencies {
     implementation(libs.fragment.ktx)
     implementation(libs.material)
     implementation(libs.androidx.dynamicanimation)
-    implementation(libs.xpopup)
     implementation(libs.utilcodex)
     implementation(project(":common"))
     testImplementation(libs.junit)

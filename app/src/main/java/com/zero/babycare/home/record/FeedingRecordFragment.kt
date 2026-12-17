@@ -28,7 +28,7 @@ import com.zero.common.util.DateUtils.timestampToMMddHHmm
 import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
 import com.zero.components.base.BaseFragment
-import com.zero.components.base.util.DialogHelper
+import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.base.vm.UiState
 import com.zero.components.widget.RecordView.RecordState
 import com.zero.components.widget.ToolbarAction
@@ -645,7 +645,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
                 binding.btn.setActions(listOf(ToolbarAction(text = label, contentDescription = label,
                     enabled = !timerBusy && !mutationInProgress))) {
                     val expectedSession = timerController?.ongoingSessionId
-                    DialogHelper.showConfirmDialog(requireContext(), getString(R.string.timer_discard),
+                    BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.timer_discard),
                         getString(R.string.timer_discard_confirm), getString(R.string.timer_discard), getString(R.string.cancel),
                         onConfirm = {
                             if (expectedSession == timerController?.ongoingSessionId && !isHidden) {
@@ -873,7 +873,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
     /** 确认窗口只展示任务提供的冻结摘要，旋转后仍对应同一次保存。 */
     private fun observeSaveConfirmation() {
         launchInLifecycle {
-            var popup: com.lxj.xpopup.core.BasePopupView? = null
+            var popup: com.zero.components.dialog.BabyCareDialogHandle? = null
             try {
                 combine(vm.mutation.confirmation, mainVm.navTarget, mainVm.currentBaby) { confirmation, _, _ -> confirmation }.collect { confirmation ->
                     popup?.dismiss()
@@ -886,7 +886,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
                     val message = if (confirmation.longDuration) getString(R.string.feeding_duration_too_long)
                         else getString(R.string.feeding_summary, DateUtils.millisecondsToSmartMinutes(confirmation.duration),
                             timestampToMMddHHmm(confirmation.start), timestampToMMddHHmm(confirmation.end))
-                    popup = DialogHelper.showConfirmDialog(requireContext(), getString(R.string.confirm_save), message,
+                    popup = BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.confirm_save), message,
                         onConfirm = { vm.mutation.answerConfirmation(confirmation.id,
                             confirmation.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value) && !isHidden) },
                         onCancel = { vm.mutation.answerConfirmation(confirmation.id, false) },
@@ -975,7 +975,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
         val record = editingRecord ?: return
         if (vm.mutation.isPending) return
         val target = mutationTarget(record.babyId)
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(R.string.delete_record),
             content = getString(R.string.delete_record_confirm),
@@ -1124,14 +1124,14 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
         val expectedDraftId = draftId
         val expectedBabyId = currentDraftBabyId()
         val expectedSessionId = timerController?.ongoingSessionId
-        DialogHelper.showConfirmDialog(
+        BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(R.string.tip),
             content = getString(if (expectedSessionId != null) R.string.timer_leave_tip else R.string.unsaved_record_tip),
             confirmText = getString(R.string.confirm),
             cancelText = getString(R.string.cancel),
             onConfirm = {
-                if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirmDialog
+                if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirm
                 hasUnsavedChanges = false
                 mainVm.navigateTo(getReturnTarget())
             }
