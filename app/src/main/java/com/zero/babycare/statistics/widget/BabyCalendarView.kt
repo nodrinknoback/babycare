@@ -250,20 +250,11 @@ class BabyCalendarView @JvmOverloads constructor(
             else -> suggestedMinimumWidth
         }
 
-        // 绘制和点击都基于 View 的 padding 内部区域，避免日历自绘内容越过统计主区统一边界。
+        // 这里只算想要的高度，不改格子尺寸：父布局可能先按别的宽度试测（如限宽的 ConstraintLayout 先按整窗宽度测一次），
+        // 试测之后尺寸没变就不会重绘，格子要以 onSizeChanged 拿到的实际宽度为准。
         val contentWidth = max(0, measuredWidth - paddingLeft - paddingRight)
-        cellWidth = contentWidth / DAYS_IN_WEEK.toFloat()
-        // 日期行至少 48dp 高，保证自绘日期的纵向点击区域可稳定命中。
-        cellHeight = max(
-            cellWidth * DATE_ROW_HEIGHT_FACTOR,
-            max(
-                MIN_DATE_CELL_HEIGHT_DP * resources.displayMetrics.density,
-                max(selectedRadius * 2, dateTextSize + 2 * (recordDotTextGap + dotRadius)) +
-                    8 * resources.displayMetrics.density
-            )
-        )
-
-        val desiredHeight = (paddingTop + weekDayHeight + cellHeight * animatedRowCount + paddingBottom).toInt()
+        val desiredCellHeight = cellHeightFor(contentWidth / DAYS_IN_WEEK.toFloat())
+        val desiredHeight = (paddingTop + weekDayHeight + desiredCellHeight * animatedRowCount + paddingBottom).toInt()
         val measuredHeight = when (heightMode) {
             MeasureSpec.EXACTLY -> heightSize
             MeasureSpec.AT_MOST -> min(desiredHeight, heightSize)
@@ -275,8 +266,21 @@ class BabyCalendarView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        // 绘制和点击都基于 View 的 padding 内部区域，避免日历自绘内容越过统计主区统一边界。
+        cellWidth = max(0, w - paddingLeft - paddingRight) / DAYS_IN_WEEK.toFloat()
+        cellHeight = cellHeightFor(cellWidth)
         accessibilityHelper.invalidateRoot()
     }
+
+    /** 日期行至少 48dp 高，保证自绘日期的纵向点击区域可稳定命中。 */
+    private fun cellHeightFor(cellWidth: Float): Float = max(
+        cellWidth * DATE_ROW_HEIGHT_FACTOR,
+        max(
+            MIN_DATE_CELL_HEIGHT_DP * resources.displayMetrics.density,
+            max(selectedRadius * 2, dateTextSize + 2 * (recordDotTextGap + dotRadius)) +
+                8 * resources.displayMetrics.density
+        )
+    )
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
