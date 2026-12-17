@@ -1047,7 +1047,7 @@
         "codeKey": "yesterday",
         "language": {
           "zh-Hans": "昨天",
-          "en": "yesterday",
+          "en": "Yesterday",
           "zh-Hant": "昨天",
           "ja": "昨日",
           "ko": "어제"
@@ -5833,6 +5833,16 @@
           "zh-Hant": "無變化",
           "ja": "変化なし",
           "ko": "변화 없음"
+        }
+      },
+      {
+        "codeKey": "growth_segment_head",
+        "language": {
+          "zh-Hans": "头围",
+          "en": "Head",
+          "zh-Hant": "頭圍",
+          "ja": "頭囲",
+          "ko": "머리둘레"
         }
       },
       {

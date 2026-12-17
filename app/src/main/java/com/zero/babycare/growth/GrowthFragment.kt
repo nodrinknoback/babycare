@@ -69,10 +69,11 @@ class GrowthFragment : BaseFragment<FragmentGrowthBinding>(), BackPressHandler {
             iconRes = CommonR.drawable.ic_sym_plus, contentDescription = getString(CommonR.string.add_record)
         ))) { vm.addMeasurement() }
 
+        // 分段只放短名称（英文「Head」），完整的「头围」名称留给记录标题和图表读屏
         binding.segMetric.setSegments(listOf(
             getString(CommonR.string.event_growth_weight),
             getString(CommonR.string.event_growth_height),
-            getString(CommonR.string.event_growth_head)
+            getString(R.string.growth_segment_head)
         ))
         binding.segMetric.onSegmentSelected = { index -> vm.selectMetric(GrowthMetric.entries[index]) }
         binding.btnCompleteProfile.setOnClickListener { openProfileEditor() }

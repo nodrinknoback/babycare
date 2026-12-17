@@ -87,6 +87,7 @@
     <string name="growth_guide_missing_gender">填寫性別，查看 WHO 百分位</string>
     <string name="growth_percentile_format">約 P%1$d</string>
     <string name="growth_change_none">無變化</string>
+    <string name="growth_segment_head">頭圍</string>
     <string name="growth_records_title">測量記錄</string>
     <string name="growth_records_empty">還沒有測量記錄</string>
     <string name="growth_source_note">百分位參考 WHO 兒童生長標準，只用來看趨勢，不是醫療建議。</string>

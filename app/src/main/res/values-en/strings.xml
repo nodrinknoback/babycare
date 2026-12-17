@@ -87,6 +87,7 @@
     <string name="growth_guide_missing_gender">Add gender to see WHO percentiles</string>
     <string name="growth_percentile_format">~P%1$d</string>
     <string name="growth_change_none">No change</string>
+    <string name="growth_segment_head">Head</string>
     <string name="growth_records_title">Measurements</string>
     <string name="growth_records_empty">No measurements yet</string>
     <string name="growth_source_note">Percentiles follow the WHO Child Growth Standards. They show trends only and are not medical advice.</string>
