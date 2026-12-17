@@ -1,20 +1,22 @@
 package com.zero.babycare.statistics
 
 import android.app.Application
-import com.zero.common.ext.getAppString
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.zero.babycare.home.BabyRecordChangeBus
 import com.zero.babycare.home.record.event.OtherRecordsController
 import com.zero.babycare.statistics.mapper.StatisticsDateRange
-import com.zero.babycare.statistics.model.DayRecordSectionUiModel
 import com.zero.babycare.statistics.model.CalendarBrowseState
-import com.zero.babycare.statistics.model.InsightSectionUiModel
-import com.zero.babycare.statistics.model.StatisticsUiEvent
-import com.zero.babycare.statistics.model.StatisticsUiState
 import com.zero.babycare.statistics.model.StatisticsClockContext
+import com.zero.babycare.statistics.model.StatisticsPeriod
+import com.zero.babycare.statistics.model.StatisticsUiState
+import com.zero.babycare.statistics.model.TimelineEditTarget
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.room.BabyRepository
+import com.zero.common.ext.getAppString
+import com.zero.common.mmkv.MMKVKeys
+import com.zero.common.mmkv.MMKVStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,13 +25,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * 统计页面 ViewModel
+ * 统计页 ViewModel：日 / 周 / 月 / 年四个视图共用一个锚点日期。
+ *
+ * 需要 Application：内容里的文案按当前应用语言组装（LanguageManager.localizedContext）。
+ * 新的请求取消旧请求，旧协程的结果不会覆盖新页面；加载期间保留上一次的内容。
  */
 class StatisticsViewModel @JvmOverloads constructor(
     application: Application,
@@ -37,203 +43,162 @@ class StatisticsViewModel @JvmOverloads constructor(
     injectedRepository: BabyRepository? = null
 ) : AndroidViewModel(application) {
 
-    // 默认仍使用应用数据库；隔离回归可通过同一查询实现验证提交后的派生状态。
     private val repository = injectedRepository ?: BabyRepository(application)
     private val contentLoader = StatisticsContentLoader(application, repository)
 
-    /** 时间轴点瞬时事件：在小表单面板里修改或删除，结果由页面显示「已修改 / 已删除 … · 撤销」。 */
+    /** 时间线点瞬时事件在小表单里修改，长按删除也走这里；结果由页面显示「已修改 / 已删除 … · 撤销」。 */
     internal val otherRecords = OtherRecordsController(viewModelScope, { repository })
 
-    // ==================== 状态 ====================
-
-    /** 当前宝宝ID */
-    private val _currentBabyId = MutableStateFlow(0)
-    val currentBabyId: StateFlow<Int> = _currentBabyId.asStateFlow()
-
-    /** 选中的日期只作为 ViewModel 内部驱动源，对外统一通过 uiState 暴露。 */
-    private val _selectedDate = MutableStateFlow(readSavedDate("statistics_selected_date") ?: LocalDate.now())
-
-    /** 统计页统一状态，后续 Fragment 只按它渲染整页。 */
-    private val _uiState = MutableStateFlow(StatisticsUiState(
-        selectedDate = _selectedDate.value,
-        calendarBrowse = CalendarBrowseState.forDate(
-            readSavedDate("statistics_calendar_anchor") ?: _selectedDate.value,
-            savedStateHandle["statistics_calendar_month"] ?: false
-        ),
-        dayRecord = DayRecordSectionUiModel.empty(_selectedDate.value),
-        insights = InsightSectionUiModel.empty(_selectedDate.value)
-    ))
+    private val _uiState = MutableStateFlow(restoreState())
     val uiState: StateFlow<StatisticsUiState> = _uiState.asStateFlow()
 
-    private var contentLoadJob: Job? = null
-    private var calendarLoadJob: Job? = null
-    private var requestedClockContext = _uiState.value.clockContext
+    private var contentJob: Job? = null
+    private var calendarJob: Job? = null
+    private var requestedClock = _uiState.value.clockContext
 
     init {
-        // 保存允许离页；返回统计后的首次查询可能早于提交完成，必须继续接收提交后的失效信号。
+        // 保存允许离页：返回统计后的首次查询可能早于提交完成，要继续接收提交后的变更信号。
         viewModelScope.launch {
             BabyRecordChangeBus.changes.collect { changedBabyId ->
-                val currentBabyId = _currentBabyId.value
-                if (currentBabyId > 0 && (changedBabyId == currentBabyId ||
-                        changedBabyId == BabyRecordChangeBus.ALL_BABIES_CHANGED)) {
-                    loadData()
+                val babyId = _uiState.value.babyId
+                if (babyId > 0 && (changedBabyId == babyId || changedBabyId == BabyRecordChangeBus.ALL_BABIES_CHANGED)) {
+                    load()
                 }
             }
         }
     }
 
-    // ==================== 公开方法 ====================
+    // ==================== 用户动作 ====================
 
-    /**
-     * 设置当前宝宝ID并加载数据
-     */
     fun setBabyId(babyId: Int) {
-        if (_currentBabyId.value != babyId) {
-            _currentBabyId.value = babyId
-            _uiState.value = _uiState.value.copy(
-                babyId = babyId,
-                datesWithRecords = emptySet()
-            )
-            loadData()
-        }
+        if (_uiState.value.babyId == babyId) return
+        // 换宝宝时旧内容不能冒充新宝宝的数据。
+        _uiState.update { it.copy(babyId = babyId, content = null, datesWithRecords = emptySet()) }
+        load()
     }
 
-    fun onEvent(event: StatisticsUiEvent) {
-        when (event) {
-            is StatisticsUiEvent.SelectDate -> selectDate(event.date)
-            is StatisticsUiEvent.ChangeMonth -> onMonthChanged(event.yearMonth)
-            StatisticsUiEvent.GoToday -> goToToday()
-            StatisticsUiEvent.Refresh -> refreshData()
-            is StatisticsUiEvent.OpenTimelineItem -> Unit
-        }
+    fun selectPeriod(period: StatisticsPeriod) {
+        if (_uiState.value.period == period) return
+        savedStateHandle[KEY_PERIOD] = period.name
+        _uiState.update { it.copy(period = period) }
+        load()
     }
 
-    /**
-     * 选择日期
-     */
+    /** 选中某一天：日视图的月历、周期视图的日期面板都走这里；周 / 月 / 年视图取包含它的周期。 */
     fun selectDate(date: LocalDate) {
+        val state = _uiState.value
+        val browse = CalendarBrowseState.forDate(date, state.calendarBrowse.monthMode)
+        if (state.selectedDate == date && state.calendarBrowse == browse) return
+        savedStateHandle[KEY_DATE] = date.toString()
+        saveCalendarBrowse(browse)
+        _uiState.update { it.copy(selectedDate = date, calendarBrowse = browse) }
+        load()
+    }
+
+    fun goToToday() = selectDate(LocalDate.now(_uiState.value.clockContext.zone))
+
+    /** 周视图点作息图的某一行：切到那一天的日视图。 */
+    fun openDay(date: LocalDate) {
         val browse = CalendarBrowseState.forDate(date, _uiState.value.calendarBrowse.monthMode)
-        if (_selectedDate.value != date || _uiState.value.calendarBrowse != browse) {
-            _selectedDate.value = date
-            savedStateHandle["statistics_selected_date"] = date.toString()
-            saveCalendarBrowse(browse)
-            _uiState.value = _uiState.value.copy(
-                selectedDate = date,
-                calendarBrowse = browse,
-                dayRecord = _uiState.value.dayRecord.copy(date = date),
-                insights = _uiState.value.insights.copy(selectedDate = date)
-            )
-            loadData()
+        savedStateHandle[KEY_PERIOD] = StatisticsPeriod.DAY.name
+        savedStateHandle[KEY_DATE] = date.toString()
+        saveCalendarBrowse(browse)
+        _uiState.update { it.copy(period = StatisticsPeriod.DAY, selectedDate = date, calendarBrowse = browse) }
+        load()
+    }
+
+    fun setScheduleStartHour(hour: Int) {
+        if (_uiState.value.scheduleStartHour == hour) return
+        MMKVStore.put(MMKVKeys.STATISTICS_SCHEDULE_START_HOUR, hour)
+        _uiState.update { it.copy(scheduleStartHour = hour) }
+        if (_uiState.value.period == StatisticsPeriod.WEEK) load()
+    }
+
+    fun refreshData() = load()
+
+    /** 返回前台时核对时区 / 日期；系统校时广播强制刷新，但保留选中日和日历的浏览位置。 */
+    fun onClockChanged(force: Boolean = false) {
+        if (force || requestedClock != StatisticsClockContext.now()) load()
+    }
+
+    /** 浏览状态只改变月历，内容继续归属选中日；进程恢复也保留两者的区别。 */
+    fun onCalendarBrowsed(browse: CalendarBrowseState) {
+        if (_uiState.value.calendarBrowse == browse) return
+        saveCalendarBrowse(browse)
+        _uiState.update { it.copy(calendarBrowse = browse, datesWithRecords = emptySet()) }
+        loadCalendarMarks()
+    }
+
+    /** 时间线长按「删除」：不弹确认，删除后 5 秒内可以撤销。 */
+    fun deleteRecord(target: TimelineEditTarget) {
+        val babyId = _uiState.value.babyId.takeIf { it > 0 } ?: return
+        when (target) {
+            is TimelineEditTarget.Feeding -> otherRecords.deleteRecord(TimerRecordKind.FEEDING, target.recordId, babyId)
+            is TimelineEditTarget.Sleep -> otherRecords.deleteRecord(TimerRecordKind.SLEEP, target.recordId, babyId)
+            is TimelineEditTarget.Event -> otherRecords.deleteRecord(TimerRecordKind.EVENT, target.recordId, babyId)
         }
     }
 
-    /**
-     * 跳转到今天
-     */
-    fun goToToday() {
-        selectDate(LocalDate.now())
+    // ==================== 加载 ====================
+
+    private fun load() {
+        val state = _uiState.value
+        val babyId = state.babyId
+        val period = state.period
+        val date = state.selectedDate
+        val startHour = state.scheduleStartHour
+        val clock = StatisticsClockContext.now()
+        requestedClock = clock
+        contentJob?.cancel()
+        if (babyId <= 0) {
+            calendarJob?.cancel()
+            _uiState.update { it.copy(content = null, isLoading = false, errorMessage = null, clockContext = clock) }
+            return
+        }
+        _uiState.update { it.copy(isLoading = true, clockContext = clock) }
+        contentJob = viewModelScope.launch {
+            try {
+                val content = if (period == StatisticsPeriod.DAY) contentLoader.loadDay(babyId, date, clock)
+                    else contentLoader.loadPeriod(babyId, period, date, clock, startHour)
+                currentCoroutineContext().ensureActive()
+                if (isCurrent(babyId, period, date, startHour) && acceptsClock(clock)) {
+                    _uiState.update { it.copy(content = content, isLoading = false, errorMessage = null) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (isCurrent(babyId, period, date, startHour) && acceptsClock(clock)) {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = loadFailedText()) }
+                }
+            }
+        }
+        if (period == StatisticsPeriod.DAY) loadCalendarMarks() else calendarJob?.cancel()
     }
 
-    /**
-     * 刷新数据
-     */
-    fun refreshData() {
-        loadData()
+    private fun isCurrent(babyId: Int, period: StatisticsPeriod, date: LocalDate, startHour: Int): Boolean {
+        val state = _uiState.value
+        return state.babyId == babyId && state.period == period && state.selectedDate == date &&
+            state.scheduleStartHour == startHour
     }
 
-    /** 返回前台核对时区/日期；系统校时广播可强制刷新，但保留选中日和独立浏览位置。 */
-    fun onClockChanged(force: Boolean = false) {
-        if (force || requestedClockContext != StatisticsClockContext.now()) loadData()
-    }
-
-    /** 查询期间切换时区时丢弃旧结果，并由最新上下文接管整页加载。 */
+    /** 查询期间切换了时区：丢弃旧结果，由最新的时间上下文重新加载。 */
     private fun acceptsClock(clock: StatisticsClockContext): Boolean {
         if (clock == StatisticsClockContext.now()) return true
         onClockChanged()
         return false
     }
 
-    // ==================== 私有方法 ====================
-
-    /**
-     * 以宝宝和选中日期为一个输入快照加载整页。新输入会取消旧请求，避免快速切换后
-     * 旧协程覆盖新页面，也让 Loading/Error 明确代表整组核心内容。
-     */
-    private fun loadData() {
-        val babyId = _currentBabyId.value
-        val date = _selectedDate.value
-        val clock = StatisticsClockContext.now()
-        val zone = clock.zone
-        requestedClockContext = clock
-        contentLoadJob?.cancel()
-
-        if (babyId <= 0) {
-            _uiState.value = _uiState.value.copy(
-                babyId = babyId,
-                selectedDate = date,
-                dayRecord = DayRecordSectionUiModel.empty(date),
-                insights = InsightSectionUiModel.empty(date),
-                datesWithRecords = emptySet(),
-                isLoading = false,
-                errorMessage = null,
-                clockContext = clock
-            )
-            calendarLoadJob?.cancel()
-            return
-        }
-
-        _uiState.value = _uiState.value.copy(
-            isLoading = true,
-            errorMessage = null,
-            datesWithRecords = if (_uiState.value.clockContext == clock) _uiState.value.datesWithRecords else emptySet()
-        )
-        contentLoadJob = viewModelScope.launch {
+    /** 月历上的记录点只覆盖可见的日期范围（月视图补齐首尾周）；只允许最新的浏览请求写回。 */
+    private fun loadCalendarMarks() {
+        val state = _uiState.value
+        val babyId = state.babyId
+        val browse = state.calendarBrowse
+        val zone = requestedClock.zone
+        calendarJob?.cancel()
+        if (babyId <= 0) return
+        calendarJob = viewModelScope.launch {
             try {
-                val content = contentLoader.load(babyId, date, zone)
-
-                currentCoroutineContext().ensureActive()
-                if (_selectedDate.value == date && _currentBabyId.value == babyId && acceptsClock(clock)) {
-                    _uiState.value = _uiState.value.copy(
-                        babyId = babyId,
-                        selectedDate = date,
-                        dayRecord = content.dayRecord,
-                        insights = content.insights,
-                        isLoading = false,
-                        errorMessage = null,
-                        clockContext = clock
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                if (_selectedDate.value == date && _currentBabyId.value == babyId && acceptsClock(clock)) {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        errorMessage = getLoadFailedText()
-                    )
-                }
-            }
-        }
-        loadDatesWithRecords(_uiState.value.calendarBrowse, clock)
-    }
-
-    /**
-     * 月份标记独立于选中日内容；同样只允许最新月份请求写回。
-     */
-    private fun loadDatesWithRecords(browse: CalendarBrowseState, clock: StatisticsClockContext = requestedClockContext) {
-        val babyId = _currentBabyId.value
-        val zone = clock.zone
-        calendarLoadJob?.cancel()
-
-        if (babyId <= 0) {
-            _uiState.value = _uiState.value.copy(datesWithRecords = emptySet())
-            return
-        }
-
-        calendarLoadJob = viewModelScope.launch {
-            try {
-                // 月视图也补齐首尾周；灰色日期仍可点击，记录点必须覆盖整个可见日期范围。
                 val month = YearMonth.from(browse.anchorDate)
                 val firstDate = if (browse.monthMode) StatisticsDateRange.week(month.atDay(1), zone).startDate
                     else browse.anchorDate
@@ -242,52 +207,62 @@ class StatisticsViewModel @JvmOverloads constructor(
                 val dates = withContext(Dispatchers.IO) {
                     buildSet {
                         var queryMonth = YearMonth.from(firstDate)
-                        val lastMonth = YearMonth.from(lastDate)
-                        while (queryMonth <= lastMonth) {
+                        while (queryMonth <= YearMonth.from(lastDate)) {
                             addAll(repository.getDatesWithRecords(babyId, queryMonth, zone).filter { it in firstDate..lastDate })
                             queryMonth = queryMonth.plusMonths(1)
                         }
                     }
                 }
                 currentCoroutineContext().ensureActive()
-                if (_currentBabyId.value == babyId && _uiState.value.calendarBrowse == browse && acceptsClock(clock)) {
-                    _uiState.value = _uiState.value.copy(datesWithRecords = dates)
+                if (_uiState.value.babyId == babyId && _uiState.value.calendarBrowse == browse) {
+                    _uiState.update { it.copy(datesWithRecords = dates) }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                if (_currentBabyId.value == babyId && _uiState.value.calendarBrowse == browse && acceptsClock(clock)) {
-                    _uiState.value = _uiState.value.copy(datesWithRecords = emptySet())
-                }
+                // 记录点只是辅助信息，读不到时不影响页面内容。
             }
         }
     }
 
-    /**
-     * 当月份变化时加载新月份的记录日期
-     */
-    fun onMonthChanged(yearMonth: YearMonth) {
-        onCalendarBrowsed(CalendarBrowseState(monthMode = true, anchorDate = yearMonth.atDay(1)))
-    }
+    // ==================== 状态保存 ====================
 
-    /** 浏览状态只改变日历，统计内容继续归属 selectedDate；进程恢复也保留两者的区别。 */
-    fun onCalendarBrowsed(browse: CalendarBrowseState) {
-        if (_uiState.value.calendarBrowse == browse) return
-        saveCalendarBrowse(browse)
-        _uiState.value = _uiState.value.copy(calendarBrowse = browse, datesWithRecords = emptySet())
-        loadDatesWithRecords(browse)
+    private fun restoreState(): StatisticsUiState {
+        val date = readSavedDate(KEY_DATE) ?: LocalDate.now()
+        val period = savedStateHandle.get<String>(KEY_PERIOD)
+            ?.let { name -> StatisticsPeriod.entries.firstOrNull { it.name == name } } ?: StatisticsPeriod.DAY
+        val startHour = MMKVStore.getInt(MMKVKeys.STATISTICS_SCHEDULE_START_HOUR, 0)
+            .takeIf { it in SCHEDULE_START_HOURS } ?: 0
+        return StatisticsUiState(
+            period = period,
+            selectedDate = date,
+            calendarBrowse = CalendarBrowseState.forDate(
+                readSavedDate(KEY_CALENDAR_ANCHOR) ?: date,
+                savedStateHandle[KEY_CALENDAR_MONTH] ?: false
+            ),
+            scheduleStartHour = startHour
+        )
     }
 
     private fun saveCalendarBrowse(browse: CalendarBrowseState) {
-        savedStateHandle["statistics_calendar_anchor"] = browse.anchorDate.toString()
-        savedStateHandle["statistics_calendar_month"] = browse.monthMode
+        savedStateHandle[KEY_CALENDAR_ANCHOR] = browse.anchorDate.toString()
+        savedStateHandle[KEY_CALENDAR_MONTH] = browse.monthMode
     }
 
     private fun readSavedDate(key: String): LocalDate? = savedStateHandle.get<String>(key)?.let {
         runCatching { LocalDate.parse(it) }.getOrNull()
     }
 
-    private fun getLoadFailedText(): String =
+    private fun loadFailedText(): String =
         getApplication<Application>().getAppString(com.zero.common.R.string.data_load_failed)
+
+    companion object {
+        /** 作息图横轴起点的三个选项：0 点（自然日）、6 点（白天在前）、20 点（一整段夜觉画在同一行）。 */
+        val SCHEDULE_START_HOURS = listOf(0, 6, 20)
+
+        private const val KEY_PERIOD = "statistics_period"
+        private const val KEY_DATE = "statistics_selected_date"
+        private const val KEY_CALENDAR_ANCHOR = "statistics_calendar_anchor"
+        private const val KEY_CALENDAR_MONTH = "statistics_calendar_month"
+    }
 }

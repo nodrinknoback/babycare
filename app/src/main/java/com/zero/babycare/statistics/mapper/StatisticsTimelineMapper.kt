@@ -1,7 +1,9 @@
 package com.zero.babycare.statistics.mapper
 
-import com.zero.babycare.statistics.model.TimelineEditTarget
+import com.zero.babycare.home.record.event.EventCategory
+import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babycare.home.record.event.MedicineUnitText
+import com.zero.babycare.statistics.model.TimelineEditTarget
 import com.zero.babycare.statistics.model.TimelineUiItem
 import com.zero.babydata.entity.CustomEventData
 import com.zero.babydata.entity.DiaperData
@@ -20,6 +22,7 @@ import com.zero.babydata.entity.VaccineData
 import com.zero.babydata.domain.RecordDurationCalculator
 import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
+import com.zero.components.widget.CategoryIconView
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.time.ZoneId
@@ -87,21 +90,17 @@ class StatisticsTimelineMapper(
         return timeFormat.format(Date(start))
     }
 
+    /** 标题用短名称（「母乳」「小便」「体温」），类别靠浅底圆形图标的颜色和图形表达，和首页、胶囊提示一致。 */
     fun mapFeeding(record: FeedingRecord): TimelineUiItem {
         val type = record.getFeedingTypeEnum()
-        val title = strings.format(
-            CommonR.string.feeding_type_title_format,
-            strings.get(feedingTypeTitle(type))
-        )
         return TimelineUiItem(
             stableId = stableId("feeding", record.feedingId),
             timeText = formatIntervalStart(record.feedingStart, record.feedingEnd),
-            titleText = title,
+            titleText = strings.get(type.displayNameResId),
             detailText = buildFeedingDetail(record, type),
             noteText = record.note.takeIf { it.isNotBlank() },
-            iconResId = feedingIcon(type),
-            colorResId = feedingColor(type),
-            surfaceColorResId = feedingSurface(type),
+            tone = CategoryIconView.Tone.FEEDING,
+            glyphResId = feedingGlyph(type),
             editTarget = TimelineEditTarget.Feeding(record.feedingId)
         )
     }
@@ -111,27 +110,25 @@ class StatisticsTimelineMapper(
             stableId = stableId("sleep", record.sleepId),
             timeText = formatIntervalStart(record.sleepStart, record.sleepEnd),
             titleText = strings.get(CommonR.string.sleeping),
-            detailText = buildSleepDuration(if (record.timerData == null) record.sleepDuration
-                else RecordDurationCalculator.sleepDuration(record) ?: 0L),
+            detailText = compactDuration(if (record.timerData == null) record.sleepDuration
+                else RecordDurationCalculator.sleepDuration(record) ?: 0L, emptyWhenZero = true),
             noteText = record.note.takeIf { it.isNotBlank() },
-            iconResId = CommonR.drawable.ic_sleep,
-            colorResId = CommonR.color.category_sleep,
-            surfaceColorResId = CommonR.color.category_sleep_bg,
+            tone = CategoryIconView.Tone.SLEEP,
+            glyphResId = CommonR.drawable.ic_sym_moon,
             editTarget = TimelineEditTarget.Sleep(record.sleepId)
         )
     }
 
     fun mapEvent(record: EventRecord): TimelineUiItem {
-        val info = getEventTypeResources(record.type)
+        val subtype = EventSubtype.fromType(record.type)
         return TimelineUiItem(
             stableId = stableId("event", record.eventId),
             timeText = formatIntervalStart(record.time, record.endTime),
-            titleText = info.title,
+            titleText = strings.get(subtype?.nameResId ?: CommonR.string.event_category_other),
             detailText = buildEventDetail(record),
             noteText = record.note.takeIf { it.isNotBlank() },
-            iconResId = info.iconRes,
-            colorResId = info.colorRes,
-            surfaceColorResId = info.bgColorRes,
+            tone = subtype?.category?.tone ?: EventCategory.OTHER.tone,
+            glyphResId = subtype?.glyphResId ?: CommonR.drawable.ic_sym_pencil,
             editTarget = TimelineEditTarget.Event(record.eventId, record.type)
         )
     }
@@ -140,36 +137,26 @@ class StatisticsTimelineMapper(
         return "$prefix-$recordId".hashCode().toLong()
     }
 
-    private fun feedingTypeTitle(type: FeedingType): Int {
-        return when (type) {
-            FeedingType.BREAST -> CommonR.string.feeding_type_breast
-            FeedingType.FORMULA -> CommonR.string.feeding_type_formula
-            FeedingType.MIXED -> CommonR.string.feeding_type_mixed
-            FeedingType.SOLID_FOOD -> CommonR.string.feeding_type_solid
-            FeedingType.OTHER -> CommonR.string.feeding_type_other
-        }
+    /** DESIGN.md「图标」表：母乳、混合自绘，配方奶 bottle-baby，辅食 soup，其他 milk。 */
+    private fun feedingGlyph(type: FeedingType): Int = when (type) {
+        FeedingType.BREAST -> CommonR.drawable.ic_sym_breastfeeding
+        FeedingType.FORMULA -> CommonR.drawable.ic_sym_bottle_baby
+        FeedingType.MIXED -> CommonR.drawable.ic_sym_feeding_mixed
+        FeedingType.SOLID_FOOD -> CommonR.drawable.ic_sym_soup
+        FeedingType.OTHER -> CommonR.drawable.ic_sym_milk
     }
 
-    private fun feedingIcon(type: FeedingType): Int {
-        return when (type) {
-            FeedingType.SOLID_FOOD -> CommonR.drawable.ic_event_growth
-            else -> CommonR.drawable.ic_feeding
-        }
-    }
-
-    private fun feedingColor(type: FeedingType): Int {
-        return when (type) {
-            FeedingType.SOLID_FOOD -> CommonR.color.category_growth
-            FeedingType.OTHER -> CommonR.color.category_other
-            else -> CommonR.color.category_feeding
-        }
-    }
-
-    private fun feedingSurface(type: FeedingType): Int {
-        return when (type) {
-            FeedingType.SOLID_FOOD -> CommonR.color.category_growth_bg
-            FeedingType.OTHER -> CommonR.color.category_other_bg
-            else -> CommonR.color.category_feeding_bg
+    /** 和 DurationText.compact 同一格式（「1小时25分」「42分」）；单测注入的 [strings] 也能用。 */
+    private fun compactDuration(millis: Long, emptyWhenZero: Boolean = false): String {
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(millis.coerceAtLeast(0L))
+        val hours = minutes / 60
+        val rest = minutes % 60
+        return when {
+            hours > 0 && rest > 0 -> strings.format(CommonR.string.summary_duration_hours_minutes_compact, hours, rest)
+            hours > 0 -> strings.format(CommonR.string.summary_duration_hours_compact, hours)
+            rest > 0 -> strings.format(CommonR.string.summary_duration_minutes_compact, rest)
+            emptyWhenZero -> ""
+            else -> strings.get(CommonR.string.summary_duration_zero_compact)
         }
     }
 
@@ -181,19 +168,15 @@ class StatisticsTimelineMapper(
 
         when (type) {
             FeedingType.BREAST -> {
-                val leftMin = TimeUnit.MILLISECONDS.toMinutes(record.feedingDurationBreastLeft)
-                val rightMin = TimeUnit.MILLISECONDS.toMinutes(record.feedingDurationBreastRight)
-                if (leftMin > 0) {
-                    val label = strings.get(CommonR.string.left_breast)
-                    parts.add(strings.format(CommonR.string.feeding_breast_side_minutes_format, label, leftMin))
-                }
-                if (rightMin > 0) {
-                    val label = strings.get(CommonR.string.right_breast)
-                    parts.add(strings.format(CommonR.string.feeding_breast_side_minutes_format, label, rightMin))
-                }
-                val totalMin = TimeUnit.MILLISECONDS.toMinutes(duration)
-                if (totalMin > 0) {
-                    parts.add(strings.format(CommonR.string.feeding_total_minutes_format, totalMin))
+                // 「20分 · 左侧 12分 · 右侧 8分」：先写合计，再写两侧
+                compactDuration(duration, emptyWhenZero = true).takeIf { it.isNotEmpty() }?.let(parts::add)
+                listOf(
+                    CommonR.string.left_breast to record.feedingDurationBreastLeft,
+                    CommonR.string.right_breast to record.feedingDurationBreastRight
+                ).forEach { (label, millis) ->
+                    compactDuration(millis, emptyWhenZero = true).takeIf { it.isNotEmpty() }?.let {
+                        parts.add(strings.format(CommonR.string.record_label_detail_format, strings.get(label), it))
+                    }
                 }
             }
             FeedingType.FORMULA, FeedingType.MIXED -> {
@@ -203,225 +186,27 @@ class StatisticsTimelineMapper(
                         val unitLabel = strings.get(units.feedingUnitLabelResId())
                         val displayValue = UnitConverter.feedingToDisplay(amount, unitValue)
                         val displayText = UnitConverter.formatFeedingAmount(displayValue, unitValue)
-                        parts.add(strings.format(CommonR.string.feeding_amount_unit_format, displayText, unitLabel))
+                        parts.add(strings.format(CommonR.string.value_with_unit_format, displayText, unitLabel))
                     }
                 }
-                val totalMin = TimeUnit.MILLISECONDS.toMinutes(duration)
-                if (totalMin > 0) {
-                    parts.add(strings.format(CommonR.string.min_format, totalMin))
-                }
+                compactDuration(duration, emptyWhenZero = true).takeIf { it.isNotEmpty() }?.let(parts::add)
             }
             FeedingType.SOLID_FOOD -> {
                 record.foodName?.let { if (it.isNotBlank()) parts.add(it) }
                 record.feedingAmount?.let { amount ->
                     if (amount > 0) {
                         val unit = strings.get(CommonR.string.unit_g_abbr)
-                        parts.add(strings.format(CommonR.string.feeding_amount_unit_format, amount, unit))
+                        parts.add(strings.format(CommonR.string.value_with_unit_format, amount.toString(), unit))
                     }
                 }
             }
             FeedingType.OTHER -> {
                 record.foodName?.let { if (it.isNotBlank()) parts.add(it) }
-                val totalMin = TimeUnit.MILLISECONDS.toMinutes(duration)
-                if (totalMin > 0) {
-                    parts.add(strings.format(CommonR.string.min_format, totalMin))
-                }
+                compactDuration(duration, emptyWhenZero = true).takeIf { it.isNotEmpty() }?.let(parts::add)
             }
         }
 
         return parts.joinToString(separator)
-    }
-
-    private fun buildSleepDuration(durationMillis: Long): String {
-        val durationMin = TimeUnit.MILLISECONDS.toMinutes(durationMillis)
-        val hours = durationMin / 60
-        val minutes = durationMin % 60
-        return when {
-            hours > 0 && minutes > 0 -> strings.format(CommonR.string.sleep_duration_format, hours, minutes)
-            hours > 0 -> strings.format(CommonR.string.sleep_duration_hours, hours)
-            minutes > 0 -> strings.format(CommonR.string.sleep_duration_minutes, minutes)
-            else -> ""
-        }
-    }
-
-    private fun getEventTypeResources(type: Int): EventTypeInfo {
-        return when {
-            type == EventType.DIAPER_WET -> EventTypeInfo(
-                CommonR.drawable.ic_event_diaper_wet,
-                CommonR.color.category_diaper,
-                CommonR.color.category_diaper_bg,
-                strings.get(CommonR.string.event_diaper_wet_title)
-            )
-            type == EventType.DIAPER_DIRTY -> EventTypeInfo(
-                CommonR.drawable.ic_event_diaper_dirty,
-                CommonR.color.category_diaper,
-                CommonR.color.category_diaper_bg,
-                strings.get(CommonR.string.event_diaper_dirty_title)
-            )
-            type == EventType.DIAPER_MIXED -> EventTypeInfo(
-                CommonR.drawable.ic_event_diaper_mixed,
-                CommonR.color.category_diaper,
-                CommonR.color.category_diaper_bg,
-                strings.get(CommonR.string.event_diaper_mixed_title)
-            )
-            type == EventType.DIAPER_DRY -> EventTypeInfo(
-                CommonR.drawable.ic_event_diaper_dry,
-                CommonR.color.category_diaper,
-                CommonR.color.category_diaper_bg,
-                strings.get(CommonR.string.event_diaper_dry_title)
-            )
-            type == EventType.HEALTH_TEMPERATURE -> EventTypeInfo(
-                CommonR.drawable.ic_event_temperature,
-                CommonR.color.category_health,
-                CommonR.color.category_health_bg,
-                strings.format(
-                    CommonR.string.event_measure_title_format,
-                    strings.get(CommonR.string.event_health_temperature)
-                )
-            )
-            type == EventType.HEALTH_MEDICINE -> EventTypeInfo(
-                CommonR.drawable.ic_event_medicine,
-                CommonR.color.category_health,
-                CommonR.color.category_health_bg,
-                strings.get(CommonR.string.event_health_medicine)
-            )
-            type == EventType.HEALTH_VACCINE -> EventTypeInfo(
-                CommonR.drawable.ic_event_vaccine,
-                CommonR.color.category_health,
-                CommonR.color.category_health_bg,
-                strings.get(CommonR.string.event_vaccine_title)
-            )
-            type == EventType.HEALTH_DOCTOR -> EventTypeInfo(
-                CommonR.drawable.ic_event_doctor,
-                CommonR.color.category_health,
-                CommonR.color.category_health_bg,
-                strings.get(CommonR.string.event_doctor_title)
-            )
-            type == EventType.HEALTH_SYMPTOM -> EventTypeInfo(
-                CommonR.drawable.ic_event_symptom,
-                CommonR.color.category_health,
-                CommonR.color.category_health_bg,
-                strings.format(
-                    CommonR.string.event_record_title_format,
-                    strings.get(CommonR.string.event_health_symptom)
-                )
-            )
-            type == EventType.GROWTH_WEIGHT -> EventTypeInfo(
-                CommonR.drawable.ic_event_weight,
-                CommonR.color.category_growth,
-                CommonR.color.category_growth_bg,
-                strings.format(
-                    CommonR.string.event_measure_title_format,
-                    strings.get(CommonR.string.event_growth_weight)
-                )
-            )
-            type == EventType.GROWTH_HEIGHT -> EventTypeInfo(
-                CommonR.drawable.ic_event_height,
-                CommonR.color.category_growth,
-                CommonR.color.category_growth_bg,
-                strings.format(
-                    CommonR.string.event_measure_title_format,
-                    strings.get(CommonR.string.event_growth_height)
-                )
-            )
-            type == EventType.GROWTH_HEAD -> EventTypeInfo(
-                CommonR.drawable.ic_event_head,
-                CommonR.color.category_growth,
-                CommonR.color.category_growth_bg,
-                strings.format(
-                    CommonR.string.event_measure_title_format,
-                    strings.get(CommonR.string.event_growth_head)
-                )
-            )
-            EventType.isMilestone(type) -> EventTypeInfo(
-                getMilestoneIcon(type),
-                CommonR.color.category_milestone,
-                CommonR.color.category_milestone_bg,
-                strings.format(CommonR.string.event_milestone_title_format, getMilestoneTitle(type))
-            )
-            type == EventType.CARE_BATH -> careInfo(CommonR.drawable.ic_event_bath, CommonR.string.event_care_bath)
-            type == EventType.CARE_NAIL -> careInfo(CommonR.drawable.ic_event_nail, CommonR.string.event_care_nail)
-            type == EventType.CARE_SKINCARE -> careInfo(
-                CommonR.drawable.ic_event_skincare,
-                CommonR.string.event_care_skincare
-            )
-            type == EventType.CARE_MASSAGE -> careInfo(CommonR.drawable.ic_event_massage, CommonR.string.event_care_massage)
-            type == EventType.CARE_NOSE -> careInfo(CommonR.drawable.ic_event_nose, CommonR.string.event_care_nose)
-            type == EventType.CARE_EAR -> careInfo(CommonR.drawable.ic_event_ear, CommonR.string.event_care_ear)
-            type == EventType.ACTIVITY_OUTDOOR -> activityInfo(
-                CommonR.drawable.ic_event_outdoor,
-                CommonR.string.event_activity_outdoor
-            )
-            type == EventType.ACTIVITY_TUMMY_TIME -> activityInfo(
-                CommonR.drawable.ic_event_tummy,
-                CommonR.string.event_activity_tummy
-            )
-            type == EventType.ACTIVITY_SWIMMING -> activityInfo(
-                CommonR.drawable.ic_event_swimming,
-                CommonR.string.event_activity_swimming
-            )
-            type == EventType.ACTIVITY_PLAY -> activityInfo(CommonR.drawable.ic_event_play, CommonR.string.event_activity_play)
-            type == EventType.OTHER_BURP -> otherInfo(CommonR.drawable.ic_event_burp, CommonR.string.event_other_burp)
-            type == EventType.OTHER_CRY -> otherInfo(CommonR.drawable.ic_event_cry, CommonR.string.event_other_cry)
-            type == EventType.OTHER_SPIT_UP -> otherInfo(
-                CommonR.drawable.ic_event_spit_up,
-                CommonR.string.event_other_spit_up
-            )
-            else -> otherInfo(CommonR.drawable.ic_event_custom, CommonR.string.event_other_title)
-        }
-    }
-
-    private fun careInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
-        return EventTypeInfo(
-            iconRes = iconRes,
-            colorRes = CommonR.color.category_care,
-            bgColorRes = CommonR.color.category_care_bg,
-            title = strings.get(titleRes)
-        )
-    }
-
-    private fun activityInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
-        return EventTypeInfo(
-            iconRes = iconRes,
-            colorRes = CommonR.color.category_activity,
-            bgColorRes = CommonR.color.category_activity_bg,
-            title = strings.get(titleRes)
-        )
-    }
-
-    private fun otherInfo(iconRes: Int, titleRes: Int): EventTypeInfo {
-        return EventTypeInfo(
-            iconRes = iconRes,
-            colorRes = CommonR.color.category_other,
-            bgColorRes = CommonR.color.category_other_bg,
-            title = strings.get(titleRes)
-        )
-    }
-
-    private fun getMilestoneIcon(type: Int): Int {
-        return when (type) {
-            EventType.MILESTONE_ROLL -> CommonR.drawable.ic_event_roll
-            EventType.MILESTONE_SIT -> CommonR.drawable.ic_event_sit
-            EventType.MILESTONE_CRAWL -> CommonR.drawable.ic_event_crawl
-            EventType.MILESTONE_STAND -> CommonR.drawable.ic_event_stand
-            EventType.MILESTONE_WALK -> CommonR.drawable.ic_event_walk
-            EventType.MILESTONE_FIRST_WORD -> CommonR.drawable.ic_event_talk
-            EventType.MILESTONE_FIRST_TOOTH -> CommonR.drawable.ic_event_tooth
-            else -> CommonR.drawable.ic_event_milestone_custom
-        }
-    }
-
-    private fun getMilestoneTitle(type: Int): String {
-        return when (type) {
-            EventType.MILESTONE_ROLL -> strings.get(CommonR.string.event_milestone_roll)
-            EventType.MILESTONE_SIT -> strings.get(CommonR.string.event_milestone_sit)
-            EventType.MILESTONE_CRAWL -> strings.get(CommonR.string.event_milestone_crawl)
-            EventType.MILESTONE_STAND -> strings.get(CommonR.string.event_milestone_stand)
-            EventType.MILESTONE_WALK -> strings.get(CommonR.string.event_milestone_walk)
-            EventType.MILESTONE_FIRST_WORD -> strings.get(CommonR.string.event_milestone_first_word)
-            EventType.MILESTONE_FIRST_TOOTH -> strings.get(CommonR.string.event_milestone_first_tooth)
-            else -> strings.get(CommonR.string.event_milestone_custom)
-        }
     }
 
     private fun buildEventDetail(event: EventRecord): String {
@@ -459,7 +244,8 @@ class StatisticsTimelineMapper(
                     else -> extraData.value
                 }
                 if (targetUnitLabel.isNotBlank()) {
-                    parts.add(UnitConverter.formatDecimal(displayValue) + targetUnitLabel)
+                    parts.add(strings.format(CommonR.string.value_with_unit_format,
+                        UnitConverter.formatDecimal(displayValue), targetUnitLabel))
                 } else {
                     parts.add(UnitConverter.formatDecimal(displayValue))
                 }
@@ -511,10 +297,8 @@ class StatisticsTimelineMapper(
 
         if (EventType.hasDuration(event.type)) {
             // 活动暂停与睡眠夜醒使用同一片段规则，不能用首尾跨度代替有效时长。
-            val durationMin = TimeUnit.MILLISECONDS.toMinutes(RecordDurationCalculator.eventDuration(event) ?: 0L)
-            if (durationMin > 0) {
-                parts.add(strings.format(CommonR.string.event_duration_minutes_format, durationMin))
-            }
+            compactDuration(RecordDurationCalculator.eventDuration(event) ?: 0L, emptyWhenZero = true)
+                .takeIf { it.isNotEmpty() }?.let(parts::add)
         }
 
         return parts.joinToString(separator)
@@ -577,11 +361,4 @@ class StatisticsTimelineMapper(
             strings.format(CommonR.string.statistics_value_with_unit_format, dosage, unit)
         }
     }
-
-    private data class EventTypeInfo(
-        val iconRes: Int,
-        val colorRes: Int,
-        val bgColorRes: Int,
-        val title: String
-    )
 }

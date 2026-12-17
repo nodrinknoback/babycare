@@ -1,39 +1,452 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  统计：大标题 + 日期说明 + 日 / 周 / 月 / 年分段。
+  日视图：月历卡、24 小时作息条、当天时间线；周 / 月 / 年视图：3 个 KPI、作息图（只有周）、
+  趋势柱状图、构成、健康、观察（年视图只有 KPI 和柱状图）。切日期时保留旧内容，标题旁小转圈。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorBackground">
+    android:background="?attr/colorBackground"
+    android:orientation="vertical">
 
     <com.zero.components.widget.BaseToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_height="wrap_content" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvStatistics"
-        android:layout_width="0dp"
+    <FrameLayout
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:nestedScrollingEnabled="false"
-        android:overScrollMode="never"
-        android:paddingTop="8dp"
-        android:paddingBottom="20dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
-        app:layout_constraintWidth_max="@dimen/statistics_content_max_width" />
+        android:layout_weight="1">
 
-    <com.zero.components.widget.PageStateView
-        android:id="@+id/pageState"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollStatistics"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
 
+                <LinearLayout
+                    android:id="@+id/contentColumn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/page_horizontal_padding"
+                    android:paddingEnd="@dimen/page_horizontal_padding"
+                    android:paddingBottom="@dimen/group_spacing"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintWidth_max="@dimen/statistics_content_max_width">
+
+                    <!-- 大标题必须是滚动内容的第一项（BaseToolbar.bindLargeTitle 按它的高度算收起进度） -->
+                    <TextView
+                        android:id="@+id/tvLargeTitle"
+                        style="@style/Widget.BabyCare.LargeTitle"
+                        android:paddingStart="0dp"
+                        android:paddingEnd="0dp"
+                        android:text="@string/statistics" />
+
+                    <!-- 「12月18日 周五 · 4个月8天」「12月14日 – 12月20日」，加载中在后面转小圈 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                            tools:text="12月18日 周五 · 4个月8天" />
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/progressLocal"
+                            style="@style/Widget.BabyCare.Progress.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/content_gap_medium"
+                            android:indeterminate="true"
+                            android:visibility="invisible" />
+                    </LinearLayout>
+
+                    <!-- 没填生日：一键去补填，补完回到这里 -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddBirthday"
+                        style="@style/Widget.BabyCare.Button.Plain"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/statistics_inline_button_offset"
+                        android:text="@string/statistics_add_birthdate_hint"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <com.zero.components.widget.SegmentedControlView
+                        android:id="@+id/segPeriod"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/segmented_height"
+                        android:layout_marginTop="@dimen/content_gap_large" />
+
+                    <!-- ==================== 日视图 ==================== -->
+                    <LinearLayout
+                        android:id="@+id/dayContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- 月历卡：周条默认，可展开整月；「今天」在右上角 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:background="@drawable/bg_surface_group"
+                            android:orientation="vertical"
+                            android:paddingStart="@dimen/content_gap_small"
+                            android:paddingEnd="@dimen/content_gap_small"
+                            android:paddingBottom="@dimen/content_gap_small">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <ImageButton
+                                    android:id="@+id/btnCalendarPrevious"
+                                    android:layout_width="@dimen/min_touch_target"
+                                    android:layout_height="@dimen/min_touch_target"
+                                    android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:contentDescription="@string/calendar_previous"
+                                    android:padding="@dimen/icon_button_plain_padding"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/ic_sym_chevron_left"
+                                    app:tint="?attr/colorTextSecondary" />
+
+                                <TextView
+                                    android:id="@+id/tvCalendarTitle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:accessibilityLiveRegion="polite"
+                                    android:gravity="center"
+                                    android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+                                    tools:text="2026年12月 第3周" />
+
+                                <ImageButton
+                                    android:id="@+id/btnCalendarNext"
+                                    android:layout_width="@dimen/min_touch_target"
+                                    android:layout_height="@dimen/min_touch_target"
+                                    android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:contentDescription="@string/calendar_next"
+                                    android:padding="@dimen/icon_button_plain_padding"
+                                    android:scaleType="fitCenter"
+                                    android:src="@drawable/ic_sym_chevron_right"
+                                    app:tint="?attr/colorTextSecondary" />
+                            </LinearLayout>
+
+                            <com.zero.babycare.statistics.widget.BabyCalendarView
+                                android:id="@+id/calendarView"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+
+                            <!-- 展开 / 收起整月 -->
+                            <ImageButton
+                                android:id="@+id/btnCalendarExpand"
+                                android:layout_width="@dimen/min_touch_target"
+                                android:layout_height="@dimen/min_touch_target"
+                                android:layout_gravity="center_horizontal"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:padding="@dimen/icon_button_plain_padding"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_sym_chevron_down"
+                                app:tint="?attr/colorTextHint" />
+                        </LinearLayout>
+
+                        <!-- 当天 24 小时作息条：合计一行 + 横条 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:background="@drawable/bg_surface_group"
+                            android:orientation="vertical"
+                            android:padding="@dimen/card_padding">
+
+                            <TextView
+                                android:id="@+id/tvDaySummary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/content_gap_medium"
+                                android:fontFeatureSettings="tnum"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                                android:textColor="?attr/colorTextPrimary"
+                                tools:text="睡眠 9小时30分 · 喂奶 7次 · 尿布 6次" />
+
+                            <com.zero.babycare.statistics.widget.ScheduleChartView
+                                android:id="@+id/dayScheduleChart"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <include
+                            android:id="@+id/dayLegend"
+                            layout="@layout/view_statistics_schedule_legend" />
+
+                        <TextView
+                            style="@style/Widget.BabyCare.GroupTitle"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:text="@string/statistics_timeline_title" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvTimeline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never" />
+
+                        <TextView
+                            android:id="@+id/tvTimelineEmpty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_surface_group"
+                            android:padding="@dimen/card_padding"
+                            android:text="@string/no_records_today"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- ==================== 周 / 月 / 年视图 ==================== -->
+                    <LinearLayout
+                        android:id="@+id/periodContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <LinearLayout
+                            android:id="@+id/llKpis"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <include
+                                android:id="@+id/kpi1"
+                                layout="@layout/item_statistics_kpi" />
+
+                            <include
+                                android:id="@+id/kpi2"
+                                layout="@layout/item_statistics_kpi"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/content_gap_medium"
+                                android:layout_weight="1" />
+
+                            <include
+                                android:id="@+id/kpi3"
+                                layout="@layout/item_statistics_kpi"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/content_gap_medium"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvPeriodEmpty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:background="@drawable/bg_surface_group"
+                            android:padding="@dimen/card_padding"
+                            android:text="@string/statistics_period_empty"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                            android:visibility="gone" />
+
+                        <!-- 一周作息（只有周视图）：右上角横轴起点 -->
+                        <LinearLayout
+                            android:id="@+id/scheduleSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/group_spacing"
+                                android:background="@drawable/bg_surface_group"
+                                android:orientation="vertical"
+                                android:paddingStart="@dimen/card_padding"
+                                android:paddingEnd="@dimen/card_padding"
+                                android:paddingBottom="@dimen/card_padding">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:accessibilityHeading="true"
+                                        android:text="@string/statistics_schedule_title"
+                                        android:textAppearance="@style/TextAppearance.BabyCare.Heading3" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnScheduleStart"
+                                        style="@style/Widget.BabyCare.Button.Tinted.Small"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        app:icon="@drawable/ic_sym_chevron_down"
+                                        app:iconGravity="textEnd"
+                                        tools:text="0 点起" />
+                                </LinearLayout>
+
+                                <com.zero.babycare.statistics.widget.ScheduleChartView
+                                    android:id="@+id/weekScheduleChart"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/content_gap_small" />
+                            </LinearLayout>
+
+                            <include
+                                android:id="@+id/weekLegend"
+                                layout="@layout/view_statistics_schedule_legend" />
+                        </LinearLayout>
+
+                        <!-- 趋势柱状图：喂养 / 睡眠 / 尿布 -->
+                        <TextView
+                            android:id="@+id/tvBarsTitle"
+                            style="@style/Widget.BabyCare.GroupTitle"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:text="@string/statistics_section_trend" />
+
+                        <LinearLayout
+                            android:id="@+id/barsCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_surface_group"
+                            android:orientation="vertical"
+                            android:padding="@dimen/card_padding">
+
+                            <com.zero.components.widget.SegmentedControlView
+                                android:id="@+id/segMetric"
+                                android:layout_width="match_parent"
+                                android:layout_height="@dimen/segmented_height" />
+
+                            <com.zero.babycare.statistics.widget.StatisticsBarChartView
+                                android:id="@+id/barChart"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/content_gap_large" />
+                        </LinearLayout>
+
+                        <!-- 构成：喂养方式、尿布、健康 -->
+                        <LinearLayout
+                            android:id="@+id/structureSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Widget.BabyCare.GroupTitle"
+                                android:layout_marginTop="@dimen/group_spacing"
+                                android:text="@string/statistics_section_structure" />
+
+                            <LinearLayout
+                                android:id="@+id/llStructure"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_surface_group"
+                                android:orientation="vertical"
+                                android:padding="@dimen/card_padding" />
+                        </LinearLayout>
+
+                        <!-- 健康：两行 -->
+                        <LinearLayout
+                            android:id="@+id/healthSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Widget.BabyCare.GroupTitle"
+                                android:layout_marginTop="@dimen/group_spacing"
+                                android:text="@string/event_category_health" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_surface_group"
+                                android:orientation="vertical"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:id="@+id/tvHealthSummary"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFeatureSettings="tnum"
+                                    android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+                                    tools:text="健康 5次 · 体温 3 · 用药 1 · 疫苗 1" />
+
+                                <TextView
+                                    android:id="@+id/tvHealthVaccine"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/content_gap_small"
+                                    android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                                    tools:text="最近接种 12月2日" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 观察：只陈述数据 -->
+                        <LinearLayout
+                            android:id="@+id/insightCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/group_spacing"
+                            android:background="@drawable/bg_surface_group"
+                            android:orientation="vertical"
+                            android:padding="@dimen/card_padding">
+
+                            <TextView
+                                android:id="@+id/tvInsightTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+                                tools:text="最长连续睡眠 4小时20分" />
+
+                            <TextView
+                                android:id="@+id/tvInsightBody"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/content_gap_small"
+                                android:fontFeatureSettings="tnum"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                                tools:text="12月15日 20:30 入睡 · 比上周多 25分" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <com.zero.components.widget.PageStateView
+            android:id="@+id/pageState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

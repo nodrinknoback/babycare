@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 统计 KPI 窄格：大号等宽数字 + 小号单位（代码里用 span 区分），下面一行灰色标签；读屏整格读一次 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="@drawable/bg_surface_group"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="@dimen/card_padding_compact">
+
+    <TextView
+        android:id="@+id/tvKpiValue"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:importantForAccessibility="no"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.BabyCare.Display2"
+        tools:text="13.3小时" />
+
+    <TextView
+        android:id="@+id/tvKpiLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        tools:text="日均睡眠" />
+</LinearLayout>

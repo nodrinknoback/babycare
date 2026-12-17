@@ -260,6 +260,12 @@
         <item name="minHideDelay">400</item>
         <item name="android:indeterminate">true</item>
     </style>
+    <!-- 局部加载的小转圈（统计页切换日期时标题旁）：16dp，保留旧内容不整页转圈 -->
+    <style name="Widget.BabyCare.Progress.Small">
+        <item name="indicatorSize">@dimen/icon_size_small</item>
+        <item name="trackThickness">@dimen/dp_2</item>
+        <item name="trackCornerRadius">@dimen/dp_1</item>
+    </style>
 
     <!-- 胶囊提示：深色胶囊 + 一个动作，停留 4–5 秒，见 BabyCareSnackbar -->
     <style name="Widget.BabyCare.Snackbar" parent="Widget.Material3.Snackbar">

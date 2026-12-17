@@ -92,6 +92,8 @@
     <dimen name="category_glyph_list">18dp</dimen>
     <dimen name="category_glyph_panel">22dp</dimen>
     <dimen name="floating_elevation">6dp</dimen>
+    <!-- 长按菜单（BabyCareActionMenu）的最小宽度：「编辑」「删除」两个短词时也不会窄成一条 -->
+    <dimen name="action_menu_min_width">160dp</dimen>
     <dimen name="segmented_height">40dp</dimen>
     <dimen name="toolbar_fade_height">16dp</dimen>
     <!-- 顶栏一行的高度（返回键、居中标题、首页身份入口） -->

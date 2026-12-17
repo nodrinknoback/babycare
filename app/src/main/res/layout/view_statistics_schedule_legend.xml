@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 作息图图例：形状 + 颜色 + 文字三重编码，色觉障碍也能对上图里的横条和刻度 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/content_gap_medium">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:drawablePadding="@dimen/content_gap_small"
+        android:gravity="center_vertical"
+        android:text="@string/statistics_legend_sleep"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        app:drawableStartCompat="@drawable/bg_statistics_legend_sleep" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/content_gap_large"
+        android:drawablePadding="@dimen/content_gap_small"
+        android:gravity="center_vertical"
+        android:text="@string/statistics_legend_feeding"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        app:drawableStartCompat="@drawable/bg_statistics_legend_feeding" />
+</LinearLayout>

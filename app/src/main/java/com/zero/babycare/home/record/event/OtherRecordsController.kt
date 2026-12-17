@@ -112,6 +112,14 @@ internal class OtherRecordsController(
         Result.Deleted(deleted)
     }
 
+    /** 统计页时间线长按「删除」：喂奶、睡眠、事件都走这里，同样靠「已删除 … · 撤销」挽回。 */
+    fun deleteRecord(kind: TimerRecordKind, recordId: Int, babyId: Int) = run(R.string.record_delete_failed) {
+        val deleted = repository().deleteRecordForUndo(kind, recordId, babyId)
+            ?: throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
+        notifyChanged(babyId)
+        Result.Deleted(deleted)
+    }
+
     private fun run(@StringRes failureRes: Int, action: suspend () -> Result) {
         if (job?.isActive == true) return
         job = scope.launch {

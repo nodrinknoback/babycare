@@ -32,6 +32,8 @@ object MMKVKeys {
     // 用户划掉的计时通知（「宝宝ID/会话ID」逐行保存，会话结束后清掉），以及「两个宝宝同时计时」提示是否已提醒过
     const val TIMER_NOTIFICATION_DISMISSED = "timer_notification_dismissed"
     const val TIMER_MULTI_BABY_HINT_SHOWN = "timer_multi_baby_hint_shown"
+    // 统计页周视图作息图的横轴起点（0 / 6 / 20 点），只改显示
+    const val STATISTICS_SCHEDULE_START_HOUR = "statistics_schedule_start_hour"
     const val SETTINGS_FEEDING_REMINDER_LAST_PREFIX = "settings_feeding_reminder_last_"
     const val SETTINGS_SLEEP_REMINDER_LAST_PREFIX = "settings_sleep_reminder_last_"
     const val SETTINGS_FEEDING_REMINDER_SOURCE_PREFIX = "settings_feeding_reminder_source_"

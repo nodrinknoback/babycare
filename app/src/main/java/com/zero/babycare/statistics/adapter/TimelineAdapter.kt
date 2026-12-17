@@ -4,208 +4,76 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
-import com.zero.babycare.R
-import com.chad.library.adapter4.BaseMultiItemAdapter
-import com.chad.library.adapter4.viewholder.QuickViewHolder
-import com.zero.babycare.databinding.ItemTimelineEventBinding
-import com.zero.babycare.databinding.ItemTimelineFeedingBinding
-import com.zero.babycare.databinding.ItemTimelineSleepBinding
-import com.zero.babycare.statistics.model.TimelineEditTarget
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.RecyclerView
+import com.chad.library.adapter4.BaseQuickAdapter
+import com.zero.babycare.databinding.ItemTimelineRowBinding
 import com.zero.babycare.statistics.model.TimelineUiItem
 import com.zero.common.R as CommonR
 
 /**
- * 时间轴多类型适配器。业务解析已前移到 StatisticsTimelineMapper，
- * 这里只根据 TimelineUiItem 绑定视图和转发点击事件。
+ * 统计页时间线：一行一条记录，点按编辑，长按弹出「编辑 / 删除」。
+ * 长按对读屏用户不可见，所以另外注册「编辑」「删除」两个无障碍动作。
  */
 class TimelineAdapter(
-    private val onItemClick: (TimelineUiItem) -> Unit
-) : BaseMultiItemAdapter<TimelineUiItem>() {
+    private val onEdit: (TimelineUiItem) -> Unit,
+    private val onLongPress: (View, TimelineUiItem) -> Unit,
+    private val onDelete: (TimelineUiItem) -> Unit
+) : BaseQuickAdapter<TimelineUiItem, TimelineAdapter.VH>(DIFF) {
 
-    private var roundBottom = true
+    inner class VH(
+        parent: ViewGroup,
+        val binding: ItemTimelineRowBinding = ItemTimelineRowBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
+    ) : RecyclerView.ViewHolder(binding.root) {
+        /** 复用时先移除旧的读屏动作，避免同一行累积多个「删除」。 */
+        var actionIds: List<Int> = emptyList()
+    }
 
-    init {
-        addItemType(VIEW_TYPE_FEEDING, FeedingItemType())
-        addItemType(VIEW_TYPE_SLEEP, SleepItemType())
-        addItemType(VIEW_TYPE_EVENT, EventItemType())
+    override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent)
 
-        onItemViewType { position, list ->
-            when (list[position].editTarget) {
-                is TimelineEditTarget.Feeding -> VIEW_TYPE_FEEDING
-                is TimelineEditTarget.Sleep -> VIEW_TYPE_SLEEP
-                is TimelineEditTarget.Event -> VIEW_TYPE_EVENT
+    override fun onBindViewHolder(holder: VH, position: Int, item: TimelineUiItem?) {
+        if (item == null) return
+        val binding = holder.binding
+        val context = binding.root.context
+        binding.tvTime.text = item.timeText
+        binding.ivCategory.bind(item.tone, item.glyphResId)
+        binding.tvTitle.text = item.titleText
+        binding.tvDetail.text = item.detailText
+        binding.tvDetail.visibility = if (item.detailText.isBlank()) View.GONE else View.VISIBLE
+        binding.tvNote.text = item.noteText
+        binding.tvNote.visibility = if (item.noteText.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        val row = binding.root
+        row.setOnClickListener { onEdit(item) }
+        row.setOnLongClickListener {
+            onLongPress(it, item)
+            true
+        }
+        holder.actionIds.forEach { ViewCompat.removeAccessibilityAction(row, it) }
+        holder.actionIds = listOf(
+            ViewCompat.addAccessibilityAction(row, context.getString(CommonR.string.edit)) { _, _ ->
+                onEdit(item)
+                true
+            },
+            ViewCompat.addAccessibilityAction(row, context.getString(CommonR.string.action_delete)) { _, _ ->
+                onDelete(item)
+                true
             }
-        }
-    }
-
-    inner class FeedingItemType : OnMultiItem<TimelineUiItem, QuickViewHolder>() {
-        override fun onCreate(context: Context, parent: ViewGroup, viewType: Int): QuickViewHolder {
-            val binding = ItemTimelineFeedingBinding.inflate(
-                LayoutInflater.from(context),
-                parent,
-                false
-            )
-            return QuickViewHolder(binding.root)
-        }
-
-        override fun onBind(holder: QuickViewHolder, position: Int, item: TimelineUiItem?) {
-            item ?: return
-            val binding = ItemTimelineFeedingBinding.bind(holder.itemView)
-            val ctx = holder.itemView.context
-
-            with(binding) {
-                applyTimelineBackground(root, position)
-                applyTimelineSpacing(spaceBottom, position)
-                updateTimelineLineState(vTimelineLineTop, vTimelineLineBottom, position)
-                bindCommonEventChrome(
-                    context = ctx,
-                    icon = ivIcon,
-                    dot = vTimelineDot,
-                    item = item
-                )
-                tvTime.text = item.timeText
-                tvTitle.text = item.titleText
-                bindTextOrGone(tvDetail, item.detailText)
-                bindTextOrGone(tvNote, item.noteText)
-                root.setOnClickListener { onItemClick(item) }
-            }
-        }
-    }
-
-    inner class SleepItemType : OnMultiItem<TimelineUiItem, QuickViewHolder>() {
-        override fun onCreate(context: Context, parent: ViewGroup, viewType: Int): QuickViewHolder {
-            val binding = ItemTimelineSleepBinding.inflate(
-                LayoutInflater.from(context),
-                parent,
-                false
-            )
-            return QuickViewHolder(binding.root)
-        }
-
-        override fun onBind(holder: QuickViewHolder, position: Int, item: TimelineUiItem?) {
-            item ?: return
-            val binding = ItemTimelineSleepBinding.bind(holder.itemView)
-            val ctx = holder.itemView.context
-
-            with(binding) {
-                applyTimelineBackground(root, position)
-                applyTimelineSpacing(spaceBottom, position)
-                updateTimelineLineState(vTimelineLineTop, vTimelineLineBottom, position)
-                bindCommonEventChrome(
-                    context = ctx,
-                    icon = ivIcon,
-                    dot = vTimelineDot,
-                    item = item
-                )
-                tvStartTime.text = item.timeText
-                tvTitle.text = item.titleText
-                bindTextOrGone(tvDuration, item.detailText)
-                tvDuration.setTextColor(ContextCompat.getColor(ctx, item.colorResId))
-                bindTextOrGone(tvNote, item.noteText)
-                root.setOnClickListener { onItemClick(item) }
-            }
-        }
-    }
-
-    inner class EventItemType : OnMultiItem<TimelineUiItem, QuickViewHolder>() {
-        override fun onCreate(context: Context, parent: ViewGroup, viewType: Int): QuickViewHolder {
-            val binding = ItemTimelineEventBinding.inflate(
-                LayoutInflater.from(context),
-                parent,
-                false
-            )
-            return QuickViewHolder(binding.root)
-        }
-
-        override fun onBind(holder: QuickViewHolder, position: Int, item: TimelineUiItem?) {
-            item ?: return
-            val binding = ItemTimelineEventBinding.bind(holder.itemView)
-            val ctx = holder.itemView.context
-
-            with(binding) {
-                applyTimelineBackground(root, position)
-                applyTimelineSpacing(spaceBottom, position)
-                updateTimelineLineState(vTimelineLineTop, vTimelineLineBottom, position)
-                bindCommonEventChrome(
-                    context = ctx,
-                    icon = ivIcon,
-                    dot = vTimelineDot,
-                    item = item
-                )
-                tvTime.text = item.timeText
-                tvTitle.text = item.titleText
-                bindTextOrGone(tvDetail, item.detailText)
-                bindTextOrGone(tvNote, item.noteText)
-                root.setOnClickListener { onItemClick(item) }
-            }
-        }
-    }
-
-    private fun bindCommonEventChrome(
-        context: Context,
-        icon: android.widget.ImageView,
-        dot: View,
-        item: TimelineUiItem
-    ) {
-        icon.setImageResource(item.iconResId)
-        icon.setColorFilter(ContextCompat.getColor(context, item.colorResId))
-        icon.backgroundTintList = ContextCompat.getColorStateList(context, item.surfaceColorResId)
-        dot.backgroundTintList = ContextCompat.getColorStateList(context, item.colorResId)
-    }
-
-    private fun bindTextOrGone(textView: android.widget.TextView, text: String?) {
-        if (text.isNullOrBlank()) {
-            textView.visibility = View.GONE
-        } else {
-            textView.visibility = View.VISIBLE
-            textView.text = text
-        }
-    }
-
-    private fun updateTimelineLineState(lineTop: View, lineBottom: View, position: Int) {
-        val isFirst = position == 0
-        val isLast = position == itemCount - 1
-        lineTop.visibility = if (isFirst) View.INVISIBLE else View.VISIBLE
-        lineBottom.visibility = if (isLast) View.INVISIBLE else View.VISIBLE
-    }
-
-    private fun applyTimelineBackground(view: View, position: Int) {
-        val isLast = position == itemCount - 1
-        if (roundBottom && isLast) {
-            view.setBackgroundResource(CommonR.drawable.bg_r16_bottom_surface_group_control_border)
-        } else {
-            view.setBackgroundResource(CommonR.drawable.bg_surface_group_sides_control_border)
-        }
-    }
-
-    private fun applyTimelineSpacing(bottomSpace: View, position: Int) {
-        val bottomGapRes = if (position == itemCount - 1) {
-            R.dimen.statistics_timeline_last_bottom_gap
-        } else {
-            R.dimen.statistics_timeline_item_bottom_gap
-        }
-        val targetHeight = bottomSpace.resources.getDimensionPixelSize(bottomGapRes)
-        if (bottomSpace.layoutParams.height != targetHeight) {
-            bottomSpace.layoutParams = bottomSpace.layoutParams.apply {
-                height = targetHeight
-            }
-        }
-    }
-
-    fun setRoundBottom(enabled: Boolean) {
-        if (roundBottom == enabled) {
-            return
-        }
-        roundBottom = enabled
-        if (itemCount > 0) {
-            notifyItemRangeChanged(0, itemCount)
-        }
+        )
+        // 点按在读屏里读作「编辑」，而不是笼统的「激活」
+        ViewCompat.replaceAccessibilityAction(
+            row, AccessibilityActionCompat.ACTION_CLICK, context.getString(CommonR.string.edit), null
+        )
     }
 
     private companion object {
-        const val VIEW_TYPE_FEEDING = 1
-        const val VIEW_TYPE_SLEEP = 2
-        const val VIEW_TYPE_EVENT = 3
+        val DIFF = object : DiffUtil.ItemCallback<TimelineUiItem>() {
+            override fun areItemsTheSame(oldItem: TimelineUiItem, newItem: TimelineUiItem) = oldItem.stableId == newItem.stableId
+            override fun areContentsTheSame(oldItem: TimelineUiItem, newItem: TimelineUiItem) = oldItem == newItem
+        }
     }
 }

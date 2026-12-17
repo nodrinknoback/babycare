@@ -9,23 +9,38 @@
     <!-- 统计页主体最大宽度，避免横屏时日历和时间轴被拉得过散。 -->
     <dimen name="statistics_content_max_width">520dp</dimen>
 
-    <!-- 统计页当日主区内部统一边距，保证日历、摘要和时间轴共用同一条内容边界。 -->
-    <dimen name="statistics_day_content_inset">24dp</dimen>
-
     <!-- 日历网格在统一内容边界内再留一点呼吸感，避免首尾日期贴近容器边。 -->
     <dimen name="statistics_calendar_grid_inset">0dp</dimen>
     <!-- 翻页与周期标题组成紧凑导航，箭头本体保持轻量。 -->
     <dimen name="statistics_calendar_nav_button_size">36dp</dimen>
     <dimen name="statistics_calendar_nav_icon_padding">8dp</dimen>
 
-    <!-- 时间轴固定列：左侧轨道 / 右侧时间与内容，保证回看记录时只有一条阅读主线。 -->
-    <dimen name="statistics_timeline_rail_width">16dp</dimen>
-    <dimen name="statistics_timeline_time_gap">12dp</dimen>
-    <dimen name="statistics_timeline_icon_size">40dp</dimen>
-    <dimen name="statistics_timeline_content_top_gap">10dp</dimen>
-    <dimen name="statistics_timeline_text_gap">12dp</dimen>
-    <dimen name="statistics_timeline_item_bottom_gap">10dp</dimen>
-    <dimen name="statistics_timeline_last_bottom_gap">22dp</dimen>
+    <!-- 大标题下的文字按钮（「添加生日」）自带 12dp 内边距，往前移 12dp 让文字和内容列对齐 -->
+    <dimen name="statistics_inline_button_offset">-12dp</dimen>
+
+    <!-- 24 小时作息图：周视图每行横条高 20、行距 12（一行 32dp 好点），日视图只有一行、横条加高；
+         喂奶竖刻度宽 3、上下各探出 3，当前时刻竖线上下探出 5 -->
+    <dimen name="statistics_schedule_track_height">20dp</dimen>
+    <dimen name="statistics_schedule_day_track_height">28dp</dimen>
+    <dimen name="statistics_schedule_row_gap">12dp</dimen>
+    <dimen name="statistics_schedule_track_radius">6dp</dimen>
+    <dimen name="statistics_schedule_tick_width">3dp</dimen>
+    <dimen name="statistics_schedule_tick_overhang">3dp</dimen>
+    <dimen name="statistics_schedule_now_overhang">5dp</dimen>
+    <!-- 作息图图例：睡眠横条 14×8、喂奶刻度 3×12，和图里的形状一致 -->
+    <dimen name="statistics_legend_sleep_width">14dp</dimen>
+    <dimen name="statistics_legend_sleep_height">8dp</dimen>
+    <dimen name="statistics_legend_tick_height">12dp</dimen>
+    <dimen name="statistics_legend_radius">2dp</dimen>
+    <!-- 柱状图：绘图区高 120，上方留一行气泡；柱子最宽 20、顶端圆角 4 -->
+    <dimen name="statistics_bar_plot_height">120dp</dimen>
+    <dimen name="statistics_bar_bubble_height">28dp</dimen>
+    <dimen name="statistics_bar_max_width">20dp</dimen>
+    <dimen name="statistics_bar_radius">4dp</dimen>
+    <!-- 结构占比的堆叠条 -->
+    <dimen name="statistics_structure_bar_height">8dp</dimen>
+    <!-- 时间线行：左侧时间列的最小宽度（「23:59」「下午 11:59」都放得下），与类别图标之间的间距用 icon_text_gap -->
+    <dimen name="statistics_timeline_time_width">48dp</dimen>
 
     <!-- 设置页使用窄列布局，避免平板和横屏时列表被拉得过宽、扫读路径变长。 -->
     <dimen name="settings_content_max_width">560dp</dimen>

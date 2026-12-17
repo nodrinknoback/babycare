@@ -633,40 +633,48 @@ class BabyRepository(private val database: BabyDatabase) {
         val otherEventCount: Int = 0
     )
 
-    data class StatisticsPeriodRecords(
-        val feedings: List<FeedingRecord>, val sleeps: List<SleepRecord>,
-        val feedingOverlaps: List<FeedingRecord>, val sleepOverlaps: List<SleepRecord>,
-        val events: List<EventRecord>
-    )
+    /** 统计日视图的一次快照：宝宝资料和当天发生或持续到当天的记录（时间线与 24 小时作息条共用）。 */
+    data class StatisticsDaySnapshot(val baby: BabyInfo?, val timeline: List<TimelineRecord>)
 
-    data class StatisticsSnapshot(
-        val baby: BabyInfo?, val summary: DaySummaryData, val timeline: List<TimelineRecord>,
-        val growth: Map<Int, List<EventRecord>>,
-        val periods: Map<LongRange, StatisticsPeriodRecords>
-    )
-
-    /** 一次读取整页的数据库事实，避免保存发生在分区查询之间造成摘要与时间轴不一致。
-     * 事务只包含查询和既有当日聚合；WHO 文件解析、图表计算与文案映射在事务外执行。
+    /**
+     * 统计周 / 月 / 年视图的一次快照（都只含已完成的记录）。
+     * @property feedings 从 extendedStart 起开始的喂养（次数、奶量按开始时间归属到范围内的日子；
+     *   范围之前的只给作息图第一行和上一周期对比用）
+     * @property sleeps 与范围有交集的睡眠（时长按重叠部分分摊到每一天）
+     * @property events 在范围内的事件
+     * @property lastVaccineTime 范围结束前最近一次接种的时间，没接种过为 null
      */
-    suspend fun getStatisticsSnapshot(
-        babyId: Int, date: LocalDate, zone: ZoneId, ranges: List<LongRange>
-    ): StatisticsSnapshot = database.withTransaction {
-        StatisticsSnapshot(
-            baby = getBabyInfo(babyId), summary = getDaySummary(babyId, date, zone),
-            timeline = getTimelineRecords(babyId, date, zone),
-            growth = listOf(EventType.GROWTH_WEIGHT, EventType.GROWTH_HEIGHT, EventType.GROWTH_HEAD)
-                .associateWith { getEventRecordsByType(babyId, it) },
-            periods = ranges.distinct().associateWith { range ->
-                StatisticsPeriodRecords(
-                    getFeedingRecordsBetween(babyId, range.first, range.last),
-                    getSleepRecordsBetween(babyId, range.first, range.last),
-                    getFeedingRecordsIntersectingRange(babyId, range.first, range.last),
-                    getSleepRecordsIntersectingRange(babyId, range.first, range.last),
-                    getEventRecordsBetween(babyId, range.first, range.last)
-                )
-            }
-        )
-    }
+    data class StatisticsRangeSnapshot(
+        val baby: BabyInfo?,
+        val feedings: List<FeedingRecord>,
+        val sleeps: List<SleepRecord>,
+        val events: List<EventRecord>,
+        val lastVaccineTime: Long?
+    )
+
+    /** 一次读取日视图需要的数据库事实，避免保存发生在两次查询之间造成作息条与时间线不一致。 */
+    suspend fun getStatisticsDay(babyId: Int, date: LocalDate, zone: ZoneId): StatisticsDaySnapshot =
+        database.withTransaction {
+            StatisticsDaySnapshot(getBabyInfo(babyId), getTimelineRecords(babyId, date, zone))
+        }
+
+    /**
+     * 一次读取周期视图的数据库事实；范围两端都是闭区间毫秒。
+     * [extendedStart] 可以早于 [start]：「和上一周期比」要读上一周期的睡眠，作息图 20 点起时第一行从前一天晚上开始；
+     * [end] 可以晚于周期末尾，留给作息图 6 点起时最后一行的清晨。
+     */
+    suspend fun getStatisticsRange(babyId: Int, extendedStart: Long, start: Long, end: Long): StatisticsRangeSnapshot =
+        database.withTransaction {
+            val from = minOf(extendedStart, start)
+            StatisticsRangeSnapshot(
+                baby = getBabyInfo(babyId),
+                feedings = getFeedingRecordsBetween(babyId, from, end),
+                sleeps = getSleepRecordsIntersectingRange(babyId, from, end),
+                events = getEventRecordsBetween(babyId, start, end),
+                lastVaccineTime = eventRecordDao.getAllEventRecordByType(babyId, EventType.HEALTH_VACCINE)
+                    .filter { it.time <= end }.maxOfOrNull { it.time }
+            )
+        }
 
     /** 获取当日喂养、睡眠、排泄与其他事件摘要。 */
     suspend fun getDaySummary(babyId: Int, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): DaySummaryData {

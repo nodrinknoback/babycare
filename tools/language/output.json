@@ -3874,53 +3874,13 @@
         }
       },
       {
-        "codeKey": "statistics_trend_title",
-        "language": {
-          "zh-Hans": "趋势概览",
-          "en": "Trend overview",
-          "zh-Hant": "趨勢概覽",
-          "ja": "トレンドの概要",
-          "ko": "트렌드 개요"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_week",
-        "language": {
-          "zh-Hans": "本周",
-          "en": "This week",
-          "zh-Hant": "本週",
-          "ja": "今週",
-          "ko": "이번 주"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_month",
-        "language": {
-          "zh-Hans": "本月",
-          "en": "This month",
-          "zh-Hant": "本月",
-          "ja": "今月",
-          "ko": "이번 달"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_year",
-        "language": {
-          "zh-Hans": "本年",
-          "en": "This year",
-          "zh-Hant": "本年",
-          "ja": "今年は",
-          "ko": "올해"
-        }
-      },
-      {
         "codeKey": "statistics_trend_range_format",
         "language": {
-          "zh-Hans": "%1$s-%2$s",
-          "en": "%1$s-%2$s",
-          "zh-Hant": "%1$s-%2$s",
-          "ja": "%1$s-%2$s",
-          "ko": "%1$s-%2$s"
+          "zh-Hans": "%1$s – %2$s",
+          "en": "%1$s – %2$s",
+          "zh-Hant": "%1$s – %2$s",
+          "ja": "%1$s – %2$s",
+          "ko": "%1$s – %2$s"
         }
       },
       {
@@ -3954,46 +3914,6 @@
         }
       },
       {
-        "codeKey": "statistics_trend_metric_event",
-        "language": {
-          "zh-Hans": "其他事件",
-          "en": "Other events",
-          "zh-Hant": "其他事件",
-          "ja": "その他のイベント",
-          "ko": "기타 이벤트"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_feeding_value_format",
-        "language": {
-          "zh-Hans": "%1$d次 · %2$s",
-          "en": "Count: %1$d · %2$s",
-          "zh-Hant": "%1$d次 · %2$s",
-          "ja": "%1$d 回 · %2$s",
-          "ko": "%1$d회 · %2$s"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_sleep_value_format",
-        "language": {
-          "zh-Hans": "%1$d次 · %2$s",
-          "en": "Count: %1$d · %2$s",
-          "zh-Hant": "%1$d次 · %2$s",
-          "ja": "%1$d 回 · %2$s",
-          "ko": "%1$d회 · %2$s"
-        }
-      },
-      {
-        "codeKey": "statistics_trend_count_format",
-        "language": {
-          "zh-Hans": "%1$d次",
-          "en": "Count: %1$d",
-          "zh-Hant": "%1$d次",
-          "ja": "%1$d 回",
-          "ko": "%1$d회"
-        }
-      },
-      {
         "codeKey": "statistics_trend_placeholder",
         "language": {
           "zh-Hans": "--",
@@ -4004,53 +3924,23 @@
         }
       },
       {
-        "codeKey": "statistics_structure_title",
-        "language": {
-          "zh-Hans": "结构图",
-          "en": "Structure",
-          "zh-Hant": "結構圖",
-          "ja": "構造図",
-          "ko": "구조도"
-        }
-      },
-      {
         "codeKey": "statistics_structure_feeding_title",
         "language": {
-          "zh-Hans": "喂养结构",
-          "en": "Feeding mix",
-          "zh-Hant": "餵食結構",
-          "ja": "授乳構成",
-          "ko": "수유 구성"
+          "zh-Hans": "喂养方式",
+          "en": "Feeding types",
+          "zh-Hant": "餵養方式",
+          "ja": "授乳方法",
+          "ko": "수유 방식"
         }
       },
       {
         "codeKey": "statistics_structure_diaper_title",
         "language": {
-          "zh-Hans": "尿布结构",
-          "en": "Diaper mix",
-          "zh-Hant": "尿布結構",
-          "ja": "おむつ構成",
-          "ko": "기저귀 구성"
-        }
-      },
-      {
-        "codeKey": "statistics_structure_health_title",
-        "language": {
-          "zh-Hans": "健康结构",
-          "en": "Health mix",
-          "zh-Hant": "健康結構",
-          "ja": "健康構成",
-          "ko": "건강 구성"
-        }
-      },
-      {
-        "codeKey": "statistics_structure_empty",
-        "language": {
-          "zh-Hans": "暂无结构数据",
-          "en": "No structure data",
-          "zh-Hant": "暫無結構數據",
-          "ja": "構造データはまだありません",
-          "ko": "아직 구조 데이터가 없습니다."
+          "zh-Hans": "尿布",
+          "en": "Diapers",
+          "zh-Hant": "尿布",
+          "ja": "おむつ",
+          "ko": "기저귀"
         }
       },
       {
@@ -4081,6 +3971,316 @@
           "zh-Hant": "%1$s次",
           "ja": "%1$s回",
           "ko": "%1$s회"
+        }
+      },
+      {
+        "codeKey": "statistics_period_day",
+        "language": {
+          "zh-Hans": "日",
+          "en": "Day",
+          "zh-Hant": "日",
+          "ja": "日",
+          "ko": "일"
+        }
+      },
+      {
+        "codeKey": "statistics_period_week",
+        "language": {
+          "zh-Hans": "周",
+          "en": "Week",
+          "zh-Hant": "週",
+          "ja": "週",
+          "ko": "주"
+        }
+      },
+      {
+        "codeKey": "statistics_period_month",
+        "language": {
+          "zh-Hans": "月",
+          "en": "Month",
+          "zh-Hant": "月",
+          "ja": "月",
+          "ko": "월"
+        }
+      },
+      {
+        "codeKey": "statistics_period_year",
+        "language": {
+          "zh-Hans": "年",
+          "en": "Year",
+          "zh-Hant": "年",
+          "ja": "年",
+          "ko": "년"
+        }
+      },
+      {
+        "codeKey": "statistics_schedule_title",
+        "language": {
+          "zh-Hans": "作息",
+          "en": "Daily rhythm",
+          "zh-Hant": "作息",
+          "ja": "生活リズム",
+          "ko": "생활 리듬"
+        }
+      },
+      {
+        "codeKey": "statistics_schedule_start_format",
+        "language": {
+          "zh-Hans": "%1$d 点起",
+          "en": "From %1$d:00",
+          "zh-Hant": "%1$d 點起",
+          "ja": "%1$d時から",
+          "ko": "%1$d시부터"
+        }
+      },
+      {
+        "codeKey": "statistics_schedule_start_title",
+        "language": {
+          "zh-Hans": "横轴起点",
+          "en": "Chart starts at",
+          "zh-Hant": "橫軸起點",
+          "ja": "グラフの開始時刻",
+          "ko": "그래프 시작 시각"
+        }
+      },
+      {
+        "codeKey": "statistics_legend_sleep",
+        "language": {
+          "zh-Hans": "睡眠（横条）",
+          "en": "Sleep (bars)",
+          "zh-Hant": "睡眠（橫條）",
+          "ja": "睡眠（横棒）",
+          "ko": "수면(가로 막대)"
+        }
+      },
+      {
+        "codeKey": "statistics_legend_feeding",
+        "language": {
+          "zh-Hans": "喂奶（竖刻度）",
+          "en": "Feeding (ticks)",
+          "zh-Hant": "餵奶（豎刻度）",
+          "ja": "授乳（縦線）",
+          "ko": "수유(세로 눈금)"
+        }
+      },
+      {
+        "codeKey": "statistics_kpi_avg_sleep",
+        "language": {
+          "zh-Hans": "日均睡眠",
+          "en": "Avg. daily sleep",
+          "zh-Hant": "日均睡眠",
+          "ja": "1日平均睡眠",
+          "ko": "하루 평균 수면"
+        }
+      },
+      {
+        "codeKey": "statistics_kpi_avg_feeding",
+        "language": {
+          "zh-Hans": "日均喂奶",
+          "en": "Avg. daily feeds",
+          "zh-Hant": "日均餵奶",
+          "ja": "1日平均授乳",
+          "ko": "하루 평균 수유"
+        }
+      },
+      {
+        "codeKey": "statistics_kpi_avg_night_wakings",
+        "language": {
+          "zh-Hans": "平均夜醒",
+          "en": "Avg. night wakings",
+          "zh-Hant": "平均夜醒",
+          "ja": "平均夜間覚醒",
+          "ko": "평균 밤중 깸"
+        }
+      },
+      {
+        "codeKey": "statistics_bar_daily_average_format",
+        "language": {
+          "zh-Hans": "日均 %1$s",
+          "en": "Daily avg. %1$s",
+          "zh-Hant": "日均 %1$s",
+          "ja": "1日平均 %1$s",
+          "ko": "하루 평균 %1$s"
+        }
+      },
+      {
+        "codeKey": "statistics_health_head_format",
+        "language": {
+          "zh-Hans": "健康 %1$d次",
+          "en": "Health %1$d",
+          "zh-Hant": "健康 %1$d次",
+          "ja": "健康 %1$d回",
+          "ko": "건강 %1$d회"
+        }
+      },
+      {
+        "codeKey": "statistics_health_part_format",
+        "language": {
+          "zh-Hans": "%1$s %2$d",
+          "en": "%1$s %2$d",
+          "zh-Hant": "%1$s %2$d",
+          "ja": "%1$s %2$d",
+          "ko": "%1$s %2$d"
+        }
+      },
+      {
+        "codeKey": "statistics_health_last_vaccine_short_format",
+        "language": {
+          "zh-Hans": "最近接种 %1$s",
+          "en": "Last vaccine %1$s",
+          "zh-Hant": "最近接種 %1$s",
+          "ja": "最近の予防接種 %1$s",
+          "ko": "최근 접종 %1$s"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_longest_sleep_format",
+        "language": {
+          "zh-Hans": "最长连续睡眠 %1$s",
+          "en": "Longest sleep stretch %1$s",
+          "zh-Hant": "最長連續睡眠 %1$s",
+          "ja": "最長連続睡眠 %1$s",
+          "ko": "최장 연속 수면 %1$s"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_fell_asleep_format",
+        "language": {
+          "zh-Hans": "%1$s 入睡",
+          "en": "Fell asleep %1$s",
+          "zh-Hant": "%1$s 入睡",
+          "ja": "%1$s 入眠",
+          "ko": "%1$s 잠듦"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_more_than_last_week_format",
+        "language": {
+          "zh-Hans": "比上周多 %1$s",
+          "en": "%1$s longer than last week",
+          "zh-Hant": "比上週多 %1$s",
+          "ja": "先週より %1$s 長い",
+          "ko": "지난주보다 %1$s 김"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_less_than_last_week_format",
+        "language": {
+          "zh-Hans": "比上周少 %1$s",
+          "en": "%1$s shorter than last week",
+          "zh-Hant": "比上週少 %1$s",
+          "ja": "先週より %1$s 短い",
+          "ko": "지난주보다 %1$s 짧음"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_same_as_last_week",
+        "language": {
+          "zh-Hans": "和上周差不多",
+          "en": "About the same as last week",
+          "zh-Hant": "和上週差不多",
+          "ja": "先週とほぼ同じ",
+          "ko": "지난주와 비슷함"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_more_than_last_month_format",
+        "language": {
+          "zh-Hans": "比上月多 %1$s",
+          "en": "%1$s longer than last month",
+          "zh-Hant": "比上月多 %1$s",
+          "ja": "先月より %1$s 長い",
+          "ko": "지난달보다 %1$s 김"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_less_than_last_month_format",
+        "language": {
+          "zh-Hans": "比上月少 %1$s",
+          "en": "%1$s shorter than last month",
+          "zh-Hant": "比上月少 %1$s",
+          "ja": "先月より %1$s 短い",
+          "ko": "지난달보다 %1$s 짧음"
+        }
+      },
+      {
+        "codeKey": "statistics_insight_same_as_last_month",
+        "language": {
+          "zh-Hans": "和上月差不多",
+          "en": "About the same as last month",
+          "zh-Hant": "和上月差不多",
+          "ja": "先月とほぼ同じ",
+          "ko": "지난달과 비슷함"
+        }
+      },
+      {
+        "codeKey": "statistics_open_day",
+        "language": {
+          "zh-Hans": "查看这一天",
+          "en": "View this day",
+          "zh-Hant": "查看這一天",
+          "ja": "この日を見る",
+          "ko": "이 날 보기"
+        }
+      },
+      {
+        "codeKey": "statistics_timeline_title",
+        "language": {
+          "zh-Hans": "时间线",
+          "en": "Timeline",
+          "zh-Hant": "時間線",
+          "ja": "タイムライン",
+          "ko": "타임라인"
+        }
+      },
+      {
+        "codeKey": "statistics_section_trend",
+        "language": {
+          "zh-Hans": "趋势",
+          "en": "Trends",
+          "zh-Hant": "趨勢",
+          "ja": "推移",
+          "ko": "추이"
+        }
+      },
+      {
+        "codeKey": "statistics_section_structure",
+        "language": {
+          "zh-Hans": "构成",
+          "en": "Breakdown",
+          "zh-Hant": "構成",
+          "ja": "内訳",
+          "ko": "구성"
+        }
+      },
+      {
+        "codeKey": "statistics_period_empty",
+        "language": {
+          "zh-Hans": "这段时间还没有记录",
+          "en": "No records in this period yet",
+          "zh-Hant": "這段時間還沒有記錄",
+          "ja": "この期間の記録はまだありません",
+          "ko": "이 기간의 기록이 아직 없습니다"
+        }
+      },
+      {
+        "codeKey": "statistics_calendar_expand",
+        "language": {
+          "zh-Hans": "展开整月",
+          "en": "Show whole month",
+          "zh-Hant": "展開整月",
+          "ja": "1か月表示にする",
+          "ko": "한 달 전체 보기"
+        }
+      },
+      {
+        "codeKey": "statistics_calendar_collapse",
+        "language": {
+          "zh-Hans": "收起到一周",
+          "en": "Show one week",
+          "zh-Hant": "收起到一週",
+          "ja": "1週間表示にする",
+          "ko": "한 주만 보기"
         }
       },
       {
@@ -4144,106 +4344,6 @@
         }
       },
       {
-        "codeKey": "statistics_health_title",
-        "language": {
-          "zh-Hans": "健康与疫苗",
-          "en": "Health & vaccines",
-          "zh-Hant": "健康與疫苗",
-          "ja": "健康とワクチン",
-          "ko": "건강과 백신"
-        }
-      },
-      {
-        "codeKey": "statistics_health_range_format",
-        "language": {
-          "zh-Hans": "统计范围：%1$s",
-          "en": "Range: %1$s",
-          "zh-Hant": "統計範圍：%1$s",
-          "ja": "統計範囲: %1$s",
-          "ko": "통계 범위: %1$s"
-        }
-      },
-      {
-        "codeKey": "statistics_health_total_format",
-        "language": {
-          "zh-Hans": "健康事件 %1$d次",
-          "en": "Health records: %1$d",
-          "zh-Hant": "健康事件 %1$d次",
-          "ja": "健康関連イベント %1$d 回",
-          "ko": "건강 관련 이벤트 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_temperature_format",
-        "language": {
-          "zh-Hans": "体温 %1$d次",
-          "en": "Temperature checks: %1$d",
-          "zh-Hant": "體溫 %1$d次",
-          "ja": "体温%1$d回",
-          "ko": "체온 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_medicine_format",
-        "language": {
-          "zh-Hans": "用药 %1$d次",
-          "en": "Medication entries: %1$d",
-          "zh-Hant": "用藥 %1$d次",
-          "ja": "%1$d回の投薬",
-          "ko": "약물 치료 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_doctor_format",
-        "language": {
-          "zh-Hans": "就医 %1$d次",
-          "en": "Doctor visits: %1$d",
-          "zh-Hant": "就醫 %1$d次",
-          "ja": "医療処置%1$d回",
-          "ko": "진료 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_symptom_format",
-        "language": {
-          "zh-Hans": "症状 %1$d次",
-          "en": "Symptom entries: %1$d",
-          "zh-Hant": "症狀 %1$d次",
-          "ja": "症状が%1$d回発生",
-          "ko": "증상 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_vaccine_format",
-        "language": {
-          "zh-Hans": "疫苗 %1$d次",
-          "en": "Vaccinations: %1$d",
-          "zh-Hant": "疫苗 %1$d次",
-          "ja": "ワクチンを%1$d回",
-          "ko": "백신 %1$d회"
-        }
-      },
-      {
-        "codeKey": "statistics_health_last_vaccine_format",
-        "language": {
-          "zh-Hans": "上次接种：%1$s",
-          "en": "Last shot: %1$s",
-          "zh-Hant": "最後接種：%1$s",
-          "ja": "前回のワクチン接種: %1$s",
-          "ko": "마지막 예방접종: %1$s"
-        }
-      },
-      {
-        "codeKey": "statistics_health_last_vaccine_empty",
-        "language": {
-          "zh-Hans": "暂无接种记录",
-          "en": "No vaccine record",
-          "zh-Hant": "暫無接種紀錄",
-          "ja": "ワクチン接種記録はまだありません",
-          "ko": "아직 예방접종 기록이 없습니다."
-        }
-      },
-      {
         "codeKey": "statistics_day_record_count_format",
         "language": {
           "zh-Hans": "当天 %1$d 条记录",
@@ -4251,56 +4351,6 @@
           "zh-Hant": "當天 %1$d 條記錄",
           "ja": "当日 %1$d 件の記録",
           "ko": "해당 날짜 기록 %1$d개"
-        }
-      },
-      {
-        "codeKey": "statistics_summary_other_scope",
-        "language": {
-          "zh-Hans": "护理/活动/健康",
-          "en": "Care/activity/health",
-          "zh-Hant": "護理/活動/健康",
-          "ja": "ケア/活動/健康",
-          "ko": "케어/활동/건강"
-        }
-      },
-      {
-        "codeKey": "statistics_insight_title",
-        "language": {
-          "zh-Hans": "规律洞察",
-          "en": "Routine insights",
-          "zh-Hant": "規律洞察",
-          "ja": "リズムの洞察",
-          "ko": "패턴 인사이트"
-        }
-      },
-      {
-        "codeKey": "statistics_insight_based_on_format",
-        "language": {
-          "zh-Hans": "基于 %1$s",
-          "en": "Based on %1$s",
-          "zh-Hant": "基於 %1$s",
-          "ja": "%1$s に基づく",
-          "ko": "%1$s 기준"
-        }
-      },
-      {
-        "codeKey": "statistics_until_selected_date_format",
-        "language": {
-          "zh-Hans": "截至 %1$s",
-          "en": "Until %1$s",
-          "zh-Hant": "截至 %1$s",
-          "ja": "%1$s まで",
-          "ko": "%1$s까지"
-        }
-      },
-      {
-        "codeKey": "statistics_load_failed",
-        "language": {
-          "zh-Hans": "加载失败",
-          "en": "Load failed",
-          "zh-Hant": "載入失敗",
-          "ja": "読み込みに失敗しました",
-          "ko": "로드 실패"
         }
       },
       {
@@ -4581,36 +4631,6 @@
           "zh-Hant": "0分",
           "ja": "0分",
           "ko": "0분"
-        }
-      },
-      {
-        "codeKey": "summary_diaper_wet_count_short",
-        "language": {
-          "zh-Hans": "湿%1$d",
-          "en": "Wet %1$d",
-          "zh-Hant": "濕%1$d",
-          "ja": "おしっこ%1$d",
-          "ko": "젖음 %1$d"
-        }
-      },
-      {
-        "codeKey": "summary_diaper_dirty_count_short",
-        "language": {
-          "zh-Hans": "脏%1$d",
-          "en": "Dirty %1$d",
-          "zh-Hant": "髒%1$d",
-          "ja": "うんち%1$d",
-          "ko": "대변 %1$d"
-        }
-      },
-      {
-        "codeKey": "summary_diaper_mixed_count_short",
-        "language": {
-          "zh-Hans": "混合%1$d",
-          "en": "Mixed %1$d",
-          "zh-Hant": "混合%1$d",
-          "ja": "混合%1$d",
-          "ko": "혼합 %1$d"
         }
       },
       {
