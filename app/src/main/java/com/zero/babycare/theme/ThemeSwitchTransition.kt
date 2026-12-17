@@ -50,6 +50,20 @@ object ThemeSwitchTransition {
             snapshot.bitmap.recycle()
             return
         }
+        cover(activity, snapshot)
+    }
+
+    /**
+     * 同一个 Activity 里整屏换内容（首次启动换根页面）：先截图，[swap] 换完页面后盖上截图再淡出，
+     * 不会出现旧页面滑走、新页面突然出现的跳变。系统关闭动画时直接换。
+     */
+    fun crossfade(activity: ComponentActivity, swap: () -> Unit) {
+        val snapshot = if (BabyCareMotion.areAnimationsEnabled(activity)) capture(activity) else null
+        swap()
+        snapshot?.let { cover(activity, it) }
+    }
+
+    private fun cover(activity: ComponentActivity, snapshot: Snapshot) {
         val decor = activity.window.decorView as ViewGroup
         val cover = ImageView(activity).apply {
             setImageBitmap(snapshot.bitmap)

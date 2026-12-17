@@ -112,7 +112,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         launchInLifecycle {
             vm.events.collect(::handleEvent)
         }
-        vm.onVisible()
+        // 不在这里刷新：此时还没收到当前宝宝，会先算出「没有宝宝」；onResume 时宝宝已经传进来了。
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
@@ -162,7 +162,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             }
             DashboardUiState.NoBaby -> {
                 content = null
-                setupHeader(null)
+                // 头部只跟当前宝宝走：这个状态可能晚于新宝宝到达（首次启动、导入后换根页面）。
+                setupHeader(mainVm.currentBaby.value)
                 showDashboardContent(false)
                 binding.pageState.showMessage(
                     message = getString(CommonR.string.no_baby_yet),

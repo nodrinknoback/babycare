@@ -76,6 +76,13 @@
     <dimen name="avatar_size_header">40dp</dimen>
     <dimen name="record_row_min_height">56dp</dimen>
     <dimen name="icon_text_gap">12dp</dimen>
+    <!-- 首次启动页（欢迎、开启通知）：两侧留白、品牌标志与步骤插图的尺寸 -->
+    <dimen name="onboarding_horizontal_padding">32dp</dimen>
+    <dimen name="onboarding_brand_size">88dp</dimen>
+    <dimen name="onboarding_illustration_size">72dp</dimen>
+    <dimen name="onboarding_illustration_icon_size">32dp</dimen>
+    <!-- 宝宝资料页顶部的大头像 -->
+    <dimen name="avatar_size_profile">72dp</dimen>
     <dimen name="category_icon_list">32dp</dimen>
     <dimen name="category_icon_panel">44dp</dimen>
     <!-- 动作面板选项块的最小高度：两行字时也是大块、好按的目标 -->

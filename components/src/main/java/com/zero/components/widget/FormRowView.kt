@@ -40,6 +40,7 @@ class FormRowView @JvmOverloads constructor(
     private val valueView: TextView
     private val inputView: EditText
     private val chevronView: ImageView
+    private val suffixView: TextView
     private val errorView: TextView
 
     var mode: Mode = Mode.SELECT
@@ -53,6 +54,16 @@ class FormRowView @JvmOverloads constructor(
             renderValue()
         }
 
+    /**
+     * 输入行紧跟在数字后面的单位（如 kg、cm）：有值或正在输入时显示，空着时只显示占位文字，不出现「未填写 kg」。
+     * 读屏不单独读它，页面把单位写进标签里。声明在 init 之前：init 里会给它赋值，放在后面会被初始值覆盖。
+     */
+    var suffix: CharSequence? = null
+        set(value) {
+            field = value
+            renderSuffix()
+        }
+
     private var selectValue: CharSequence? = null
 
     init {
@@ -62,6 +73,14 @@ class FormRowView @JvmOverloads constructor(
         valueView = findViewById(R.id.form_row_value)
         inputView = findViewById(R.id.form_row_input)
         chevronView = findViewById(R.id.form_row_chevron)
+        suffixView = findViewById(R.id.form_row_suffix)
+        // 单位跟着内容和焦点显隐；用 addTextChangedListener 与焦点监听，不占用页面自己的监听。
+        inputView.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) = renderSuffix()
+        })
+        inputView.onFocusChangeListener = OnFocusChangeListener { _, _ -> renderSuffix() }
         errorView = findViewById(R.id.form_row_error)
         val horizontalPadding = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
         setPaddingRelative(horizontalPadding, 0, horizontalPadding, 0)
@@ -86,6 +105,7 @@ class FormRowView @JvmOverloads constructor(
             val maxLength = array.getInt(R.styleable.FormRowView_android_maxLength, -1)
             if (maxLength > 0) inputView.filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
             array.getText(R.styleable.FormRowView_formValue)?.let { value = it }
+            suffix = array.getText(R.styleable.FormRowView_formSuffix)
         }
 
         ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
@@ -132,6 +152,13 @@ class FormRowView @JvmOverloads constructor(
             super.setOnClickListener { focusInput() }
         }
         renderValue()
+        renderSuffix()
+    }
+
+    private fun renderSuffix() {
+        suffixView.text = suffix
+        val active = !inputView.text.isNullOrEmpty() || inputView.hasFocus()
+        suffixView.visibility = if (mode == Mode.INPUT && !suffix.isNullOrEmpty() && active) View.VISIBLE else View.GONE
     }
 
     /** 选择行的点击；输入行忽略，点击由行内部处理成聚焦输入框。 */

@@ -35,6 +35,7 @@
         <attr name="formLabel" format="string" />
         <attr name="formValue" format="string" />
         <attr name="formHint" format="string" />
+        <attr name="formSuffix" format="string" />
         <attr name="formMode" format="enum">
             <enum name="select" value="0" />
             <enum name="input" value="1" />

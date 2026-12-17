@@ -15,9 +15,7 @@
     <string name="babyWeight">出生体重</string>
     <string name="babyHeight">出生時の身長</string>
     <string name="babyBloodType">血液型</string>
-    <string name="babyInfo">赤ちゃん情報</string>
     <string name="finish">完了</string>
-    <string name="babyNameHint">名前を入力してください</string>
     <string name="babyBirthdayHint">誕生日を入力してください</string>
     <string name="babyGenderHint">性別を入力してください</string>
     <string name="babyHeightHint">出生時の身長を入力してください</string>
@@ -33,7 +31,6 @@
     <string name="unit_g">グラム</string>
     <string name="unit_g_abbr">g</string>
     <string name="unit_cm">センチメートル</string>
-    <string name="updateSuccess">更新に成功しました</string>
     <string name="nameIsNullTip">お子様の名前を付けてください</string>
     <string name="breast">母乳</string>
     <string name="formula">ミルク</string>
@@ -152,6 +149,11 @@
     <string name="feeding_summary">授乳時間: %1$s 分\n開始: %2$s\n終了: %3$s</string>
     <string name="unsaved_record_tip">未保存のレコードがあります。終了してもよろしいですか?</string>
     <string name="confirm">OK</string>
+    <string name="action_delete">削除</string>
+    <string name="action_restore">復元</string>
+    <string name="discard_changes_title">変更を破棄しますか？</string>
+    <string name="discard_changes_message">変更はまだ保存されていません。戻ると失われます。</string>
+    <string name="action_discard">破棄</string>
     <string name="cancel">キャンセル</string>
     <string name="fill_current_time">現在時刻</string>
     <string name="last_feeding">最後の授乳</string>
@@ -259,9 +261,7 @@
     <string name="reminder_sleep_content">%1$s もう寝る時間でしょう、忘れずに録音してください</string>
     <string name="baby_list">赤ちゃん一覧</string>
     <string name="add_new_baby">新しい赤ちゃんを追加</string>
-    <string name="edit_baby_info">赤ちゃんの情報を編集する</string>
     <string name="delete_baby">赤ちゃんを削除</string>
-    <string name="delete_baby_confirm">%1$s さんの情報を削除してもよろしいですか? \n削除後は、関連するレコードもすべて削除され、復元できなくなります。</string>
     <string name="delete_success">正常に削除されました</string>
     <string name="current_baby">現在の赤ちゃん</string>
     <string name="switch_baby">赤ちゃんを切り替え</string>
@@ -536,13 +536,7 @@
     <string name="relative_time_days_later_format">%1$d日後</string>
     <string name="relative_time_months_ago_format">%1$dか月前</string>
     <string name="relative_time_months_later_format">%1$dか月後</string>
-    <string name="baby_profile_new_title">新しい赤ちゃんのプロフィール</string>
-    <string name="baby_profile_create_subtitle">名前だけが必須です</string>
-    <string name="baby_profile_basic_info">基本情報</string>
-    <string name="baby_profile_birth_info">出生情報</string>
-    <string name="baby_profile_select_birthday">誕生日を選択</string>
     <string name="please_select">選択してください</string>
-    <string name="optional">任意</string>
     <string name="delete_record">記録を削除</string>
     <string name="delete_record_confirm">この記録を削除しますか？統計と予測も更新され、この操作は元に戻せません。</string>
     <string name="record_delete_success">記録を削除しました</string>

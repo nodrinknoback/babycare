@@ -96,9 +96,9 @@
       {
         "codeKey": "babyName",
         "language": {
-          "zh-Hans": "姓名",
+          "zh-Hans": "名字",
           "en": "Name",
-          "zh-Hant": "姓名",
+          "zh-Hant": "名字",
           "ja": "名前",
           "ko": "이름"
         }
@@ -154,16 +154,6 @@
         }
       },
       {
-        "codeKey": "babyInfo",
-        "language": {
-          "zh-Hans": "婴儿信息",
-          "en": "Baby Info",
-          "zh-Hant": "嬰兒資訊",
-          "ja": "赤ちゃん情報",
-          "ko": "아기 정보"
-        }
-      },
-      {
         "codeKey": "finish",
         "language": {
           "zh-Hans": "完成",
@@ -171,16 +161,6 @@
           "zh-Hant": "完成",
           "ja": "完了",
           "ko": "완료"
-        }
-      },
-      {
-        "codeKey": "babyNameHint",
-        "language": {
-          "zh-Hans": "请输入姓名",
-          "en": "Please enter name",
-          "zh-Hant": "請輸入姓名",
-          "ja": "名前を入力してください",
-          "ko": "이름을 입력하세요"
         }
       },
       {
@@ -331,16 +311,6 @@
           "zh-Hant": "公分",
           "ja": "センチメートル",
           "ko": "센티미터"
-        }
-      },
-      {
-        "codeKey": "updateSuccess",
-        "language": {
-          "zh-Hans": "更新成功",
-          "en": "Update success",
-          "zh-Hant": "更新成功",
-          "ja": "更新に成功しました",
-          "ko": "업데이트 성공"
         }
       },
       {
@@ -1524,6 +1494,56 @@
         }
       },
       {
+        "codeKey": "action_delete",
+        "language": {
+          "zh-Hans": "删除",
+          "en": "Delete",
+          "zh-Hant": "刪除",
+          "ja": "削除",
+          "ko": "삭제"
+        }
+      },
+      {
+        "codeKey": "action_restore",
+        "language": {
+          "zh-Hans": "恢复",
+          "en": "Restore",
+          "zh-Hant": "還原",
+          "ja": "復元",
+          "ko": "복원"
+        }
+      },
+      {
+        "codeKey": "discard_changes_title",
+        "language": {
+          "zh-Hans": "放弃这次修改？",
+          "en": "Discard changes?",
+          "zh-Hant": "放棄這次修改？",
+          "ja": "変更を破棄しますか？",
+          "ko": "변경 사항을 버릴까요?"
+        }
+      },
+      {
+        "codeKey": "discard_changes_message",
+        "language": {
+          "zh-Hans": "改动还没保存，返回后会丢失。",
+          "en": "Your changes haven't been saved and will be lost.",
+          "zh-Hant": "改動還沒儲存，返回後會遺失。",
+          "ja": "変更はまだ保存されていません。戻ると失われます。",
+          "ko": "변경 사항이 아직 저장되지 않았어요. 돌아가면 사라져요."
+        }
+      },
+      {
+        "codeKey": "action_discard",
+        "language": {
+          "zh-Hans": "放弃",
+          "en": "Discard",
+          "zh-Hant": "放棄",
+          "ja": "破棄",
+          "ko": "버리기"
+        }
+      },
+      {
         "codeKey": "cancel",
         "language": {
           "zh-Hans": "取消",
@@ -2594,16 +2614,6 @@
         }
       },
       {
-        "codeKey": "edit_baby_info",
-        "language": {
-          "zh-Hans": "编辑宝宝信息",
-          "en": "Edit baby information",
-          "zh-Hant": "編輯寶寶資訊",
-          "ja": "赤ちゃんの情報を編集する",
-          "ko": "아기 정보 수정"
-        }
-      },
-      {
         "codeKey": "delete_baby",
         "language": {
           "zh-Hans": "删除宝宝",
@@ -2611,16 +2621,6 @@
           "zh-Hant": "刪除寶寶",
           "ja": "赤ちゃんを削除",
           "ko": "아기 삭제"
-        }
-      },
-      {
-        "codeKey": "delete_baby_confirm",
-        "language": {
-          "zh-Hans": "确定要删除 %1$s 的信息吗？\\n删除后所有相关记录也将被删除，且无法恢复。",
-          "en": "Are you sure you want to delete %1$s's information? \\nAfter deletion, all related records will also be deleted and cannot be recovered.",
-          "zh-Hant": "確定要刪除 %1$s 的資訊嗎？ \\n刪除後所有相關記錄也將被刪除，且無法恢復。",
-          "ja": "%1$s さんの情報を削除してもよろしいですか? \\n削除後は、関連するレコードもすべて削除され、復元できなくなります。",
-          "ko": "%1$s님의 정보를 삭제하시겠습니까? \\n삭제 후에는 관련 기록도 모두 삭제되며 복구할 수 없습니다."
         }
       },
       {
@@ -5364,56 +5364,6 @@
         }
       },
       {
-        "codeKey": "baby_profile_new_title",
-        "language": {
-          "zh-Hans": "新宝宝档案",
-          "en": "New baby profile",
-          "zh-Hant": "新寶寶檔案",
-          "ja": "新しい赤ちゃんのプロフィール",
-          "ko": "새 아기 프로필"
-        }
-      },
-      {
-        "codeKey": "baby_profile_create_subtitle",
-        "language": {
-          "zh-Hans": "姓名是唯一必填项",
-          "en": "Name is the only required field",
-          "zh-Hant": "姓名是唯一必填項",
-          "ja": "名前だけが必須です",
-          "ko": "이름만 필수 항목입니다"
-        }
-      },
-      {
-        "codeKey": "baby_profile_basic_info",
-        "language": {
-          "zh-Hans": "基础信息",
-          "en": "Basic information",
-          "zh-Hant": "基本資訊",
-          "ja": "基本情報",
-          "ko": "기본 정보"
-        }
-      },
-      {
-        "codeKey": "baby_profile_birth_info",
-        "language": {
-          "zh-Hans": "出生信息",
-          "en": "Birth details",
-          "zh-Hant": "出生資訊",
-          "ja": "出生情報",
-          "ko": "출생 정보"
-        }
-      },
-      {
-        "codeKey": "baby_profile_select_birthday",
-        "language": {
-          "zh-Hans": "选择生日",
-          "en": "Select birthday",
-          "zh-Hant": "選擇生日",
-          "ja": "誕生日を選択",
-          "ko": "생일 선택"
-        }
-      },
-      {
         "codeKey": "please_select",
         "language": {
           "zh-Hans": "请选择",
@@ -5421,16 +5371,6 @@
           "zh-Hant": "請選擇",
           "ja": "選択してください",
           "ko": "선택해 주세요"
-        }
-      },
-      {
-        "codeKey": "optional",
-        "language": {
-          "zh-Hans": "可选",
-          "en": "Optional",
-          "zh-Hant": "可選",
-          "ja": "任意",
-          "ko": "선택 사항"
         }
       },
       {
@@ -6563,6 +6503,216 @@
           "zh-Hant": "這個 App 使用了下面這些開源專案，感謝它們的作者。授權原文保持英文。",
           "ja": "このアプリは次のオープンソースプロジェクトを使用しています。作者の皆さんに感謝します。ライセンス原文は英語のままです。",
           "ko": "이 앱은 아래 오픈소스 프로젝트를 사용해요. 만든 분들께 감사드려요. 라이선스 원문은 영어로 표시돼요."
+        }
+      },
+      {
+        "codeKey": "welcome_tagline",
+        "language": {
+          "zh-Hans": "记录喂奶、睡眠和尿布，看懂宝宝的作息规律",
+          "en": "Track feeds, sleep and diapers, and see your baby's rhythm",
+          "zh-Hant": "記錄餵奶、睡眠和尿布，看懂寶寶的作息規律",
+          "ja": "授乳・睡眠・おむつを記録して、赤ちゃんのリズムをつかめます",
+          "ko": "수유, 수면, 기저귀를 기록하고 아기의 생활 리듬을 알아봐요"
+        }
+      },
+      {
+        "codeKey": "welcome_promise_no_account",
+        "language": {
+          "zh-Hans": "不需要注册账号",
+          "en": "No account needed",
+          "zh-Hant": "不需要註冊帳號",
+          "ja": "アカウント登録は不要",
+          "ko": "계정 가입이 필요 없어요"
+        }
+      },
+      {
+        "codeKey": "welcome_promise_no_ads",
+        "language": {
+          "zh-Hans": "没有广告，也不做统计",
+          "en": "No ads, no tracking",
+          "zh-Hant": "沒有廣告，也不做統計",
+          "ja": "広告もトラッキングもありません",
+          "ko": "광고도 추적도 없어요"
+        }
+      },
+      {
+        "codeKey": "welcome_restore_backup",
+        "language": {
+          "zh-Hans": "已有备份？从文件恢复",
+          "en": "Have a backup? Restore from file",
+          "zh-Hant": "已有備份？從檔案還原",
+          "ja": "バックアップから復元する",
+          "ko": "백업이 있나요? 파일에서 복원"
+        }
+      },
+      {
+        "codeKey": "welcome_restore_title",
+        "language": {
+          "zh-Hans": "从备份恢复",
+          "en": "Restore from backup",
+          "zh-Hant": "從備份還原",
+          "ja": "バックアップから復元",
+          "ko": "백업에서 복원"
+        }
+      },
+      {
+        "codeKey": "welcome_restore_confirm_format",
+        "language": {
+          "zh-Hans": "备份里有宝宝 %1$d 个、喂养 %2$d 条、睡眠 %3$d 条、事件 %4$d 条、成长 %5$d 条。恢复到这台手机上吗？",
+          "en": "This backup has %1$d babies, %2$d feeds, %3$d sleeps, %4$d events and %5$d growth entries. Restore them to this phone?",
+          "zh-Hant": "備份裡有寶寶 %1$d 個、餵養 %2$d 筆、睡眠 %3$d 筆、事件 %4$d 筆、成長 %5$d 筆。要還原到這支手機上嗎？",
+          "ja": "バックアップには赤ちゃん %1$d 人、授乳 %2$d 件、睡眠 %3$d 件、イベント %4$d 件、成長 %5$d 件があります。この端末に復元しますか？",
+          "ko": "백업에 아기 %1$d명, 수유 %2$d건, 수면 %3$d건, 이벤트 %4$d건, 성장 %5$d건이 있어요. 이 휴대폰으로 복원할까요?"
+        }
+      },
+      {
+        "codeKey": "onboarding_step_format",
+        "language": {
+          "zh-Hans": "第 %1$d 步，共 %2$d 步",
+          "en": "Step %1$d of %2$d",
+          "zh-Hant": "第 %1$d 步，共 %2$d 步",
+          "ja": "ステップ %1$d / %2$d",
+          "ko": "%2$d단계 중 %1$d단계"
+        }
+      },
+      {
+        "codeKey": "notification_setup_title",
+        "language": {
+          "zh-Hans": "打开通知",
+          "en": "Turn on notifications",
+          "zh-Hant": "開啟通知",
+          "ja": "通知をオンにする",
+          "ko": "알림 켜기"
+        }
+      },
+      {
+        "codeKey": "notification_setup_body",
+        "language": {
+          "zh-Hans": "计时时在锁屏和通知栏显示走秒，到了预计喂奶、睡觉的时间会提醒你。以后可以在设置里随时关掉。",
+          "en": "See running timers on the lock screen and get a heads-up when a feed or nap is due. You can turn this off in Settings anytime.",
+          "zh-Hant": "計時時在鎖定畫面和通知列顯示走秒，到了預計餵奶、睡覺的時間會提醒你。之後可以在設定裡隨時關掉。",
+          "ja": "計測中はロック画面と通知に経過時間を表示し、授乳や睡眠の予定時刻にお知らせします。設定でいつでもオフにできます。",
+          "ko": "타이머를 잠금 화면과 알림에 보여 주고, 수유나 낮잠 예상 시간이 되면 알려 드려요. 설정에서 언제든 끌 수 있어요."
+        }
+      },
+      {
+        "codeKey": "notification_setup_skip",
+        "language": {
+          "zh-Hans": "暂不开启",
+          "en": "Not now",
+          "zh-Hant": "暫不開啟",
+          "ja": "今はしない",
+          "ko": "나중에"
+        }
+      },
+      {
+        "codeKey": "notification_setup_open_settings",
+        "language": {
+          "zh-Hans": "去系统设置开启",
+          "en": "Open system settings",
+          "zh-Hant": "前往系統設定開啟",
+          "ja": "システム設定を開く",
+          "ko": "시스템 설정 열기"
+        }
+      },
+      {
+        "codeKey": "baby_profile_add_title",
+        "language": {
+          "zh-Hans": "添加宝宝",
+          "en": "Add baby",
+          "zh-Hant": "新增寶寶",
+          "ja": "赤ちゃんを追加",
+          "ko": "아기 추가"
+        }
+      },
+      {
+        "codeKey": "baby_profile_title",
+        "language": {
+          "zh-Hans": "宝宝资料",
+          "en": "Baby profile",
+          "zh-Hant": "寶寶資料",
+          "ja": "赤ちゃんのプロフィール",
+          "ko": "아기 프로필"
+        }
+      },
+      {
+        "codeKey": "baby_profile_group_basic",
+        "language": {
+          "zh-Hans": "基本信息",
+          "en": "Basics",
+          "zh-Hant": "基本資料",
+          "ja": "基本情報",
+          "ko": "기본 정보"
+        }
+      },
+      {
+        "codeKey": "baby_profile_group_birth",
+        "language": {
+          "zh-Hans": "出生档案",
+          "en": "Birth details",
+          "zh-Hant": "出生檔案",
+          "ja": "出生時の記録",
+          "ko": "출생 정보"
+        }
+      },
+      {
+        "codeKey": "baby_profile_birth_expand",
+        "language": {
+          "zh-Hans": "补充出生档案（可选）",
+          "en": "Add birth details (optional)",
+          "zh-Hant": "補充出生檔案（選填）",
+          "ja": "出生時の記録を追加（任意）",
+          "ko": "출생 정보 추가 (선택)"
+        }
+      },
+      {
+        "codeKey": "gender_unspecified",
+        "language": {
+          "zh-Hans": "暂不填写",
+          "en": "Not set",
+          "zh-Hant": "暫不填寫",
+          "ja": "未設定",
+          "ko": "선택 안 함"
+        }
+      },
+      {
+        "codeKey": "baby_name_required_hint",
+        "language": {
+          "zh-Hans": "必填",
+          "en": "Required",
+          "zh-Hant": "必填",
+          "ja": "必須",
+          "ko": "필수"
+        }
+      },
+      {
+        "codeKey": "baby_field_unset",
+        "language": {
+          "zh-Hans": "未填写",
+          "en": "Not set",
+          "zh-Hant": "未填寫",
+          "ja": "未入力",
+          "ko": "미입력"
+        }
+      },
+      {
+        "codeKey": "delete_baby_named",
+        "language": {
+          "zh-Hans": "删除 %1$s",
+          "en": "Delete %1$s",
+          "zh-Hant": "刪除 %1$s",
+          "ja": "%1$s を削除",
+          "ko": "%1$s 삭제"
+        }
+      },
+      {
+        "codeKey": "delete_baby_confirm_all",
+        "language": {
+          "zh-Hans": "会删除 %1$s 的全部记录，无法恢复。",
+          "en": "All of %1$s's records will be deleted. This can't be undone.",
+          "zh-Hant": "會刪除 %1$s 的全部記錄，無法復原。",
+          "ja": "%1$s の記録がすべて削除され、元に戻せません。",
+          "ko": "%1$s의 모든 기록이 삭제되며 되돌릴 수 없어요."
         }
       }
     ],

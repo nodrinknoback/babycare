@@ -328,7 +328,6 @@
         <item name="android:ellipsize">end</item>
     </style>
 
-    <!-- 分组列表的组标题：二级文字，组标题到组 6dp -->
     <!-- 状态小标签：中性灰填充色胶囊，不用类别色或主题色（喂奶、睡眠都可能在计时） -->
     <style name="Widget.BabyCare.Tag" parent="">
         <item name="android:layout_width">wrap_content</item>
@@ -342,6 +341,7 @@
         <item name="android:textAppearance">@style/TextAppearance.BabyCare.Tag</item>
     </style>
 
+    <!-- 分组列表的组标题：二级文字，组标题到组 6dp -->
     <style name="Widget.BabyCare.GroupTitle" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -350,6 +350,17 @@
         <item name="android:paddingBottom">@dimen/group_title_gap</item>
         <item name="android:textAppearance">@style/TextAppearance.BabyCare.Label</item>
         <item name="android:textColor">?attr/colorTextSecondary</item>
+    </style>
+
+    <!-- 首次启动的承诺 / 说明行：24dp 中性灰线条图标 + 一句正文 -->
+    <style name="Widget.BabyCare.OnboardingPromise" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">@dimen/icon_text_gap</item>
+        <item name="android:drawableTint">?attr/colorTextSecondary</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body1</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
     </style>
 
     <!-- 分组下方的说明文字：和组标题同样缩进，二级文字色 -->

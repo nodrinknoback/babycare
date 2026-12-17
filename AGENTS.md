@@ -59,6 +59,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 场景 | 从这里开始 |
 |---|---|
 | 页面切换与返回 | `MainViewModel.navigateTo` / `navigateBack` + `navigation/NavStack`、`PageStackNavigator`、`BackPressHandler`；首页常驻为根，二级页面按需入栈（下层页面 hide 保活）、返回即销毁 |
+| 首次启动 | `onboarding/OnboardingFlow`：按宝宝列表和通知状态决定根页面（欢迎页 → 添加宝宝 → 打开通知 → 首页），页面自己不跳转 |
 | 喂养 / 睡眠 / 事件记录与计时 | `home/record/SessionCommitCoordinator`（冻结输入、停止、校验、确认、提交）、`PersistentTimerEditor`（页面计时命令）、`babydata/domain/TimerTransitions`（计时快照，Room 中的业务行是唯一计时事实） |
 | 记录写入后的联动 | `home/BabyRecordChangeBus`：刷新首页派生状态并重排提醒；提醒刷新失败不会让已提交的写入报错 |
 | 记录的时间语义 | `babydata/domain/RecordReferenceTime`：展示、排序、预测和提醒共用 |

@@ -31,6 +31,15 @@ object ReminderScheduler {
     internal const val KEY_EXPECTED_DUE = "expected_due"
     private const val PLAN_WORK_NAME = "babycare_reminder_plan"
 
+    /**
+     * 打开或关闭记录提醒（设置页开关、首次启动允许通知时）：保存开关后重新规划。
+     * 提醒必须由用户明确开启，首次安装默认关闭。
+     */
+    fun setEnabled(context: Context, enabled: Boolean) {
+        MMKVStore.put(MMKVKeys.SETTINGS_REMINDER_ENABLED, enabled)
+        ensureScheduled(context)
+    }
+
     fun ensureScheduled(context: Context) {
         requestSchedule(context)
     }

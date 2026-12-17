@@ -56,9 +56,8 @@ class SettingsViewModel : BaseViewModel() {
      * 更新提醒开关
      */
     fun setReminderEnabled(enabled: Boolean) {
-        MMKVStore.put(MMKVKeys.SETTINGS_REMINDER_ENABLED, enabled)
-        // 只触发一次调度更新，避免 View 层直接操作系统服务
-        ReminderScheduler.ensureScheduled(Utils.getApp())
+        // 保存并重新规划一次，避免 View 层直接操作系统服务
+        ReminderScheduler.setEnabled(Utils.getApp(), enabled)
         _settingsState.value = _settingsState.value.copy(reminderEnabled = enabled)
     }
 

@@ -15,9 +15,7 @@
     <string name="babyWeight">Weight at birth</string>
     <string name="babyHeight">Height at birth</string>
     <string name="babyBloodType">Blood type</string>
-    <string name="babyInfo">Baby Info</string>
     <string name="finish">Finish</string>
-    <string name="babyNameHint">Please enter name</string>
     <string name="babyBirthdayHint">Please enter birthday</string>
     <string name="babyGenderHint">Please enter gender</string>
     <string name="babyHeightHint">Please enter birth height</string>
@@ -33,7 +31,6 @@
     <string name="unit_g">g</string>
     <string name="unit_g_abbr">g</string>
     <string name="unit_cm">cm</string>
-    <string name="updateSuccess">Update success</string>
     <string name="nameIsNullTip">Name is null</string>
     <string name="breast">Breast milk</string>
     <string name="formula">Formula</string>
@@ -152,6 +149,11 @@
     <string name="feeding_summary">Feeding duration: %1$s minutes\nStart: %2$s\nEnd: %3$s</string>
     <string name="unsaved_record_tip">There are unsaved records. Are you sure you want to exit?</string>
     <string name="confirm">OK</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_restore">Restore</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your changes haven\'t been saved and will be lost.</string>
+    <string name="action_discard">Discard</string>
     <string name="cancel">Cancel</string>
     <string name="fill_current_time">current time</string>
     <string name="last_feeding">last feeding</string>
@@ -259,9 +261,7 @@
     <string name="reminder_sleep_content">Time for %1$s to sleep. Don\'t forget to log it.</string>
     <string name="baby_list">Baby list</string>
     <string name="add_new_baby">Add new baby</string>
-    <string name="edit_baby_info">Edit baby information</string>
     <string name="delete_baby">Delete baby</string>
-    <string name="delete_baby_confirm">Are you sure you want to delete %1$s\'s information? \nAfter deletion, all related records will also be deleted and cannot be recovered.</string>
     <string name="delete_success">Delete successfully</string>
     <string name="current_baby">Current baby</string>
     <string name="switch_baby">Switch baby</string>
@@ -536,13 +536,7 @@
     <string name="relative_time_days_later_format">in %1$d days</string>
     <string name="relative_time_months_ago_format">%1$d months ago</string>
     <string name="relative_time_months_later_format">in %1$d months</string>
-    <string name="baby_profile_new_title">New baby profile</string>
-    <string name="baby_profile_create_subtitle">Name is the only required field</string>
-    <string name="baby_profile_basic_info">Basic information</string>
-    <string name="baby_profile_birth_info">Birth details</string>
-    <string name="baby_profile_select_birthday">Select birthday</string>
     <string name="please_select">Please select</string>
-    <string name="optional">Optional</string>
     <string name="delete_record">Delete record</string>
     <string name="delete_record_confirm">Delete this record? Statistics and predictions will be updated, and this action cannot be undone.</string>
     <string name="record_delete_success">Record deleted</string>

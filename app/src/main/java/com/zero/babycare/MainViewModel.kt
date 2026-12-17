@@ -1,5 +1,6 @@
 package com.zero.babycare
 
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.blankj.utilcode.util.Utils
@@ -7,6 +8,7 @@ import com.zero.babycare.drawer.DrawerItem
 import com.zero.babycare.drawer.DrawerItemsMapper
 import com.zero.babycare.navigation.NavStack
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.onboarding.OnboardingFlow
 import com.zero.babycare.reminder.ReminderScheduler
 import com.zero.babycare.reminder.ReminderType
 import com.zero.babycare.reminder.ReminderNotifier
@@ -41,7 +43,11 @@ import kotlinx.coroutines.flow.catch
 class MainViewModel @JvmOverloads constructor(
     private val savedStateHandle: SavedStateHandle,
     private val babySnapshots: Flow<List<BabyInfo>> = repository.observeAllBabyInfo(),
-    timingBabyIdsSource: Flow<Set<Int>> = repository.timers.observeTimingBabyIds()
+    timingBabyIdsSource: Flow<Set<Int>> = repository.timers.observeTimingBabyIds(),
+    /** 首次启动有了宝宝后是否跳过「开启通知」：系统通知（含 Android 13 起的权限）已经开着就跳过。 */
+    private val notificationsEnabled: () -> Boolean = {
+        NotificationManagerCompat.from(Utils.getApp()).areNotificationsEnabled()
+    }
 ) : BaseViewModel() {
     // 只在主线程变更；新通知、手动导航或切宝宝都会使等待首帧的旧点击失效。
     private var reminderRequestVersion = 0L
@@ -256,6 +262,24 @@ class MainViewModel @JvmOverloads constructor(
         }
         // 新缓存写入后再删除旧完整对象，升级中断时仍可重试恢复选择。
         MMKVStore.remove(LEGACY_BABY_INFO)
+        syncOnboardingRoot(hasBabies = babies.isNotEmpty())
+    }
+
+    /** 根页面跟着「有没有宝宝」走（欢迎页 ↔ 开启通知 / 首页），规则见 [OnboardingFlow]。 */
+    private fun syncOnboardingRoot(hasBabies: Boolean) {
+        val stack = _navStack.value
+        val next = OnboardingFlow.resolve(stack, hasBabies) { notificationsEnabled() }
+        if (next != stack) {
+            reminderRequestVersion++
+            updateNavStack(next)
+        }
+    }
+
+    /** 首次启动第 ③ 步做完（允许或暂不开启通知）：根页面换成首页。 */
+    fun finishOnboarding() {
+        if (_navStack.value.root != NavTarget.NotificationSetup) return
+        reminderRequestVersion++
+        updateNavStack(NavStack(NavTarget.Dashboard))
     }
 
     /**

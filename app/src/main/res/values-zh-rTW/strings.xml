@@ -60,4 +60,25 @@
     <string name="settings_backup_restore">備份與還原</string>
     <string name="settings_licenses">開源授權</string>
     <string name="licenses_intro">這個 App 使用了下面這些開源專案，感謝它們的作者。授權原文保持英文。</string>
+    <string name="welcome_tagline">記錄餵奶、睡眠和尿布，看懂寶寶的作息規律</string>
+    <string name="welcome_promise_no_account">不需要註冊帳號</string>
+    <string name="welcome_promise_no_ads">沒有廣告，也不做統計</string>
+    <string name="welcome_restore_backup">已有備份？從檔案還原</string>
+    <string name="welcome_restore_title">從備份還原</string>
+    <string name="welcome_restore_confirm_format">備份裡有寶寶 %1$d 個、餵養 %2$d 筆、睡眠 %3$d 筆、事件 %4$d 筆、成長 %5$d 筆。要還原到這支手機上嗎？</string>
+    <string name="onboarding_step_format">第 %1$d 步，共 %2$d 步</string>
+    <string name="notification_setup_title">開啟通知</string>
+    <string name="notification_setup_body">計時時在鎖定畫面和通知列顯示走秒，到了預計餵奶、睡覺的時間會提醒你。之後可以在設定裡隨時關掉。</string>
+    <string name="notification_setup_skip">暫不開啟</string>
+    <string name="notification_setup_open_settings">前往系統設定開啟</string>
+    <string name="baby_profile_add_title">新增寶寶</string>
+    <string name="baby_profile_title">寶寶資料</string>
+    <string name="baby_profile_group_basic">基本資料</string>
+    <string name="baby_profile_group_birth">出生檔案</string>
+    <string name="baby_profile_birth_expand">補充出生檔案（選填）</string>
+    <string name="gender_unspecified">暫不填寫</string>
+    <string name="baby_name_required_hint">必填</string>
+    <string name="baby_field_unset">未填寫</string>
+    <string name="delete_baby_named">刪除 %1$s</string>
+    <string name="delete_baby_confirm_all">會刪除 %1$s 的全部記錄，無法復原。</string>
 </resources>

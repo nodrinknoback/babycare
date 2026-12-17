@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
@@ -16,7 +18,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.blankj.utilcode.util.ToastUtils
 import com.zero.babycare.databinding.ActivityMainBinding
 import com.zero.babycare.drawer.DrawerAdapter
 import com.zero.babycare.drawer.DrawerDestination
@@ -33,6 +34,7 @@ import com.zero.common.ext.launchInLifecycle
 import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseActivity
 import com.zero.components.base.applyHorizontalSystemBarPadding
+import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.GroupedInsetDecoration
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -54,7 +56,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private var drawerPredictiveBack: DrawerPredictiveBack? = null
     /** 主题色要变时抽屉还开着：等它关上再截图重建，截图里不留半开的抽屉。 */
     private var themeRecreatePending = false
-    private var shouldChooseInitialDestination = false
     private val ageClockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             vm.refreshBabyAges()
@@ -96,7 +97,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     override fun initView(savedInstanceState: Bundle?) {
-        shouldChooseInitialDestination = savedInstanceState == null
+        // 冷启动等宝宝数据的首帧再画：没有宝宝时直接出欢迎页，不先闪一下空首页。
+        if (savedInstanceState == null && !vm.babyDataLoaded.value) holdFirstFrameUntilBabiesLoaded()
         ThemeSwitchTransition.playIfPending(this)
         // 横屏时三键导航与挖孔在两侧，由页面容器让开；顶部和底部由各页面的顶栏、滚动容器自己处理。
         binding.flContainer.applyHorizontalSystemBarPadding()
@@ -213,6 +215,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
+    /** 页面的 [BackPressHandler.interceptsSystemBack] 变了（如表单改动后需要先确认）：重新决定由谁处理返回。 */
+    fun onBackInterceptionChanged() {
+        updateBackPressAvailability()
+    }
+
     /**
      * 系统在手势开始前就要知道谁处理返回：只有抽屉可见、或栈顶页面要自己拦截（有未保存的修改要确认）时才接管；
      * 其余情况交给 FragmentManager 弹栈（预测返回跟手），在根页面交给系统（回桌面预览）。
@@ -226,14 +233,21 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     /** 页面栈变化时增减页面；回到前台时重新收集，补上在后台期间没能提交的变化。 */
     private fun observeNavStack() {
+        var renderedRoot: NavTarget? = null
         launchInLifecycle {
             vm.navStack.collect { stack ->
-                navigator.render(stack)
-                // 二级页面锁住抽屉：屏幕左缘只留给系统返回手势，抽屉也不会盖在编辑中的页面上。
+                // 首次启动换根页面（欢迎页 → 开启通知 → 首页）用截图淡出过渡；Activity 重建后的首次渲染不算。
+                val rootChanged = renderedRoot != null && renderedRoot != stack.root
+                renderedRoot = stack.root
+                if (rootChanged) ThemeSwitchTransition.crossfade(this@MainActivity) { navigator.render(stack) }
+                else navigator.render(stack)
+                // 只有首页能拉出抽屉：二级页面锁住，屏幕左缘只留给系统返回手势；首次启动的页面没有宝宝可切换。
+                val drawerAvailable = stack.entries.isEmpty() && stack.root == NavTarget.Dashboard
                 binding.drawerLayout.setDrawerLockMode(
-                    if (stack.entries.isEmpty()) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
+                    if (drawerAvailable) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
                     GravityCompat.START
                 )
+                if (!drawerAvailable && binding.drawerLayout.isDrawerVisible(GravityCompat.START)) closeDrawer()
                 updateBackPressAvailability()
             }
         }
@@ -244,10 +258,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         launchInLifecycle {
             vm.babyDeletionEffects.collect { result ->
                 val message = when (result) {
-                    MainViewModel.BabyDeletionResult.SUCCESS -> com.zero.common.R.string.delete_success
+                    // 删掉最后一个宝宝后回到欢迎页，换页本身就是结果，不再用提示条挡住底部按钮。
+                    MainViewModel.BabyDeletionResult.SUCCESS ->
+                        if (vm.navStack.value.root == NavTarget.Welcome) null else com.zero.common.R.string.delete_success
                     MainViewModel.BabyDeletionResult.FAILED -> com.zero.common.R.string.record_delete_failed
                 }
-                ToastUtils.showShort(getString(message))
+                message?.let { BabyCareSnackbar.show(binding.flContainer, getString(it)) }
             }
         }
     }
@@ -277,14 +293,26 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             vm.currentBaby.combine(vm.babyDataLoaded) { baby, loaded -> baby to loaded }
                 .collectLatest { (baby, loaded) ->
                     if (!loaded) return@collectLatest
-
-                    if (shouldChooseInitialDestination) {
-                        shouldChooseInitialDestination = false
-                        if (baby == null) vm.navigateTo(NavTarget.BabyInfo.create())
-                    }
+                    // 没有宝宝时的去向由 MainViewModel 的根页面规则决定（欢迎页），这里只校正主题色。
                     if (ThemeManager.updateAppliedColor(baby?.gender)) recreateForTheme()
                 }
         }
+    }
+
+    /**
+     * 挡住第一帧，直到 Room 的宝宝列表首帧到达（或读取失败、超过 [FIRST_FRAME_HOLD_MAX_MS]）。
+     * 这段时间系统启动画面一直留在屏幕上；根页面规则会在首帧到达时把根页面换成欢迎页。
+     */
+    private fun holdFirstFrameUntilBabiesLoaded() {
+        val content = findViewById<View>(android.R.id.content)
+        val deadline = SystemClock.uptimeMillis() + FIRST_FRAME_HOLD_MAX_MS
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val ready = vm.babyDataLoaded.value || vm.babyLoadFailed.value || SystemClock.uptimeMillis() >= deadline
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
     }
 
     /** 主题色变了：抽屉开着就等它关上，再截图淡出重建。 */
@@ -311,9 +339,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     override fun initData(savedInstanceState: Bundle?) {
         // 系统恢复任务时可能重新传入仍带提醒参数的原始 Intent；此时保存的导航和草稿优先。
         // 真正的新通知由 onNewIntent 处理，仅首次启动消费初始提醒。
-        if (savedInstanceState == null && handleReminderIntent(intent)) {
-            shouldChooseInitialDestination = false
-        }
+        if (savedInstanceState == null) handleReminderIntent(intent)
     }
 
     private fun handleReminderIntent(sourceIntent: Intent?): Boolean {
@@ -348,5 +374,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
 
         updateBackPressAvailability()
+    }
+
+    private companion object {
+        /** 宝宝数据迟迟读不出来时最多挡这么久，之后照常显示首页，数据到了再换根页面。 */
+        const val FIRST_FRAME_HOLD_MAX_MS = 1_500L
     }
 }

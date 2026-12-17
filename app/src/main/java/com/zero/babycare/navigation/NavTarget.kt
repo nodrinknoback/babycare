@@ -6,6 +6,8 @@ import com.zero.babycare.home.DashboardFragment
 import com.zero.babycare.home.record.FeedingRecordFragment
 import com.zero.babycare.home.record.SleepRecordFragment
 import com.zero.babycare.home.record.event.EventRecordFragment
+import com.zero.babycare.onboarding.NotificationSetupFragment
+import com.zero.babycare.onboarding.WelcomeFragment
 import com.zero.babycare.settings.SettingsFragment
 import com.zero.babycare.settings.backup.BackupFragment
 import com.zero.babycare.statistics.StatisticsFragment
@@ -23,6 +25,16 @@ sealed class NavTarget : Serializable {
     /** 概况页 */
     data object Dashboard : NavTarget() {
         override val fragmentClass = DashboardFragment::class.java
+    }
+
+    /** 首次启动第 ① 步：没有宝宝时的根页面（创建宝宝 / 从文件恢复）。 */
+    data object Welcome : NavTarget() {
+        override val fragmentClass = WelcomeFragment::class.java
+    }
+
+    /** 首次启动第 ③ 步：有了第一个宝宝、通知还没开时的根页面。 */
+    data object NotificationSetup : NavTarget() {
+        override val fragmentClass = NotificationSetupFragment::class.java
     }
 
     /** 数据统计页 */
@@ -95,7 +107,9 @@ sealed class NavTarget : Serializable {
     data class BabyInfo(
         val mode: Mode,
         val babyId: Int? = null,
-        val returnTarget: NavTarget = Dashboard
+        val returnTarget: NavTarget = Dashboard,
+        /** 首次启动第 ② 步：显示步骤进度、出生档案默认折叠，保存后由根页面规则带到下一步。 */
+        val onboarding: Boolean = false
     ) : NavTarget() {
         override val fragmentClass = UpdateInfoFragment::class.java
 
@@ -109,6 +123,9 @@ sealed class NavTarget : Serializable {
         companion object {
             /** 创建模式 */
             fun create(returnTarget: NavTarget = Dashboard) = BabyInfo(Mode.CREATE, returnTarget = returnTarget)
+
+            /** 首次启动里的「添加宝宝」：从欢迎页进入，返回回到欢迎页。 */
+            fun onboarding() = BabyInfo(Mode.CREATE, returnTarget = Welcome, onboarding = true)
             
             /** 编辑模式 */
             fun edit(babyId: Int, returnTarget: NavTarget = Dashboard) = BabyInfo(Mode.EDIT, babyId, returnTarget)

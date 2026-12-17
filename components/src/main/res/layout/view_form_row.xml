@@ -54,6 +54,18 @@
                 android:visibility="gone"
                 tools:ignore="LabelFor" />
 
+            <!-- 输入行的单位（如 kg、cm），紧跟在数字后面 -->
+            <TextView
+                android:id="@+id/form_row_suffix"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/content_gap_small"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+                android:textColor="?attr/colorTextSecondary"
+                android:visibility="gone"
+                tools:text="kg" />
+
             <ImageView
                 android:id="@+id/form_row_chevron"
                 android:layout_width="@dimen/icon_size_small"

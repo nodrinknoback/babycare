@@ -60,4 +60,25 @@
     <string name="settings_backup_restore">备份与恢复</string>
     <string name="settings_licenses">开源许可</string>
     <string name="licenses_intro">这个 App 使用了下面这些开源项目，感谢它们的作者。许可原文保持英文。</string>
+    <string name="welcome_tagline">记录喂奶、睡眠和尿布，看懂宝宝的作息规律</string>
+    <string name="welcome_promise_no_account">不需要注册账号</string>
+    <string name="welcome_promise_no_ads">没有广告，也不做统计</string>
+    <string name="welcome_restore_backup">已有备份？从文件恢复</string>
+    <string name="welcome_restore_title">从备份恢复</string>
+    <string name="welcome_restore_confirm_format">备份里有宝宝 %1$d 个、喂养 %2$d 条、睡眠 %3$d 条、事件 %4$d 条、成长 %5$d 条。恢复到这台手机上吗？</string>
+    <string name="onboarding_step_format">第 %1$d 步，共 %2$d 步</string>
+    <string name="notification_setup_title">打开通知</string>
+    <string name="notification_setup_body">计时时在锁屏和通知栏显示走秒，到了预计喂奶、睡觉的时间会提醒你。以后可以在设置里随时关掉。</string>
+    <string name="notification_setup_skip">暂不开启</string>
+    <string name="notification_setup_open_settings">去系统设置开启</string>
+    <string name="baby_profile_add_title">添加宝宝</string>
+    <string name="baby_profile_title">宝宝资料</string>
+    <string name="baby_profile_group_basic">基本信息</string>
+    <string name="baby_profile_group_birth">出生档案</string>
+    <string name="baby_profile_birth_expand">补充出生档案（可选）</string>
+    <string name="gender_unspecified">暂不填写</string>
+    <string name="baby_name_required_hint">必填</string>
+    <string name="baby_field_unset">未填写</string>
+    <string name="delete_baby_named">删除 %1$s</string>
+    <string name="delete_baby_confirm_all">会删除 %1$s 的全部记录，无法恢复。</string>
 </resources>

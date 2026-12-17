@@ -500,10 +500,10 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 选项 chip | 胶囊；选中为选中底 + 强调字；放不下时一行横滑 | `Widget.BabyCare.Chip` + `DirectionLockHorizontalScrollView` |
 | 加载指示器 | 主题色圆形进度环；超过 300ms 才出现 | `Widget.BabyCare.Progress` |
 | 分组列表 | 圆角组、从文字处开始的分隔线、首尾行圆角裁切水波纹；行数固定的页面用静态分组卡片 | `GroupedInsetDecoration`、`GroupLayout` |
-| 表单行 | 左标签右数值，点开编辑；错误写在行下；大字号可纵排 | `FormRowView` |
+| 表单行 | 左标签右数值，点开编辑；数字后可带单位；错误写在行下；大字号可纵排 | `FormRowView` |
 | 列表行 | 线条图标 + 标题 / 副标题 + 数值 + 行尾箭头、对勾或开关；当前页面的入口用选中底 + 强调字 | `ListRowView` |
 | 状态标签 | 填充色胶囊 + 二级文字，只写状态（如「计时中」），不用主题色或类别色 | `Widget.BabyCare.Tag` |
-| 头像 | 圆底一个字：中日韩名字取最后一个字，其他取首字母；底色按宝宝性别取主题色 | `AvatarView` |
+| 头像 | 圆底一个字：中日韩名字取最后一个字，其他取首字母；底色按宝宝性别取主题色；还没有名字时是中性灰底宝宝图标 | `AvatarView` |
 | 底部面板 | 抓手、「取消 · 标题 · 确定」顶栏、顶部 28dp 圆角、底色铺到导航栏后面；两档高度；手指在滚轮或列表上时不响应下拉 | `BabyCareSheet` |
 | 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾 | `BabyCareChoiceSheet` |
 | 动作面板 | 2–4 个填充色圆角方块，点按即执行，可带类别图标和一行提示 | `BabyCareActionSheet` |

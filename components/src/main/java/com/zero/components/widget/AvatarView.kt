@@ -8,10 +8,12 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.ColorInt
+import androidx.appcompat.content.res.AppCompatResources
 import com.zero.common.ext.getThemeColor
 
 /**
  * 宝宝头像：主题色圆底上一个白字（名字里的一个字，规则见 [letterOf]），不碰相册，保持离线。
+ * 还没有名字时（资料页新建）画中性灰圆底和宝宝线条图标，不出现一块没有内容的主题色圆。
  *
  * 字号按圆的直径算，不跟系统字号走：头像是图形，放大字号只会把字撑出圆外；名字本身在旁边的文字里照常放大。
  * 默认是装饰图，所在行已有名字，读屏不单独读。
@@ -32,6 +34,12 @@ class AvatarView @JvmOverloads constructor(
     }
     private val textBounds = Rect()
     private var letter: String = ""
+    private val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getThemeColor(com.zero.common.R.attr.colorFill)
+    }
+    private val placeholderIcon = AppCompatResources.getDrawable(context, com.zero.common.R.drawable.ic_sym_baby)?.mutate()?.apply {
+        setTint(context.getThemeColor(com.zero.common.R.attr.colorTextSecondary))
+    }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -54,8 +62,16 @@ class AvatarView @JvmOverloads constructor(
         if (diameter <= 0f) return
         val cx = paddingLeft + (width - paddingLeft - paddingRight) / 2f
         val cy = paddingTop + (height - paddingTop - paddingBottom) / 2f
+        if (letter.isEmpty()) {
+            canvas.drawCircle(cx, cy, diameter / 2f, placeholderPaint)
+            placeholderIcon?.let { icon ->
+                val half = (diameter * PLACEHOLDER_ICON_RATIO / 2f).toInt()
+                icon.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
+                icon.draw(canvas)
+            }
+            return
+        }
         canvas.drawCircle(cx, cy, diameter / 2f, circlePaint)
-        if (letter.isEmpty()) return
         textPaint.textSize = diameter * TEXT_RATIO
         // 按字形实际边界垂直居中，中日韩字和拉丁字母都不会偏上或偏下。
         textPaint.getTextBounds(letter, 0, letter.length, textBounds)
@@ -66,9 +82,12 @@ class AvatarView @JvmOverloads constructor(
         /** 字高占直径的比例：32dp 头像约 14dp 字。 */
         private const val TEXT_RATIO = 0.44f
 
+        /** 占位图标占直径的比例。 */
+        private const val PLACEHOLDER_ICON_RATIO = 0.5f
+
         /**
          * 头像字：中文、日文、韩文名取最后一个字（「王小明」→「明」，免得同姓的兄弟姐妹头像一样），
-         * 其他名字取第一个字母或数字并大写（「Momo」→「M」）；取不到时为空，只画圆。
+         * 其他名字取第一个字母或数字并大写（「Momo」→「M」）；取不到时为空，画占位图标。
          */
         fun letterOf(name: String?): String {
             val text = name?.trim().orEmpty()

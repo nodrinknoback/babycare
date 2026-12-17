@@ -60,4 +60,25 @@
     <string name="settings_backup_restore">백업 및 복원</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="licenses_intro">이 앱은 아래 오픈소스 프로젝트를 사용해요. 만든 분들께 감사드려요. 라이선스 원문은 영어로 표시돼요.</string>
+    <string name="welcome_tagline">수유, 수면, 기저귀를 기록하고 아기의 생활 리듬을 알아봐요</string>
+    <string name="welcome_promise_no_account">계정 가입이 필요 없어요</string>
+    <string name="welcome_promise_no_ads">광고도 추적도 없어요</string>
+    <string name="welcome_restore_backup">백업이 있나요? 파일에서 복원</string>
+    <string name="welcome_restore_title">백업에서 복원</string>
+    <string name="welcome_restore_confirm_format">백업에 아기 %1$d명, 수유 %2$d건, 수면 %3$d건, 이벤트 %4$d건, 성장 %5$d건이 있어요. 이 휴대폰으로 복원할까요?</string>
+    <string name="onboarding_step_format">%2$d단계 중 %1$d단계</string>
+    <string name="notification_setup_title">알림 켜기</string>
+    <string name="notification_setup_body">타이머를 잠금 화면과 알림에 보여 주고, 수유나 낮잠 예상 시간이 되면 알려 드려요. 설정에서 언제든 끌 수 있어요.</string>
+    <string name="notification_setup_skip">나중에</string>
+    <string name="notification_setup_open_settings">시스템 설정 열기</string>
+    <string name="baby_profile_add_title">아기 추가</string>
+    <string name="baby_profile_title">아기 프로필</string>
+    <string name="baby_profile_group_basic">기본 정보</string>
+    <string name="baby_profile_group_birth">출생 정보</string>
+    <string name="baby_profile_birth_expand">출생 정보 추가 (선택)</string>
+    <string name="gender_unspecified">선택 안 함</string>
+    <string name="baby_name_required_hint">필수</string>
+    <string name="baby_field_unset">미입력</string>
+    <string name="delete_baby_named">%1$s 삭제</string>
+    <string name="delete_baby_confirm_all">%1$s의 모든 기록이 삭제되며 되돌릴 수 없어요.</string>
 </resources>

@@ -33,6 +33,8 @@
 
     <!-- 设置页使用窄列布局，避免平板和横屏时列表被拉得过宽、扫读路径变长。 -->
     <dimen name="settings_content_max_width">560dp</dimen>
+    <!-- 首次启动页的内容列：宽窗口里居中，按钮不拉满整屏 -->
+    <dimen name="onboarding_content_max_width">480dp</dimen>
     <dimen name="settings_content_bottom_padding">40dp</dimen>
     <dimen name="settings_group_gap">14dp</dimen>
     <dimen name="settings_section_label_padding_top">12dp</dimen>

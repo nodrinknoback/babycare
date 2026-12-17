@@ -60,4 +60,25 @@
     <string name="settings_backup_restore">Backup &amp; restore</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="licenses_intro">This app uses the following open-source projects. Thanks to their authors.</string>
+    <string name="welcome_tagline">Track feeds, sleep and diapers, and see your baby\'s rhythm</string>
+    <string name="welcome_promise_no_account">No account needed</string>
+    <string name="welcome_promise_no_ads">No ads, no tracking</string>
+    <string name="welcome_restore_backup">Have a backup? Restore from file</string>
+    <string name="welcome_restore_title">Restore from backup</string>
+    <string name="welcome_restore_confirm_format">This backup has %1$d babies, %2$d feeds, %3$d sleeps, %4$d events and %5$d growth entries. Restore them to this phone?</string>
+    <string name="onboarding_step_format">Step %1$d of %2$d</string>
+    <string name="notification_setup_title">Turn on notifications</string>
+    <string name="notification_setup_body">See running timers on the lock screen and get a heads-up when a feed or nap is due. You can turn this off in Settings anytime.</string>
+    <string name="notification_setup_skip">Not now</string>
+    <string name="notification_setup_open_settings">Open system settings</string>
+    <string name="baby_profile_add_title">Add baby</string>
+    <string name="baby_profile_title">Baby profile</string>
+    <string name="baby_profile_group_basic">Basics</string>
+    <string name="baby_profile_group_birth">Birth details</string>
+    <string name="baby_profile_birth_expand">Add birth details (optional)</string>
+    <string name="gender_unspecified">Not set</string>
+    <string name="baby_name_required_hint">Required</string>
+    <string name="baby_field_unset">Not set</string>
+    <string name="delete_baby_named">Delete %1$s</string>
+    <string name="delete_baby_confirm_all">All of %1$s\'s records will be deleted. This can\'t be undone.</string>
 </resources>
