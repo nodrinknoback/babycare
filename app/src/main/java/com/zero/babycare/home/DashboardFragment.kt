@@ -41,6 +41,7 @@ import com.zero.babydata.entity.BabyInfo
 import com.zero.babydata.entity.EventType
 import com.zero.babydata.entity.FeedingType
 import com.zero.common.ext.launchInLifecycle
+import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.common.util.DateUtils
 import com.zero.common.util.DurationFormatUtils
 import com.zero.common.util.DurationText
@@ -104,7 +105,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         setupHeader(mainVm.currentBaby.value)
         setupRecentRows()
         binding.statusBody.setOnClickListener { openStatusRecord() }
-        binding.btnStatusAction.setOnClickListener { onStatusAction() }
+        // 开始 / 结束计时 500ms 防连点：半夜双击时第二下会落在刚翻转出的「醒了」「结束」上，记下一条 0 秒的记录
+        binding.btnStatusAction.setOnGuardedClickListener { onStatusAction() }
         binding.btnShowInNotification.setOnClickListener { vm.showTimerNotifications() }
         binding.btnFirstFeeding.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
         binding.predictionBand.setOnClickListener { showPredictionSheet() }
@@ -443,7 +445,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             tvRecordTitle.setText(CommonR.string.category_feeding_name)
             btnRecordAdd.contentDescription = getString(R.string.dashboard_add_feeding)
             root.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
-            btnRecordAdd.setOnClickListener { onFeedingAdd() }
+            btnRecordAdd.setOnGuardedClickListener { onFeedingAdd() }
         }
         with(binding.rowDiaper) {
             ivRecordCategory.tone = CategoryIconView.Tone.DIAPER
@@ -451,8 +453,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             tvRecordTitle.setText(CommonR.string.diaper)
             btnRecordAdd.contentDescription = getString(R.string.dashboard_add_diaper)
             // 点行和「+」都打开一键尿布面板：换尿布最频繁，两步内记完。
-            root.setOnClickListener { showDiaperSheet(null) }
-            btnRecordAdd.setOnClickListener { showDiaperSheet(null) }
+            root.setOnGuardedClickListener { showDiaperSheet(null) }
+            btnRecordAdd.setOnGuardedClickListener { showDiaperSheet(null) }
         }
         with(binding.rowOther) {
             ivRecordCategory.tone = CategoryIconView.Tone.OTHER
