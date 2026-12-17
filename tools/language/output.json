@@ -896,11 +896,11 @@
       {
         "codeKey": "solid_food_allergen_tip",
         "language": {
-          "zh-Hans": "⚠️ 此食物有过敏风险，请注意观察",
-          "en": "⚠️ This food may cause allergies, please pay attention",
-          "zh-Hant": "⚠️ 此食物有過敏風險，請留意觀察",
-          "ja": "⚠️アレルギーを引き起こす可能性のある食品ですのでご注意ください",
-          "ko": "⚠️ 알레르기를 일으킬 수 있는 음식이니 주의해주세요."
+          "zh-Hans": "此食物有过敏风险，请注意观察",
+          "en": "This food may cause allergies, please pay attention",
+          "zh-Hant": "此食物有過敏風險，請留意觀察",
+          "ja": "アレルギーを引き起こす可能性のある食品ですのでご注意ください",
+          "ko": "알레르기를 일으킬 수 있는 음식이니 주의해주세요."
         }
       },
       {
@@ -2024,26 +2024,6 @@
         }
       },
       {
-        "codeKey": "settings_family_share",
-        "language": {
-          "zh-Hans": "家庭共享",
-          "en": "Family sharing",
-          "zh-Hant": "家庭共享",
-          "ja": "家族共有",
-          "ko": "가족 공유"
-        }
-      },
-      {
-        "codeKey": "settings_feature_coming_soon",
-        "language": {
-          "zh-Hans": "即将支持",
-          "en": "Coming soon",
-          "zh-Hant": "即將支持",
-          "ja": "近日公開予定",
-          "ko": "곧 출시 예정"
-        }
-      },
-      {
         "codeKey": "backup_export_title",
         "language": {
           "zh-Hans": "导出数据",
@@ -3014,6 +2994,26 @@
         }
       },
       {
+        "codeKey": "duration_min_sec_format",
+        "language": {
+          "zh-Hans": "%1$d分%2$02d秒",
+          "en": "%1$d min %2$d s",
+          "zh-Hant": "%1$d分%2$02d秒",
+          "ja": "%1$d分%2$02d秒",
+          "ko": "%1$d분 %2$d초"
+        }
+      },
+      {
+        "codeKey": "duration_sec_format",
+        "language": {
+          "zh-Hans": "%1$d秒",
+          "en": "%1$d s",
+          "zh-Hant": "%1$d秒",
+          "ja": "%1$d秒",
+          "ko": "%1$d초"
+        }
+      },
+      {
         "codeKey": "event_record",
         "language": {
           "zh-Hans": "记录事件",
@@ -3246,11 +3246,11 @@
       {
         "codeKey": "event_category_diaper",
         "language": {
-          "zh-Hans": "排泄",
+          "zh-Hans": "尿布",
           "en": "Diaper",
-          "zh-Hant": "排泄",
-          "ja": "排泄",
-          "ko": "배설"
+          "zh-Hant": "尿布",
+          "ja": "おむつ",
+          "ko": "기저귀"
         }
       },
       {
@@ -3266,9 +3266,9 @@
       {
         "codeKey": "event_category_growth",
         "language": {
-          "zh-Hans": "生长",
+          "zh-Hans": "成长",
           "en": "Growth",
-          "zh-Hant": "生長",
+          "zh-Hant": "成長",
           "ja": "成長",
           "ko": "성장"
         }
@@ -4046,11 +4046,11 @@
       {
         "codeKey": "milestone_congratulation",
         "language": {
-          "zh-Hans": "🎉 恭喜！宝宝又进步了！",
-          "en": "🎉 Congratulations! The baby is making progress again!",
-          "zh-Hant": "🎉 恭喜！寶寶又進步了！",
-          "ja": "🎉 おめでとうございます！赤ちゃんはまた進歩しています！",
-          "ko": "🎉 축하합니다! 아기가 다시 발전하고 있어요!"
+          "zh-Hans": "恭喜！宝宝又进步了！",
+          "en": "Congratulations! The baby is making progress again!",
+          "zh-Hant": "恭喜！寶寶又進步了！",
+          "ja": "おめでとうございます！赤ちゃんはまた進歩しています！",
+          "ko": "축하합니다! 아기가 다시 발전하고 있어요!"
         }
       },
       {
@@ -4306,9 +4306,9 @@
       {
         "codeKey": "statistics_growth_title",
         "language": {
-          "zh-Hans": "生长趋势",
+          "zh-Hans": "成长趋势",
           "en": "Growth trends",
-          "zh-Hant": "生長趨勢",
+          "zh-Hant": "成長趨勢",
           "ja": "成長傾向",
           "ko": "성장 추세"
         }
@@ -4546,9 +4546,9 @@
       {
         "codeKey": "statistics_structure_diaper_title",
         "language": {
-          "zh-Hans": "排泄结构",
+          "zh-Hans": "尿布结构",
           "en": "Diaper mix",
-          "zh-Hant": "排泄結構",
+          "zh-Hant": "尿布結構",
           "ja": "おむつ構成",
           "ko": "기저귀 구성"
         }
@@ -4581,6 +4581,26 @@
           "zh-Hant": "%1$d次 · %2$d%%",
           "ja": "%1$d 回 · %2$d%%",
           "ko": "%1$d회 · %2$d%%"
+        }
+      },
+      {
+        "codeKey": "statistics_kpi_hours_format",
+        "language": {
+          "zh-Hans": "%1$s小时",
+          "en": "%1$s hr",
+          "zh-Hant": "%1$s小時",
+          "ja": "%1$s時間",
+          "ko": "%1$s시간"
+        }
+      },
+      {
+        "codeKey": "statistics_kpi_count_format",
+        "language": {
+          "zh-Hans": "%1$s次",
+          "en": "%1$s",
+          "zh-Hant": "%1$s次",
+          "ja": "%1$s回",
+          "ko": "%1$s회"
         }
       },
       {
@@ -4854,16 +4874,6 @@
         }
       },
       {
-        "codeKey": "duration_format_short",
-        "language": {
-          "zh-Hans": "%1$dh%2$dm",
-          "en": "%1$dh%2$dm",
-          "zh-Hant": "%1$dh%2$dm",
-          "ja": "%1$dh%2$dm",
-          "ko": "%1$dh%2$dm"
-        }
-      },
-      {
         "codeKey": "left_side",
         "language": {
           "zh-Hans": "左侧",
@@ -4936,21 +4946,21 @@
       {
         "codeKey": "baby_gender_boy_label",
         "language": {
-          "zh-Hans": "♂ 男孩",
-          "en": "♂ Boy",
-          "zh-Hant": "♂ 男孩",
-          "ja": "♂ 男の子",
-          "ko": "♂ 남아"
+          "zh-Hans": "男孩",
+          "en": "Boy",
+          "zh-Hant": "男孩",
+          "ja": "男の子",
+          "ko": "남아"
         }
       },
       {
         "codeKey": "baby_gender_girl_label",
         "language": {
-          "zh-Hans": "♀ 女孩",
-          "en": "♀ Girl",
-          "zh-Hant": "♀ 女孩",
-          "ja": "♀ 女の子",
-          "ko": "♀ 여아"
+          "zh-Hans": "女孩",
+          "en": "Girl",
+          "zh-Hant": "女孩",
+          "ja": "女の子",
+          "ko": "여아"
         }
       },
       {
@@ -5077,7 +5087,7 @@
         "codeKey": "summary_duration_hours_minutes_compact",
         "language": {
           "zh-Hans": "%1$d小时%2$d分",
-          "en": "%1$dH %2$dm",
+          "en": "%1$dh %2$dm",
           "zh-Hant": "%1$d小時%2$d分",
           "ja": "%1$d時間%2$d分",
           "ko": "%1$d시간 %2$d분"
@@ -5144,6 +5154,16 @@
         }
       },
       {
+        "codeKey": "diaper_wet_dirty_format",
+        "language": {
+          "zh-Hans": "%1$d湿 %2$d脏",
+          "en": "%1$d wet · %2$d dirty",
+          "zh-Hant": "%1$d濕 %2$d髒",
+          "ja": "おしっこ%1$d · うんち%2$d",
+          "ko": "소변 %1$d · 대변 %2$d"
+        }
+      },
+      {
         "codeKey": "event_record_date_title_pattern",
         "language": {
           "zh-Hans": "M月d日 E",
@@ -5201,6 +5221,36 @@
           "zh-Hant": "%1$d小時後",
           "ja": "%1$d時間後",
           "ko": "%1$d시간 후"
+        }
+      },
+      {
+        "codeKey": "relative_time_hours_minutes_later_format",
+        "language": {
+          "zh-Hans": "%1$d小时%2$d分后",
+          "en": "in %1$d hr %2$d min",
+          "zh-Hant": "%1$d小時%2$d分後",
+          "ja": "%1$d時間%2$d分後",
+          "ko": "%1$d시간 %2$d분 후"
+        }
+      },
+      {
+        "codeKey": "prediction_countdown_now",
+        "language": {
+          "zh-Hans": "现在",
+          "en": "now",
+          "zh-Hant": "現在",
+          "ja": "そろそろ",
+          "ko": "지금"
+        }
+      },
+      {
+        "codeKey": "prediction_countdown_overdue",
+        "language": {
+          "zh-Hans": "已过预计时间",
+          "en": "past expected time",
+          "zh-Hant": "已過預計時間",
+          "ja": "予測時間を過ぎました",
+          "ko": "예상 시간 지남"
         }
       },
       {

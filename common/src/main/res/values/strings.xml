@@ -89,7 +89,7 @@
     <string name="solid_food_name_hint">如：胡萝卜泥</string>
     <string name="solid_food_amount">食用量</string>
     <string name="solid_food_first_time">首次尝试此食物</string>
-    <string name="solid_food_allergen_tip">⚠️ 此食物有过敏风险，请注意观察</string>
+    <string name="solid_food_allergen_tip">此食物有过敏风险，请注意观察</string>
     <string name="other_food_name">食物名称</string>
     <string name="other_food_name_hint">请输入食物名称</string>
     <string name="solid_category_staple">主食</string>
@@ -202,8 +202,6 @@
     <string name="settings_language_en">English</string>
     <string name="settings_backup">数据备份</string>
     <string name="settings_backup_summary">导出数据到文件</string>
-    <string name="settings_family_share">家庭共享</string>
-    <string name="settings_feature_coming_soon">即将支持</string>
     <string name="backup_export_title">导出数据</string>
     <string name="backup_export_summary">生成 JSON 备份文件，便于迁移与保存</string>
     <string name="backup_import_title">导入备份</string>
@@ -301,6 +299,8 @@
     <string name="start_first_record">开始记录第一条数据吧</string>
     <string name="hour_min_format">%1$d小时%2$d分</string>
     <string name="min_format">%1$d分钟</string>
+    <string name="duration_min_sec_format">%1$d分%2$02d秒</string>
+    <string name="duration_sec_format">%1$d秒</string>
     <string name="event_record">记录事件</string>
     <string name="event_diaper_wet_title">换尿布（小便）</string>
     <string name="event_diaper_dirty_title">换尿布（大便）</string>
@@ -324,9 +324,9 @@
     <string name="save_success">保存成功</string>
     <string name="save_failed">保存失败，请稍后重试</string>
     <string name="please_select_event_type">请选择事件类型</string>
-    <string name="event_category_diaper">排泄</string>
+    <string name="event_category_diaper">尿布</string>
     <string name="event_category_health">健康</string>
-    <string name="event_category_growth">生长</string>
+    <string name="event_category_growth">成长</string>
     <string name="event_category_milestone">里程碑</string>
     <string name="event_category_care">护理</string>
     <string name="event_category_activity">活动</string>
@@ -404,7 +404,7 @@
     <string name="event_milestone_first_word">第一个词</string>
     <string name="event_milestone_first_tooth">第一颗牙</string>
     <string name="event_milestone_custom">自定义</string>
-    <string name="milestone_congratulation">🎉 恭喜！宝宝又进步了！</string>
+    <string name="milestone_congratulation">恭喜！宝宝又进步了！</string>
     <string name="milestone_name">里程碑名称</string>
     <string name="milestone_name_hint">请输入里程碑名称</string>
     <string name="milestone_description">记录这个珍贵时刻</string>
@@ -430,7 +430,7 @@
     <string name="custom_event_description_hint">请输入事件描述</string>
     <string name="custom_event_required">请输入事件名称或描述</string>
     <string name="statistics">统计</string>
-    <string name="statistics_growth_title">生长趋势</string>
+    <string name="statistics_growth_title">成长趋势</string>
     <string name="statistics_growth_weight">体重</string>
     <string name="statistics_growth_height">身高</string>
     <string name="statistics_growth_head">头围</string>
@@ -454,10 +454,12 @@
     <string name="statistics_trend_placeholder">--</string>
     <string name="statistics_structure_title">结构图</string>
     <string name="statistics_structure_feeding_title">喂养结构</string>
-    <string name="statistics_structure_diaper_title">排泄结构</string>
+    <string name="statistics_structure_diaper_title">尿布结构</string>
     <string name="statistics_structure_health_title">健康结构</string>
     <string name="statistics_structure_empty">暂无结构数据</string>
     <string name="statistics_structure_legend_format">%1$d次 · %2$d%%</string>
+    <string name="statistics_kpi_hours_format">%1$s小时</string>
+    <string name="statistics_kpi_count_format">%1$s次</string>
     <string name="statistics_growth_percentile_title">成长曲线百分位</string>
     <string name="statistics_growth_percentile_note">基于当前宝宝历史记录计算</string>
     <string name="statistics_growth_percentile_note_who">基于 WHO 0-5 岁标准计算</string>
@@ -485,7 +487,6 @@
     <string name="add_record">添加记录</string>
     <string name="diaper">尿布</string>
     <string name="count_times">%d次</string>
-    <string name="duration_format_short">%1$dh%2$dm</string>
     <string name="left_side">左侧</string>
     <string name="right_side">右侧</string>
     <string name="duration_min">%d分钟</string>
@@ -493,8 +494,8 @@
     <string name="sleep_started">开始睡觉</string>
     <string name="sleep_ended">睡醒了</string>
     <string name="sleep_in_progress">睡眠中</string>
-    <string name="baby_gender_boy_label">♂ 男孩</string>
-    <string name="baby_gender_girl_label">♀ 女孩</string>
+    <string name="baby_gender_boy_label">男孩</string>
+    <string name="baby_gender_girl_label">女孩</string>
     <string name="baby_age_days_format">%1$d天</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="baby_birth_date_format">出生: %1$s</string>
@@ -514,12 +515,16 @@
     <string name="summary_diaper_wet_count_short">湿%1$d</string>
     <string name="summary_diaper_dirty_count_short">脏%1$d</string>
     <string name="summary_diaper_mixed_count_short">混合%1$d</string>
+    <string name="diaper_wet_dirty_format">%1$d湿 %2$d脏</string>
     <string name="event_record_date_title_pattern">M月d日 E</string>
     <string name="relative_time_just_now">刚刚</string>
     <string name="relative_time_minutes_ago_format">%1$d分钟前</string>
     <string name="relative_time_minutes_later_format">%1$d分钟后</string>
     <string name="relative_time_hours_ago_format">%1$d小时前</string>
     <string name="relative_time_hours_later_format">%1$d小时后</string>
+    <string name="relative_time_hours_minutes_later_format">%1$d小时%2$d分后</string>
+    <string name="prediction_countdown_now">现在</string>
+    <string name="prediction_countdown_overdue">已过预计时间</string>
     <string name="relative_time_days_ago_format">%1$d天前</string>
     <string name="relative_time_days_later_format">%1$d天后</string>
     <string name="relative_time_months_ago_format">%1$d个月前</string>

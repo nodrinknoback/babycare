@@ -30,7 +30,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:textColor="@color/selector_event_category_text"
-        tools:text="排泄" />
+        tools:text="尿布" />
 
 </LinearLayout>
 

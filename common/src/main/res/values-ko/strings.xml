@@ -89,7 +89,7 @@
     <string name="solid_food_name_hint">같은: 당근 퓌레</string>
     <string name="solid_food_amount">섭취량</string>
     <string name="solid_food_first_time">이런 음식은 처음 먹어보네요</string>
-    <string name="solid_food_allergen_tip">⚠️ 알레르기를 일으킬 수 있는 음식이니 주의해주세요.</string>
+    <string name="solid_food_allergen_tip">알레르기를 일으킬 수 있는 음식이니 주의해주세요.</string>
     <string name="other_food_name">음식 이름</string>
     <string name="other_food_name_hint">음식 이름을 입력해주세요</string>
     <string name="solid_category_staple">주식</string>
@@ -202,8 +202,6 @@
     <string name="settings_language_en">영어</string>
     <string name="settings_backup">데이터 백업</string>
     <string name="settings_backup_summary">데이터를 파일로 내보내기</string>
-    <string name="settings_family_share">가족 공유</string>
-    <string name="settings_feature_coming_soon">곧 출시 예정</string>
     <string name="backup_export_title">데이터 내보내기</string>
     <string name="backup_export_summary">간편한 마이그레이션 및 저장을 위해 JSON 백업 파일 생성</string>
     <string name="backup_import_title">백업 가져오기</string>
@@ -301,6 +299,8 @@
     <string name="start_first_record">첫 번째 데이터 기록을 시작해 보겠습니다.</string>
     <string name="hour_min_format">%1$d시간 %2$d분</string>
     <string name="min_format">%1$d분</string>
+    <string name="duration_min_sec_format">%1$d분 %2$d초</string>
+    <string name="duration_sec_format">%1$d초</string>
     <string name="event_record">이벤트 기록</string>
     <string name="event_diaper_wet_title">기저귀 갈기(오줌 누기)</string>
     <string name="event_diaper_dirty_title">기저귀 갈아주기 (똥)</string>
@@ -324,7 +324,7 @@
     <string name="save_success">성공적으로 저장되었습니다</string>
     <string name="save_failed">저장하지 못했습니다. 나중에 다시 시도해 주세요.</string>
     <string name="please_select_event_type">이벤트 종류를 선택해주세요</string>
-    <string name="event_category_diaper">배설</string>
+    <string name="event_category_diaper">기저귀</string>
     <string name="event_category_health">건강</string>
     <string name="event_category_growth">성장</string>
     <string name="event_category_milestone">마일스톤</string>
@@ -404,7 +404,7 @@
     <string name="event_milestone_first_word">첫 번째 단어</string>
     <string name="event_milestone_first_tooth">첫 번째 치아</string>
     <string name="event_milestone_custom">사용자 정의</string>
-    <string name="milestone_congratulation">🎉 축하합니다! 아기가 다시 발전하고 있어요!</string>
+    <string name="milestone_congratulation">축하합니다! 아기가 다시 발전하고 있어요!</string>
     <string name="milestone_name">마일스톤 이름</string>
     <string name="milestone_name_hint">마일스톤 이름을 입력하세요.</string>
     <string name="milestone_description">이 소중한 순간을 기록해 보세요</string>
@@ -458,6 +458,8 @@
     <string name="statistics_structure_health_title">건강 구성</string>
     <string name="statistics_structure_empty">아직 구조 데이터가 없습니다.</string>
     <string name="statistics_structure_legend_format">%1$d회 · %2$d%%</string>
+    <string name="statistics_kpi_hours_format">%1$s시간</string>
+    <string name="statistics_kpi_count_format">%1$s회</string>
     <string name="statistics_growth_percentile_title">성장 곡선 백분위수</string>
     <string name="statistics_growth_percentile_note">현재 아기 이력을 기준으로 계산됨</string>
     <string name="statistics_growth_percentile_note_who">0~5세에 대한 WHO 기준에 따라 계산됨</string>
@@ -485,7 +487,6 @@
     <string name="add_record">레코드 추가</string>
     <string name="diaper">기저귀</string>
     <string name="count_times">%d회</string>
-    <string name="duration_format_short">%1$dh%2$dm</string>
     <string name="left_side">왼쪽</string>
     <string name="right_side">오른쪽</string>
     <string name="duration_min">%d분</string>
@@ -493,8 +494,8 @@
     <string name="sleep_started">수면 시작</string>
     <string name="sleep_ended">깨어남</string>
     <string name="sleep_in_progress">수면 중</string>
-    <string name="baby_gender_boy_label">♂ 남아</string>
-    <string name="baby_gender_girl_label">♀ 여아</string>
+    <string name="baby_gender_boy_label">남아</string>
+    <string name="baby_gender_girl_label">여아</string>
     <string name="baby_age_days_format">%1$d일</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="baby_birth_date_format">출생: %1$s</string>
@@ -514,12 +515,16 @@
     <string name="summary_diaper_wet_count_short">젖음 %1$d</string>
     <string name="summary_diaper_dirty_count_short">대변 %1$d</string>
     <string name="summary_diaper_mixed_count_short">혼합 %1$d</string>
+    <string name="diaper_wet_dirty_format">소변 %1$d · 대변 %2$d</string>
     <string name="event_record_date_title_pattern">M월 d일 E</string>
     <string name="relative_time_just_now">방금</string>
     <string name="relative_time_minutes_ago_format">%1$d분 전</string>
     <string name="relative_time_minutes_later_format">%1$d분 후</string>
     <string name="relative_time_hours_ago_format">%1$d시간 전</string>
     <string name="relative_time_hours_later_format">%1$d시간 후</string>
+    <string name="relative_time_hours_minutes_later_format">%1$d시간 %2$d분 후</string>
+    <string name="prediction_countdown_now">지금</string>
+    <string name="prediction_countdown_overdue">예상 시간 지남</string>
     <string name="relative_time_days_ago_format">%1$d일 전</string>
     <string name="relative_time_days_later_format">%1$d일 후</string>
     <string name="relative_time_months_ago_format">%1$d개월 전</string>

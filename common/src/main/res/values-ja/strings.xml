@@ -89,7 +89,7 @@
     <string name="solid_food_name_hint">例：ニンジンピューレ</string>
     <string name="solid_food_amount">食べた量</string>
     <string name="solid_food_first_time">初めてこの食べ物を試しました</string>
-    <string name="solid_food_allergen_tip">⚠️アレルギーを引き起こす可能性のある食品ですのでご注意ください</string>
+    <string name="solid_food_allergen_tip">アレルギーを引き起こす可能性のある食品ですのでご注意ください</string>
     <string name="other_food_name">食べ物の名前</string>
     <string name="other_food_name_hint">料理名を入力してください</string>
     <string name="solid_category_staple">主食</string>
@@ -202,8 +202,6 @@
     <string name="settings_language_en">英語</string>
     <string name="settings_backup">データのバックアップ</string>
     <string name="settings_backup_summary">データをファイルにエクスポート</string>
-    <string name="settings_family_share">家族共有</string>
-    <string name="settings_feature_coming_soon">近日公開予定</string>
     <string name="backup_export_title">データのエクスポート</string>
     <string name="backup_export_summary">JSON バックアップ ファイルを生成して移行と保存を容易にします</string>
     <string name="backup_import_title">バックアップのインポート</string>
@@ -301,6 +299,8 @@
     <string name="start_first_record">最初のデータの記録を始めましょう</string>
     <string name="hour_min_format">%1$d時間 %2$d分</string>
     <string name="min_format">%1$d分</string>
+    <string name="duration_min_sec_format">%1$d分%2$02d秒</string>
+    <string name="duration_sec_format">%1$d秒</string>
     <string name="event_record">イベントを記録</string>
     <string name="event_diaper_wet_title">おむつ交換（おしっこ）</string>
     <string name="event_diaper_dirty_title">おむつ交換（うんち）</string>
@@ -324,7 +324,7 @@
     <string name="save_success">正常に保存されました</string>
     <string name="save_failed">保存に失敗しました。後でもう一度お試しください</string>
     <string name="please_select_event_type">イベントの種類を選択してください</string>
-    <string name="event_category_diaper">排泄</string>
+    <string name="event_category_diaper">おむつ</string>
     <string name="event_category_health">健康</string>
     <string name="event_category_growth">成長</string>
     <string name="event_category_milestone">マイルストーン</string>
@@ -404,7 +404,7 @@
     <string name="event_milestone_first_word">最初の言葉</string>
     <string name="event_milestone_first_tooth">最初の歯</string>
     <string name="event_milestone_custom">カスタマイズ</string>
-    <string name="milestone_congratulation">🎉 おめでとうございます！赤ちゃんはまた進歩しています！</string>
+    <string name="milestone_congratulation">おめでとうございます！赤ちゃんはまた進歩しています！</string>
     <string name="milestone_name">マイルストーン名</string>
     <string name="milestone_name_hint">マイルストーン名を入力してください</string>
     <string name="milestone_description">この貴重な瞬間を記録します</string>
@@ -458,6 +458,8 @@
     <string name="statistics_structure_health_title">健康構成</string>
     <string name="statistics_structure_empty">構造データはまだありません</string>
     <string name="statistics_structure_legend_format">%1$d 回 · %2$d%%</string>
+    <string name="statistics_kpi_hours_format">%1$s時間</string>
+    <string name="statistics_kpi_count_format">%1$s回</string>
     <string name="statistics_growth_percentile_title">成長曲線のパーセンタイル</string>
     <string name="statistics_growth_percentile_note">現在の赤ちゃんの病歴に基づいて計算されます</string>
     <string name="statistics_growth_percentile_note_who">0～5歳を対象としたWHO基準に基づいて算出</string>
@@ -485,7 +487,6 @@
     <string name="add_record">レコードの追加</string>
     <string name="diaper">おむつ</string>
     <string name="count_times">%d 回</string>
-    <string name="duration_format_short">%1$dh%2$dm</string>
     <string name="left_side">左側</string>
     <string name="right_side">右側</string>
     <string name="duration_min">%d分</string>
@@ -493,8 +494,8 @@
     <string name="sleep_started">睡眠開始</string>
     <string name="sleep_ended">起床</string>
     <string name="sleep_in_progress">睡眠中</string>
-    <string name="baby_gender_boy_label">♂ 男の子</string>
-    <string name="baby_gender_girl_label">♀ 女の子</string>
+    <string name="baby_gender_boy_label">男の子</string>
+    <string name="baby_gender_girl_label">女の子</string>
     <string name="baby_age_days_format">%1$d日</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="baby_birth_date_format">誕生日: %1$s</string>
@@ -514,12 +515,16 @@
     <string name="summary_diaper_wet_count_short">おしっこ%1$d</string>
     <string name="summary_diaper_dirty_count_short">うんち%1$d</string>
     <string name="summary_diaper_mixed_count_short">混合%1$d</string>
+    <string name="diaper_wet_dirty_format">おしっこ%1$d · うんち%2$d</string>
     <string name="event_record_date_title_pattern">M月d日 E</string>
     <string name="relative_time_just_now">たった今</string>
     <string name="relative_time_minutes_ago_format">%1$d分前</string>
     <string name="relative_time_minutes_later_format">%1$d分後</string>
     <string name="relative_time_hours_ago_format">%1$d時間前</string>
     <string name="relative_time_hours_later_format">%1$d時間後</string>
+    <string name="relative_time_hours_minutes_later_format">%1$d時間%2$d分後</string>
+    <string name="prediction_countdown_now">そろそろ</string>
+    <string name="prediction_countdown_overdue">予測時間を過ぎました</string>
     <string name="relative_time_days_ago_format">%1$d日前</string>
     <string name="relative_time_days_later_format">%1$d日後</string>
     <string name="relative_time_months_ago_format">%1$dか月前</string>

@@ -34,7 +34,7 @@
         android:layout_marginTop="@dimen/content_gap_small"
         android:gravity="center"
         android:textColor="?attr/colorTextSecondary"
-        tools:text="排泄" />
+        tools:text="尿布" />
 
 </LinearLayout>
 
