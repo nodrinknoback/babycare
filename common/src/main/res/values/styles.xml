@@ -113,6 +113,8 @@
     <!-- 浅色窗口属性；深色在 values-night/styles.xml -->
     <style name="AppTheme" parent="Base.AppTheme">
         <item name="android:windowLightStatusBar">true</item>
+        <!-- Activity 由 enableEdgeToEdge 在运行时设置；底部面板、提示框等对话框窗口只读主题，这里给它们同样的浅色导航栏 -->
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 
     <!-- ===================== 组件样式 ===================== -->

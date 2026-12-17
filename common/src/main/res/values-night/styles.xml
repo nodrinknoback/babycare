@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- 深色窗口属性；颜色映射见 values/styles.xml 的 Base.AppTheme（颜色值在 values-night/colors.xml） -->
     <style name="AppTheme" parent="Base.AppTheme">
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>
 </resources>
