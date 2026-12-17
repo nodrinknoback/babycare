@@ -42,7 +42,7 @@
                 android:id="@+id/form_row_input"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="96dp"
+                android:minWidth="@dimen/dp_96"
                 android:minHeight="@dimen/content_gap_large"
                 android:background="@null"
                 android:gravity="end|center_vertical"
@@ -56,8 +56,8 @@
 
             <ImageView
                 android:id="@+id/form_row_chevron"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="@dimen/icon_size_small"
+                android:layout_height="@dimen/icon_size_small"
                 android:layout_marginStart="@dimen/content_gap_small"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_arrow_right"
