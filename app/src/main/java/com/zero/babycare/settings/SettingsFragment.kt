@@ -25,6 +25,7 @@ import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.common.ext.getThemeColor
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.ChoiceOption
@@ -66,6 +67,8 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
+        binding.scrollSettings.applyNavigationBarPadding()
         setupToolbar()
         setupRows()
         observeState()

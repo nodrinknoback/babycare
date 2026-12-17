@@ -31,6 +31,7 @@ import com.zero.babycare.statistics.model.TimelineUiItem
 import com.zero.babycare.statistics.model.StatisticsUiState
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarPadding
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -71,6 +72,9 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
+        binding.rvStatistics.applyNavigationBarPadding()
+        binding.pageState.applyNavigationBarPadding()
 
         // 设置标题
         binding.toolbar.title = getString(com.zero.common.R.string.statistics)

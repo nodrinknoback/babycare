@@ -36,6 +36,7 @@ import com.zero.babydata.entity.BabyInfo
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseActivity
+import com.zero.components.base.applyHorizontalSystemBarPadding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlin.getValue
@@ -142,6 +143,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     override fun initView(savedInstanceState: Bundle?) {
         shouldChooseInitialDestination = savedInstanceState == null
+        // 横屏时三键导航与挖孔在两侧，由页面容器让开；顶部和底部由各页面的顶栏、滚动容器自己处理。
+        binding.flContainer.applyHorizontalSystemBarPadding()
         // 初始化 Fragments
         setupFragments()
         // 初始化侧边栏

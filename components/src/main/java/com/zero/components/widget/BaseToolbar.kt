@@ -9,6 +9,7 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.zero.components.R
+import com.zero.components.base.applyStatusBarPadding
 import com.zero.components.databinding.LayoutBaseToolBarBinding
 
 /**
@@ -82,6 +83,8 @@ class BaseToolbar @JvmOverloads constructor(
         if (background == null) {
             setBackgroundResource(R.drawable.bg_toolbar)
         }
+        // Edge-to-edge：顶栏都在页面最上方，背景延伸到状态栏下面，内容从状态栏下方开始。
+        applyStatusBarPadding()
 
         // 初始化左侧动作列表，统一使用 RecyclerView
         binding.rvLeftActions.apply {

@@ -9,11 +9,18 @@ import android.view.ViewTreeObserver
 import android.widget.EditText
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.roundToInt
 
+/**
+ * 让当前 Fragment 里获得焦点的输入框露在键盘上方。
+ * Edge-to-edge 后根布局不再随键盘缩小：键盘动画期间按进度滚动表单，跟着键盘走；
+ * 动画结束或没有动画（硬件键盘、部分旧系统）时再精确对齐一次。
+ */
 internal class KeyboardSafeScrollDelegate private constructor(
     private val root: View
 ) {
@@ -22,6 +29,8 @@ internal class KeyboardSafeScrollDelegate private constructor(
     private val scrollPaddingStates = WeakHashMap<View, ScrollPaddingState>()
     private var treeObserver: ViewTreeObserver? = null
     private var lastStableWindowBottom = 0
+    private var imeAnimationRunning = false
+    private var imeFollow: ImeFollow? = null
 
     private val focusChangeListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
         val editText = newFocus as? EditText ?: return@OnGlobalFocusChangeListener
@@ -42,6 +51,41 @@ internal class KeyboardSafeScrollDelegate private constructor(
         false
     }
 
+    /** 键盘动画：终点布局完成后算出目标滚动位置，再按动画进度滚过去；继续分发给子 View（如保存键跟手）。 */
+    private val imeAnimationCallback = object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+        override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+            if (animation.isIme()) imeAnimationRunning = true
+        }
+
+        override fun onStart(
+            animation: WindowInsetsAnimationCompat,
+            bounds: WindowInsetsAnimationCompat.BoundsCompat
+        ): WindowInsetsAnimationCompat.BoundsCompat {
+            if (animation.isIme()) imeFollow = prepareImeFollow()
+            return bounds
+        }
+
+        override fun onProgress(
+            insets: WindowInsetsCompat,
+            runningAnimations: List<WindowInsetsAnimationCompat>
+        ): WindowInsetsCompat {
+            val follow = imeFollow ?: return insets
+            val imeAnimation = runningAnimations.firstOrNull { it.isIme() } ?: return insets
+            val fraction = imeAnimation.interpolatedFraction
+            follow.scrollParent.scrollTo(0, (follow.startY + (follow.targetY - follow.startY) * fraction).roundToInt())
+            return insets
+        }
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) {
+            if (!animation.isIme()) return
+            imeAnimationRunning = false
+            imeFollow = null
+            if (isImeVisible()) {
+                (root.findFocus() as? EditText)?.let { revealEditText(it, "ime-end") }
+            }
+        }
+    }
+
     fun dispose() {
         treeObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusChangeListener)
         restoreKeyboardScrollPadding()
@@ -51,6 +95,9 @@ internal class KeyboardSafeScrollDelegate private constructor(
         attachedEditTexts.clear()
         root.removeOnLayoutChangeListener(layoutChangeListener)
         ViewCompat.setOnApplyWindowInsetsListener(root, null)
+        ViewCompat.setWindowInsetsAnimationCallback(root, null)
+        imeAnimationRunning = false
+        imeFollow = null
         treeObserver = null
     }
 
@@ -68,6 +115,7 @@ internal class KeyboardSafeScrollDelegate private constructor(
             }
             insets
         }
+        ViewCompat.setWindowInsetsAnimationCallback(root, imeAnimationCallback)
         requestApplyInsetsWhenAttached()
     }
 
@@ -87,7 +135,8 @@ internal class KeyboardSafeScrollDelegate private constructor(
     }
 
     private fun scheduleReveal(editText: EditText, reason: String) {
-        // 键盘动画和布局重算存在时序差异，立即滚一次并在动画后补一次，保证低端机也能露出焦点输入框。
+        // 键盘已显示时切换焦点、或系统没有键盘动画时的兜底：立即滚一次，再在动画时长后补一次。
+        // 有键盘动画时这两次都会被跳过，由动画回调负责。
         root.post { revealEditText(editText, reason) }
         root.postDelayed({ revealEditText(editText, "$reason-delayed") }, KEYBOARD_ANIMATION_DELAY_MS)
     }
@@ -97,14 +146,30 @@ internal class KeyboardSafeScrollDelegate private constructor(
         scheduleReveal(editText, "focused")
     }
 
+    private fun canReveal(editText: EditText): Boolean =
+        root.containsDescendant(editText) &&
+            root.hasUsableGlobalRect() &&
+            editText.isAttachedToWindow &&
+            editText.isShown
+
+    private fun isImeVisible(): Boolean =
+        ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
+    /** 键盘弹出动画开始时（终点布局已完成）算出焦点输入框需要的滚动距离，交给动画逐帧执行。 */
+    private fun prepareImeFollow(): ImeFollow? {
+        if (!isImeVisible()) return null
+        val editText = root.findFocus() as? EditText ?: return null
+        if (!canReveal(editText)) return null
+        val scrollParent = editText.findNearestVerticalScrollParent() ?: return null
+        applyKeyboardScrollPadding(scrollParent)
+        val deltaY = calculateScrollDelta(scrollParent, editText, "ime-start")
+        if (deltaY == 0) return null
+        return ImeFollow(scrollParent, scrollParent.scrollY, scrollParent.scrollY + deltaY)
+    }
+
     private fun revealEditText(editText: EditText, reason: String) {
-        if (!root.containsDescendant(editText) ||
-            !root.hasUsableGlobalRect() ||
-            !editText.isAttachedToWindow ||
-            !editText.isShown
-        ) {
-            return
-        }
+        // 键盘动画进行中由动画回调逐帧滚动，结束时再对齐；这里提前跳到终点会和动画抢位置。
+        if (imeAnimationRunning || !canReveal(editText)) return
 
         val scrollParent = editText.findNearestVerticalScrollParent()
         if (scrollParent == null) {
@@ -313,6 +378,13 @@ internal class KeyboardSafeScrollDelegate private constructor(
         val scrollRect: Rect,
         val safeTop: Int,
         val safeBottom: Int
+    )
+
+    /** 一次键盘动画里焦点输入框所在滚动容器的起止位置。 */
+    private class ImeFollow(
+        val scrollParent: View,
+        val startY: Int,
+        val targetY: Int
     )
 
     private data class ScrollPaddingState(

@@ -21,6 +21,7 @@ import com.zero.common.ext.launchInLifecycle
 import kotlinx.coroutines.flow.combine
 import java.util.UUID
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.widget.RecordView.RecordState
 import com.zero.components.widget.ToolbarAction
@@ -71,6 +72,8 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：保存键停在导航栏或键盘上方，键盘弹出时跟着移动。
+        binding.tvSave.applyNavigationBarOrImeMargin()
         binding.btn.title = getString(R.string.sleep_record)
 
         setupTimerController()

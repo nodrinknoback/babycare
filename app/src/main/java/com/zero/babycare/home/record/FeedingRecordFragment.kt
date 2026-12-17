@@ -28,6 +28,7 @@ import com.zero.common.util.DateUtils.timestampToMMddHHmm
 import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.base.vm.UiState
 import com.zero.components.widget.RecordView.RecordState
@@ -94,6 +95,8 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：保存键停在导航栏或键盘上方，键盘弹出时跟着移动。
+        binding.tvSave.applyNavigationBarOrImeMargin()
         binding.btn.title = getString(R.string.feeding)
 
         setupFeedingTypeSelector()

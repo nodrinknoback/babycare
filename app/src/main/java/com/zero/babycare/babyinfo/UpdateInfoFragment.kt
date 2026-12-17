@@ -17,6 +17,7 @@ import com.zero.babydata.entity.BabyInfo
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.util.BabyGender
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.BabyCareDateTimeSheet
@@ -75,6 +76,9 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
+        binding.scrollBabyInfo.applyNavigationBarPadding()
+        binding.pageState.applyNavigationBarPadding()
 
         // 日期选择
         binding.rowBirthday.setOnClickListener {

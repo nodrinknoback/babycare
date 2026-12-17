@@ -1,12 +1,13 @@
 package com.zero.components.base
 
 import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.IdRes
+import androidx.core.view.ViewGroupCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.viewbinding.ViewBinding
 import com.zero.common.theme.ThemeManager
-import com.zero.common.util.StatusBarUtil
 
 abstract class BaseActivity<VB : ViewBinding> : BaseBindingActivity<VB>() {
 
@@ -42,7 +43,13 @@ abstract class BaseActivity<VB : ViewBinding> : BaseBindingActivity<VB>() {
         ThemeManager.applyTheme(this)
     }
 
+    /**
+     * Edge-to-edge：状态栏透明、图标深浅跟随日夜间；手势导航条透明，三键导航保留系统半透明底。
+     * inset 不再由根布局统一加 padding，而是各 View 自己处理（见 SystemBarInsets）。
+     * API 29 及以下的 inset 分发会被先消费的兄弟 View 截断，installCompatInsetsDispatch 让它和 API 30+ 一致。
+     */
     protected open fun setupSystemBars() {
-        StatusBarUtil.setupForLightPage(this, binding.root)
+        enableEdgeToEdge()
+        ViewGroupCompat.installCompatInsetsDispatch(binding.root)
     }
 }

@@ -64,17 +64,20 @@ root=Rect(0, 0 - 0, 0)
 android:windowSoftInputMode="adjustResize"
 ```
 
-它负责让系统在 IME 显示时压缩窗口可用高度，是后续滚动计算的基础。
+Edge-to-edge 下 API 30+ 的窗口不会再随键盘缩小，它主要保证 API 29 及以下能收到键盘 inset。
 
-### 2. 根布局统一处理 IME inset
+### 2. 逐控件处理系统栏与键盘 inset
 
-`StatusBarUtil` 在 edge-to-edge 下对根布局设置系统栏与键盘 inset：
+`BaseActivity` 调用 `enableEdgeToEdge()`，根布局不再统一加 padding，各 View 用 `components/base/SystemBarInsets.kt` 里的函数自己处理：
 
-- 顶部使用 `statusBars`。
-- 底部使用 `max(ime, navigationBars)`。
-- 保留 `SOFT_INPUT_ADJUST_RESIZE`，兼容旧系统。
+| 函数 | 用在哪里 | 处理什么 |
+|---|---|---|
+| `applyStatusBarPadding()` | `BaseToolbar` 自动调用 | 顶部加状态栏（含挖孔）高度，顶栏背景延伸到状态栏下 |
+| `applyNavigationBarPadding()` | 贴到屏幕底部的滚动容器、列表、空态、`PageStateView` | 底部加导航栏高度；滚动容器在 XML 设 `clipToPadding="false"`，内容可滑到导航栏后面 |
+| `applyNavigationBarOrImeMargin()` | 记录页的保存键等贴底操作区 | 底部外边距加 `max(导航栏, 键盘)`，键盘动画期间跟着移动 |
+| `applyHorizontalSystemBarPadding()` | `MainActivity` 的页面容器 `flContainer` | 横屏时左右让开三键导航与挖孔 |
 
-这样避免键盘与导航栏在不同系统版本下出现不一致的可用区域。
+这些函数只在调用时记一次 XML 初始值，之后在初始值上叠加，不消费 inset；一个 View 只调用其中一个。API 29 及以下由 `ViewGroupCompat.installCompatInsetsDispatch` 保证兄弟 View 都能收到 inset。
 
 ### 3. BaseFragment 安装公共滚动 delegate
 
@@ -167,6 +170,8 @@ clipToPadding = false
 
 键盘隐藏或 Fragment 销毁时恢复原始 padding 与 `clipToPadding`。这样底部输入框也有足够空间滚到键盘上方。
 
+贴到屏幕底部的滚动容器（如宝宝信息页）在键盘弹出时并没有变矮，键盘后面的内容要靠这段临时 padding 才能滚上来；`applyNavigationBarPadding()` 只管导航栏，键盘部分统一由这里补，两者不会重复叠加。
+
 ### 8. 使用确定性 scrollTo
 
 当前使用：
@@ -177,16 +182,28 @@ scrollParent.scrollTo(0, scrollParent.scrollY + deltaY)
 
 相比只依赖 `smoothScrollBy()`，`scrollTo()` 更适合这里的兜底逻辑：只要计算出需要滚动的距离，就立即把焦点输入框推到安全区域内。
 
+### 9. 键盘动画跟手
+
+`KeyboardSafeScrollDelegate` 在 Fragment 根布局上注册 `WindowInsetsAnimationCompat.Callback`（`DISPATCH_MODE_CONTINUE_ON_SUBTREE`，子 View 的回调照常收到）：
+
+- `onStart`：终点布局已完成，补好临时 padding，算出焦点输入框需要的滚动距离。
+- `onProgress`：按键盘动画进度逐帧滚动，表单跟着键盘走。
+- `onEnd`：再精确对齐一次。
+
+动画进行中跳过焦点变化时 post 与延迟 260ms 的兜底滚动，避免和逐帧滚动抢位置；没有键盘动画时（键盘已显示时切换焦点、硬件键盘）兜底照常生效。保存键的跟手由 `applyNavigationBarOrImeMargin()` 自带的回调完成：动画开始前记下位置，终点布局后先平移回起点，再随进度归零。API 29 及以下由 core 库模拟键盘动画。
+
 ## 当前相关文件
 
 - `app/src/main/AndroidManifest.xml`
   - `MainActivity` 配置 `adjustResize`。
-- `common/src/main/java/com/zero/common/util/StatusBarUtil.kt`
-  - edge-to-edge 下统一处理系统栏与 IME inset。
+- `components/src/main/java/com/zero/components/base/BaseActivity.kt`
+  - `enableEdgeToEdge()` 与 API 29 及以下的 inset 分发兼容。
+- `components/src/main/java/com/zero/components/base/SystemBarInsets.kt`
+  - 顶栏、底部滚动容器、保存键、页面容器各自处理系统栏与键盘 inset，保存键跟随键盘动画。
 - `components/src/main/java/com/zero/components/base/BaseFragment.kt`
   - 安装与释放 `KeyboardSafeScrollDelegate`。
 - `components/src/main/java/com/zero/components/base/KeyboardSafeScrollDelegate.kt`
-  - 聚焦输入框滚动、日志、临时 padding、隐藏 Fragment 过滤等核心逻辑。
+  - 聚焦输入框滚动、键盘动画跟手、日志、临时 padding、隐藏 Fragment 过滤等核心逻辑。
 - `app/src/test/java/com/zero/babycare/ui/UiResourcePolicyTest.kt`
   - 通过资源策略测试锁定该方案，避免后续回退为单纯 `adjustResize`。
 

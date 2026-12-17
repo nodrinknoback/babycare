@@ -17,6 +17,7 @@ import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
+import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.BabyCareDialogHandle
@@ -74,6 +75,9 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
+        // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
+        binding.scrollBackup.applyNavigationBarPadding()
+        binding.pageState.applyNavigationBarPadding()
         setupToolbar()
         setupRows()
         setupReportList()
