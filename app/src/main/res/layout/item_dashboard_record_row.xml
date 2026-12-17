@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页「最近」记录行：类别图标 + 严格等高的两行文字 + 行尾「+」（或箭头）。
+  第一行是类别名和距上次，第二行是今日总量；第二行没有内容时保持 INVISIBLE 占位，三行始终一样高。
+  行本身透明，放在 GroupedInsetDecoration 的分组卡片里；分隔线从文字起始处开始。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/record_row_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingTop="@dimen/content_gap_large"
+    android:paddingEnd="@dimen/content_gap_medium"
+    android:paddingBottom="@dimen/content_gap_large">
+
+    <com.zero.components.widget.CategoryIconView
+        android:id="@+id/ivRecordCategory"
+        android:layout_width="@dimen/category_icon_list"
+        android:layout_height="@dimen/category_icon_list"
+        app:categoryTone="feeding"
+        tools:src="@drawable/ic_add" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/icon_text_gap"
+        android:layout_marginEnd="@dimen/content_gap_medium"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvRecordTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+                tools:text="喂奶" />
+
+            <!-- 距上次：等宽数字，跳秒时不左右抖动 -->
+            <TextView
+                android:id="@+id/tvRecordSince"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/content_gap_medium"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                tools:text="13分钟前" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvRecordSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_gap_small"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+            tools:text="今日 6次 · 1小时11分" />
+    </LinearLayout>
+
+    <!-- 快速记录：48dp 触摸区，34dp 填充圆；读屏文字由绑定处按类别设置 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRecordAdd"
+        style="@style/Widget.BabyCare.Button.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/add_record"
+        app:icon="@drawable/ic_add" />
+
+    <!-- 「其他记录」这类入口行用箭头代替「+」 -->
+    <ImageView
+        android:id="@+id/ivRecordChevron"
+        android:layout_width="@dimen/icon_size_small"
+        android:layout_height="@dimen/icon_size_small"
+        android:layout_marginEnd="@dimen/content_gap_medium"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_arrow_right"
+        android:visibility="gone"
+        app:tint="?attr/colorTextHint" />
+</LinearLayout>
