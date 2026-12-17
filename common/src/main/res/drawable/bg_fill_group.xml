@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 面板里的分组底：白色面板上用填充色衬出分组（配方奶面板的时间、备注行），16dp 圆角，与动作面板的选项块一致 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorFill" />
+    <corners android:radius="@dimen/radius_group" />
+</shape>

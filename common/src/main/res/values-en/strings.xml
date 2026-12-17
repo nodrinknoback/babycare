@@ -291,6 +291,10 @@
     <string name="diaper_last_format">Last %1$s</string>
     <string name="diaper_quick_dry">Dry</string>
     <string name="diaper_add_details">Add details</string>
+    <string name="milk_amount">Amount</string>
+    <string name="field_optional">Optional</string>
+    <string name="amount_decrease_format">Decrease by %1$s</string>
+    <string name="amount_increase_format">Increase by %1$s</string>
     <string name="feeding_start_side_title">Start on which side?</string>
     <string name="side_left_option">Left side</string>
     <string name="side_right_option">Right side</string>

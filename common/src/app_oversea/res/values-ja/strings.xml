@@ -291,6 +291,10 @@
     <string name="diaper_last_format">前回 %1$s</string>
     <string name="diaper_quick_dry">きれい</string>
     <string name="diaper_add_details">詳細を追加</string>
+    <string name="milk_amount">ミルクの量</string>
+    <string name="field_optional">任意</string>
+    <string name="amount_decrease_format">%1$s減らす</string>
+    <string name="amount_increase_format">%1$s増やす</string>
     <string name="feeding_start_side_title">どちらから始めますか</string>
     <string name="side_left_option">左</string>
     <string name="side_right_option">右</string>

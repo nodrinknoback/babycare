@@ -291,6 +291,10 @@
     <string name="diaper_last_format">지난번 %1$s</string>
     <string name="diaper_quick_dry">깨끗함</string>
     <string name="diaper_add_details">자세히 추가</string>
+    <string name="milk_amount">수유량</string>
+    <string name="field_optional">선택 사항</string>
+    <string name="amount_decrease_format">%1$s 줄이기</string>
+    <string name="amount_increase_format">%1$s 늘리기</string>
     <string name="feeding_start_side_title">어느 쪽부터 시작할까요?</string>
     <string name="side_left_option">왼쪽</string>
     <string name="side_right_option">오른쪽</string>

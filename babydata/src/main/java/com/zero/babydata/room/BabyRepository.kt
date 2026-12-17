@@ -17,6 +17,7 @@ import com.zero.babydata.domain.TimerRecordNormalizer
 import com.zero.babydata.domain.TimerMetadataCodec
 import com.zero.babydata.domain.DurationBasis
 import com.zero.babydata.domain.DeletedRecord
+import com.zero.babydata.domain.FormulaAmountHistory
 import com.zero.babydata.domain.StoredRecord
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.util.TimerClock
@@ -187,6 +188,17 @@ class BabyRepository(private val database: BabyDatabase) {
         startTime: Long,
         endTime: Long
     ): List<FeedingRecord> = feedingRecordDao.getFeedingRecordsBetween(babyId, startTime, endTime)
+
+    /**
+     * 配方奶表单的依据：近 [days] 天填过的奶量（新的在前，用来挑常用量）和最近一次的奶量（步进起点，不限时间）。
+     */
+    suspend fun getFormulaAmountHistory(babyId: Int, now: Long, days: Int = 30): FormulaAmountHistory {
+        val since = now - java.util.concurrent.TimeUnit.DAYS.toMillis(days.toLong())
+        return FormulaAmountHistory(
+            recentMl = feedingRecordDao.getAmountsSince(babyId, FeedingType.FORMULA.type, since),
+            lastMl = feedingRecordDao.getLastAmount(babyId, FeedingType.FORMULA.type)
+        )
+    }
 
     suspend fun getLastFeedingRecord(babyId: Int): FeedingRecord? =
         (listOfNotNull(feedingRecordDao.getLastFeedingRecord(babyId)) +

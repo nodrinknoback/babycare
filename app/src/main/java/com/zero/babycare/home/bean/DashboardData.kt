@@ -56,6 +56,8 @@ data class DashboardData(
     val lastFeedingType: Int? = null,
     /** 上次母乳 / 混合喂养最后用的一侧，左右侧面板在这一侧标「上次」 */
     val lastFeedingSide: Side? = null,
+    /** 配方奶面板的常用量与步进起点（近 30 天奶量、上次奶量） */
+    val formulaHistory: com.zero.babydata.domain.FormulaAmountHistory? = null,
 
     // ==================== 今天的记录 ====================
     /** 今天发生或持续到今天的记录条数，与统计日视图的时间线一致 */

@@ -291,6 +291,10 @@
     <string name="diaper_last_format">上次 %1$s</string>
     <string name="diaper_quick_dry">干净</string>
     <string name="diaper_add_details">补充详情</string>
+    <string name="milk_amount">奶量</string>
+    <string name="field_optional">选填</string>
+    <string name="amount_decrease_format">减少 %1$s</string>
+    <string name="amount_increase_format">增加 %1$s</string>
     <string name="feeding_start_side_title">从哪一侧开始</string>
     <string name="side_left_option">左侧</string>
     <string name="side_right_option">右侧</string>

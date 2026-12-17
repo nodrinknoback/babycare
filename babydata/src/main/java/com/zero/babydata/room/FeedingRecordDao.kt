@@ -69,6 +69,13 @@ interface FeedingRecordDao {
     @Query("SELECT * FROM Feeding_Records WHERE timerStatus = 0 AND babyId = :babyId AND feedingEnd = 0 AND feedingStart > 0 AND feedingType IN (:types) AND timerData LIKE '%\"basis\":\"UNMEASURED\"%' ORDER BY feedingStart DESC, feedingId DESC LIMIT :limit")
     suspend fun getRecentUnmeasuredFeedings(babyId: Int, limit: Int, types: List<Int>): List<FeedingRecord>
 
+    /** 某种喂养方式填过奶量的记录，新的在前：配方奶表单的常用量与步进起点。 */
+    @Query("SELECT feedingAmount FROM Feeding_Records WHERE timerStatus = 0 AND babyId = :babyId AND feedingType = :type AND feedingAmount > 0 AND feedingStart >= :since ORDER BY feedingStart DESC, feedingId DESC")
+    suspend fun getAmountsSince(babyId: Int, type: Int, since: Long): List<Int>
+
+    @Query("SELECT feedingAmount FROM Feeding_Records WHERE timerStatus = 0 AND babyId = :babyId AND feedingType = :type AND feedingAmount > 0 ORDER BY feedingStart DESC, feedingId DESC LIMIT 1")
+    suspend fun getLastAmount(babyId: Int, type: Int): Int?
+
     @Query("SELECT DISTINCT date(feedingStart / 1000, 'unixepoch', 'localtime') as recordDate FROM Feeding_Records WHERE timerStatus = 0 AND babyId = :babyId AND feedingStart BETWEEN :startTime AND :endTime")
     suspend fun getDatesWithFeedings(babyId: Int, startTime: Long, endTime: Long): List<String>
 

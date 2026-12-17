@@ -69,6 +69,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         private const val DIALOG_PREDICTION = "prediction"
         private const val DIALOG_FEEDING_SIDE = "feeding_side"
         private const val DIALOG_DIAPER = "diaper"
+        private const val DIALOG_FORMULA = "formula"
     }
 
     private val vm by viewModels<DashboardViewModel>()
@@ -219,6 +220,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         when (key) {
             DIALOG_PREDICTION -> showPredictionSheet()
             DIALOG_DIAPER -> showDiaperSheet(args)
+            DIALOG_FORMULA -> showFormulaSheet(args)
             DIALOG_FEEDING_SIDE -> {
                 val data = content?.data ?: return
                 val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)
@@ -487,9 +489,10 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         val data = content?.data ?: return
         when (val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)) {
             FeedingQuickStartPolicy.Action.ResumeTimer -> openTimer(Kind.FEEDING, null)
-            // 配方奶、辅食和其他的小表单随记录流程一起做；在那之前打开喂奶页并预选上次的方式。
+            // 配方奶在首页面板里补记一瓶；辅食和其他打开喂奶页对应方式的表单。
             is FeedingQuickStartPolicy.Action.OpenForm ->
-                mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
+                if (action.feedingType == FeedingType.FORMULA.type) showFormulaSheet(null)
+                else mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
             is FeedingQuickStartPolicy.Action.ChooseSide -> showSideChooser(action, data)
         }
     }
@@ -524,6 +527,16 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                         preSelectedType = type, presetTime = time))
                 }
             ).also { sheet = it }
+        }
+    }
+
+    /** 配方奶面板：预填上次奶量和常用量，「保存」后首页出现「已记录 配方奶 120 ml · 撤销」。 */
+    private fun showFormulaSheet(state: Bundle?) {
+        val data = content?.data ?: return
+        var sheet: FormulaQuickSheet? = null
+        dialogs.show(DIALOG_FORMULA, argsProvider = { sheet?.state() }) {
+            FormulaQuickSheet.show(requireContext(), state, data.formulaHistory) { input -> vm.addFormula(input) }
+                .also { sheet = it }
         }
     }
 

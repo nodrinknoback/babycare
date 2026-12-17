@@ -145,6 +145,13 @@
         <item name="backgroundTint">@color/button_tinted_background</item>
         <item name="rippleColor">?attr/colorBrandRipple</item>
     </style>
+    <!-- 步进按钮（配方奶奶量的「−」「+」）：视觉 42dp 圆，比普通图标按钮大一档，触控区 48dp -->
+    <style name="Widget.BabyCare.Button.Icon.Stepper">
+        <item name="android:insetLeft">3dp</item>
+        <item name="android:insetRight">3dp</item>
+        <item name="android:insetTop">3dp</item>
+        <item name="android:insetBottom">3dp</item>
+    </style>
     <!-- 小号次按钮：面板顶栏右侧「现在 ›」、时间 chip 旁的入口；视觉 36dp 胶囊，上下 inset 让触控区到 48dp -->
     <style name="Widget.BabyCare.Button.Tinted.Small">
         <item name="android:minHeight">@dimen/min_touch_target</item>

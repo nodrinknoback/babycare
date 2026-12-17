@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.zero.babycare.home.record.QuickRecordCommands
 import com.zero.babycare.home.record.QuickTimerCommands
+import com.zero.babycare.home.record.formula.FormulaFormView
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.prediction.PredictionManager
 import com.zero.babycare.home.prediction.PredictionRecordSelector
@@ -123,17 +124,26 @@ class DashboardViewModel : BaseViewModel() {
     /** 状态卡「醒了」「结束」：结束并保存；需要核对或确认时改为打开记录页。 */
     fun finishTimer(kind: TimerRecordKind) = runCommand { quickTimer.finish(it, kind) }
 
-    /**
-     * 一键尿布：点一下就保存，[time] 为空表示「现在」。提交中再点被忽略（防连点的第二道锁）。
-     */
-    fun addDiaper(type: Int, time: Long?) {
+    /** 一键尿布：点一下就保存，[time] 为空表示「现在」。 */
+    fun addDiaper(type: Int, time: Long?) = runAdd { babyId ->
+        quickRecords.addEvent(EventRecord(babyId = babyId, type = type, time = time ?: System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis()))
+    }
+
+    /** 配方奶面板「保存」：只记时间不计时（feedingEnd 为 0，按发生时刻统计）。 */
+    fun addFormula(input: FormulaFormView.Input) = runAdd { babyId ->
+        quickRecords.addFeeding(FeedingRecord(babyId = babyId, feedingType = FeedingType.FORMULA.type,
+            feedingStart = input.time, feedingAmount = input.amountMl, note = input.note,
+            createdAt = System.currentTimeMillis()))
+    }
+
+    /** 瞬时新增：提交中再点被忽略（防连点的第二道锁），保存后给「已记录 … · 撤销」。 */
+    private fun runAdd(action: suspend (babyId: Int) -> StoredRecord) {
         val babyId = currentBaby?.babyId ?: return
         if (commandJob?.isActive == true) return
         commandJob = viewModelScope.launch {
             val event = try {
-                val at = time ?: System.currentTimeMillis()
-                Event.Added(quickRecords.addEvent(EventRecord(babyId = babyId, type = type, time = at,
-                    createdAt = System.currentTimeMillis())))
+                Event.Added(action(babyId))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -293,6 +303,7 @@ class DashboardViewModel : BaseViewModel() {
                 hasBottleToday = bottleFeedings.isNotEmpty(),
                 lastFeedingType = lastFeeding?.feedingType,
                 lastFeedingSide = lastFeeding?.let(::lastBreastSideOf),
+                formulaHistory = repository.getFormulaAmountHistory(babyId, now.time),
                 todayRecordCount = repository.getTimelineRecords(babyId, today, zone).size,
                 feedingPrediction = feedingPrediction,
                 sleepPrediction = sleepPrediction

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页「+」的配方奶面板：抓手 + 标题，下面是和喂奶页共用的配方奶表单；内容超出窗口时在面板里滚动 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvFormulaTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:text="@string/feeding_type_formula"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/formulaScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:overScrollMode="never">
+
+        <com.zero.babycare.home.record.formula.FormulaFormView
+            android:id="@+id/formulaForm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/page_horizontal_padding"
+            android:paddingEnd="@dimen/page_horizontal_padding"
+            android:paddingBottom="@dimen/page_horizontal_padding" />
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

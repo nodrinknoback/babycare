@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  配方奶表单（FormulaFormView）：奶量步进 + 4 个常用量、快捷时间 chip、「时间」「备注」两行、保存。
+  首页「+」的配方奶面板和喂奶页的配方奶态共用；底色由 FormulaFormView 按所在表面（页面 / 面板）设置。
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:id="@+id/formulaAmountBlock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/card_padding_compact"
+        android:paddingTop="@dimen/card_padding"
+        android:paddingEnd="@dimen/card_padding_compact"
+        android:paddingBottom="@dimen/card_padding">
+
+        <TextView
+            android:id="@+id/tvFormulaAmountLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="@string/milk_amount"
+            android:textAppearance="@style/TextAppearance.BabyCare.Label" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_gap_small"
+            android:layout_marginBottom="@dimen/content_gap_large"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFormulaMinus"
+                style="@style/Widget.BabyCare.Button.Icon.Stepper"
+                app:icon="@drawable/ic_sym_minus" />
+
+            <!-- 只用水平居中：LinearLayout 在 center_vertical 下不按基线对齐，单位会浮在数字中间 -->
+            <LinearLayout
+                android:id="@+id/formulaAmountValue"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:baselineAlignedChildIndex="0"
+                android:focusable="true"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvFormulaAmount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Display1"
+                    tools:text="120" />
+
+                <TextView
+                    android:id="@+id/tvFormulaUnit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/content_gap_small"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                    android:textColor="?attr/colorTextSecondary"
+                    tools:text="ml" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFormulaPlus"
+                style="@style/Widget.BabyCare.Button.Icon.Stepper"
+                app:icon="@drawable/ic_sym_plus" />
+        </LinearLayout>
+
+        <!-- 4 个常用量，等宽；当前奶量等于某个常用量时它显示为选中 -->
+        <LinearLayout
+            android:id="@+id/formulaPresets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </LinearLayout>
+
+    <com.zero.components.touch.DirectionLockHorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/formulaTimeChips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="@dimen/content_gap_medium"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </com.zero.components.touch.DirectionLockHorizontalScrollView>
+
+    <com.zero.components.widget.GroupLayout
+        android:id="@+id/formulaRows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium">
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowFormulaTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:formLabel="@string/record_time_label"
+            app:formMode="select" />
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowFormulaNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone"
+            android:inputType="textCapSentences"
+            android:maxLength="200"
+            app:formHint="@string/field_optional"
+            app:formLabel="@string/note"
+            app:formMode="input" />
+    </com.zero.components.widget.GroupLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnFormulaSave"
+        style="@style/Widget.BabyCare.Button.Filled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/group_spacing"
+        android:text="@string/save"
+        app:icon="@drawable/ic_sym_check"
+        app:iconGravity="textStart" />
+</merge>
