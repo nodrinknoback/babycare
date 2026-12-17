@@ -3,4 +3,6 @@
     <!-- 启动图标「脚丫」：鼠尾草绿底 + 白色脚印，固定的应用身份，不随主题色、宝宝性别和深浅色变化。 -->
     <color name="launcher_background">#4F7A66</color>
     <color name="launcher_foreground">#FFFFFF</color>
+    <!-- 快捷方式图标的浅灰底：桌面不随 App 深浅色变化，两种模式同色 -->
+    <color name="shortcut_icon_background">#F5F5F5</color>
 </resources>

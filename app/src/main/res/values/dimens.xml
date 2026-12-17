@@ -69,4 +69,10 @@
     <dimen name="growth_legend_swatch_height">8dp</dimen>
     <dimen name="growth_legend_line_height">2dp</dimen>
     <dimen name="growth_legend_radius">2dp</dimen>
+
+    <!-- 桌面小组件：最小尺寸按「n 格 = 70n − 30」（2 格 110dp、4 格 250dp）；圆角 Android 12 起跟系统（values-v31） -->
+    <dimen name="widget_small_min_size">110dp</dimen>
+    <dimen name="widget_medium_min_width">250dp</dimen>
+    <dimen name="widget_corner_radius">16dp</dimen>
+    <dimen name="widget_action_icon_size">18dp</dimen>
 </resources>

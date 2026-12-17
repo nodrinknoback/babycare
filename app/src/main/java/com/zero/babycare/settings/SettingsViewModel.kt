@@ -5,6 +5,7 @@ import com.zero.common.mmkv.MMKVKeys
 import com.zero.common.mmkv.MMKVStore
 import com.zero.components.base.vm.BaseViewModel
 import com.zero.babycare.reminder.ReminderScheduler
+import com.zero.babycare.outside.OutsideSurfaces
 import com.zero.babycare.outside.TimerNotifications
 import com.blankj.utilcode.util.Utils
 import com.zero.common.theme.DarkModeSetting
@@ -117,8 +118,9 @@ class SettingsViewModel : BaseViewModel() {
     fun setShowNameOutside(enabled: Boolean) {
         OutsideDisplaySetting.setShowNameEnabled(enabled)
         _settingsState.value = _settingsState.value.copy(showNameOutside = enabled)
-        // 计时通知的标题立刻加上或去掉名字
+        // 计时通知的标题、小组件第一行和磁贴副标题立刻加上或去掉名字
         TimerNotifications.refresh()
+        OutsideSurfaces.refresh()
     }
 }
 

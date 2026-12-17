@@ -558,6 +558,58 @@
         <item name="android:textColor">?attr/colorTextHint</item>
     </style>
 
+    <!--
+        桌面小组件的文字：在桌面进程里渲染，读不到 App 主题的 ?attr/，文字色直接引用 @color
+        （values / values-night 各一份，跟随系统深浅色，不跟 App 内的深色设置）。字号沿用对应层级。
+    -->
+    <style name="TextAppearance.BabyCare.Widget.Label" parent="TextAppearance.BabyCare.Label">
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="TextAppearance.BabyCare.Widget.Caption" parent="TextAppearance.BabyCare.Caption">
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <!-- 小号小组件的大数字（「2小时15分」「1:25:08」） -->
+    <style name="TextAppearance.BabyCare.Widget.Value" parent="TextAppearance.BabyCare.Display2">
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- 中号小组件三栏的数字：三栏同一字号（Heading2），只有特别长的才缩小 -->
+    <style name="TextAppearance.BabyCare.Widget.Metric" parent="TextAppearance.BabyCare.Heading2">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 小组件按钮上的字 -->
+    <style name="TextAppearance.BabyCare.Widget.Button" parent="TextAppearance.BabyCare.Label">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+    </style>
+
+    <!--
+        小组件的数字随格子大小缩放：桌面格子宽度因机型而异，「12小时59分」在窄格子里要缩小而不是被截断。
+        缩放区间是对应字号层级的上下限（Display2 26 → Heading2 17、Heading2 17 → Caption 12）。
+    -->
+    <style name="Widget.BabyCare.AppWidget.Value" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Widget.Value</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType" tools:targetApi="26">uniform</item>
+        <item name="android:autoSizeMinTextSize" tools:targetApi="26">17sp</item>
+        <item name="android:autoSizeMaxTextSize" tools:targetApi="26">26sp</item>
+        <item name="android:autoSizeStepGranularity" tools:targetApi="26">1sp</item>
+    </style>
+
+    <style name="Widget.BabyCare.AppWidget.Metric" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Widget.Metric</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType" tools:targetApi="26">uniform</item>
+        <item name="android:autoSizeMinTextSize" tools:targetApi="26">12sp</item>
+        <item name="android:autoSizeMaxTextSize" tools:targetApi="26">17sp</item>
+        <item name="android:autoSizeStepGranularity" tools:targetApi="26">1sp</item>
+    </style>
+
     <!-- 按钮文字（文字按钮、顶栏操作、面板的取消 / 确定） -->
     <style name="TextAppearance.BabyCare.Action">
         <item name="android:textSize">17sp</item>

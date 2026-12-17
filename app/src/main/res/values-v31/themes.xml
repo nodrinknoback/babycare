@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Android 12 起的系统启动画面，不加三方依赖：底色同页面底（neutral_page 浅色 #F2F2F7、深色 #000000，
+        values-night 里已有对应值，所以不再单独写 values-night-v31），图标是启动图标的白色脚丫加鼠尾草绿圆底。
+        App 内深色设置由 DarkModeSetting 交给 UiModeManager.setApplicationNightMode，启动画面会跟着变；
+        Android 11 及以下沿用 AppTheme 的 windowBackground（同一个 neutral_page）。
+    -->
+    <style name="Theme.Babycare" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">@color/neutral_page</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_babycare_adaptive_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launcher_background</item>
+    </style>
+</resources>

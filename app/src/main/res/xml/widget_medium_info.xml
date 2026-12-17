@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 中号桌面小组件（4×2）：系统定期更新只作兜底（最短 30 分钟），写库后由 App 主动刷新 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_medium_description"
+    android:initialLayout="@layout/widget_medium"
+    android:minWidth="@dimen/widget_medium_min_width"
+    android:minHeight="@dimen/widget_small_min_size"
+    android:minResizeWidth="@dimen/widget_medium_min_width"
+    android:minResizeHeight="@dimen/widget_small_min_size"
+    android:previewLayout="@layout/widget_medium_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />

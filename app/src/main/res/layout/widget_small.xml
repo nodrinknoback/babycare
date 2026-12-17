@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    小号桌面小组件（2×2）：「距上次喂奶 / 2小时15分 / 14:41 · 母乳 18分」，计时中换成系统走秒。
+    在桌面进程里渲染：只用 RemoteViews 支持的控件，颜色和文字样式不用 App 主题的 ?attr/。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget"
+    android:padding="@dimen/card_padding">
+
+    <LinearLayout
+        android:id="@+id/widgetContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BabyCare.Widget.Label" />
+
+        <!-- 标签在上，数字和说明压到底部 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/dp_0"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/tvValue"
+                style="@style/Widget.BabyCare.AppWidget.Value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <Chronometer
+                android:id="@+id/chValue"
+                style="@style/Widget.BabyCare.AppWidget.Value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_gap_small"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BabyCare.Widget.Label" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.BabyCare.Widget.Label"
+        android:visibility="gone" />
+</FrameLayout>

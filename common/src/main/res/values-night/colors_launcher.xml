@@ -3,4 +3,6 @@
     <!-- 普通桌面图标不随夜间改变身份色；主题图标由系统通过 monochrome 着色。 -->
     <color name="launcher_background">#4F7A66</color>
     <color name="launcher_foreground">#FFFFFF</color>
+    <!-- 快捷方式图标的浅灰底：桌面不随 App 深浅色变化，两种模式同色 -->
+    <color name="shortcut_icon_background">#F5F5F5</color>
 </resources>

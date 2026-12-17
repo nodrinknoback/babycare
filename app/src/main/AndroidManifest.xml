@@ -20,9 +20,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Babycare"
         tools:targetApi="tiramisu">
+        <!-- singleTop：小组件、快捷方式、磁贴和通知打开 App 时走 onNewIntent，正在用的页面不重建 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -30,6 +32,65 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            快捷方式的透明跳板：快捷方式按官方建议带 CLEAR_TASK，跳板用单独的 taskAffinity，清掉的只是它自己的任务；
+            它把动作转给 MainActivity 后立即结束，不进最近任务。
+        -->
+        <activity
+            android:name=".outside.ShortcutTrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity="com.zero.babycare.shortcut"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- 桌面小组件：系统更新、开机后只提交后台任务按 Room 重画 -->
+        <receiver
+            android:name=".outside.SmallStatusWidget"
+            android:exported="false"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".outside.MediumStatusWidget"
+            android:exported="false"
+            android:label="@string/widget_medium_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_medium_info" />
+        </receiver>
+
+        <!-- 小组件上只写库的按钮（睡觉、醒了）：只提交 WorkManager 任务 -->
+        <receiver
+            android:name=".outside.WidgetActionReceiver"
+            android:exported="false" />
+
+        <!-- 提醒通知的「30分钟后再提醒」：收起通知并提交延迟任务 -->
+        <receiver
+            android:name=".reminder.ReminderActionReceiver"
+            android:exported="false" />
+
+        <!-- 快速设置磁贴「喂奶计时」：BIND_QUICK_SETTINGS_TILE 是系统绑定本服务要持有的权限，不是 App 申请的权限 -->
+        <service
+            android:name=".outside.FeedingTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_babycare"
+            android:label="@string/tile_feeding_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- 相对延迟无法自动跟随校时；通知重新打开也不一定会返回 Activity。 -->
         <receiver

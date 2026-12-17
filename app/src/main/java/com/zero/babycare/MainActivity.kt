@@ -30,6 +30,8 @@ import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.reminder.ReminderType
 import com.zero.babycare.theme.ThemeSwitchTransition
+import com.zero.babycare.outside.OutsideEntry
+import com.zero.babycare.outside.QuickShortcuts
 import com.zero.babycare.outside.TimerNotifier
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.ext.launchInLifecycle
@@ -73,6 +75,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     override fun onResume() {
         super.onResume()
         vm.onAppForeground()
+        // 快捷方式的标题跟随应用语言；App 在前台时更新不受系统频率限制
+        QuickShortcuts.update(this)
     }
 
     override fun onStart() {
@@ -361,9 +365,20 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (savedInstanceState == null) handleOutsideIntent(intent)
     }
 
-    /** App 外的入口：提醒通知、计时通知（点通知本身、「去保存」「去核对」）。 */
+    /** App 外的入口：提醒通知、计时通知（点通知本身、「去保存」「去核对」），以及小组件、快捷方式、磁贴和提醒按钮。 */
     private fun handleOutsideIntent(sourceIntent: Intent?): Boolean =
-        handleReminderIntent(sourceIntent) || handleTimerIntent(sourceIntent)
+        handleReminderIntent(sourceIntent) || handleTimerIntent(sourceIntent) || handleQuickEntryIntent(sourceIntent)
+
+    /** 动作交给 MainViewModel 按宝宝和页面栈分发；提醒上的按钮不会自己收起通知，这里收起。 */
+    private fun handleQuickEntryIntent(sourceIntent: Intent?): Boolean {
+        val request = OutsideEntry.consume(sourceIntent) ?: return false
+        if (request.fromReminder) {
+            request.babyId?.let { ReminderNotifier.clearForBaby(applicationContext, it, ReminderType.FEEDING) }
+        }
+        QuickShortcuts.reportUsed(this, request.entry)
+        vm.openQuickEntry(request)
+        return true
+    }
 
     private fun handleTimerIntent(sourceIntent: Intent?): Boolean {
         val babyId = sourceIntent?.getIntExtra(TimerNotifier.EXTRA_BABY_ID, -1) ?: -1

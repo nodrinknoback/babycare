@@ -96,4 +96,25 @@
     <string name="growth_legend_inner">P15–P85</string>
     <string name="growth_legend_median">P50</string>
     <string name="growth_chart_accessibility_format">%1$s 그래프, 측정 %2$d회</string>
+    <string name="widget_small_label">마지막 수유</string>
+    <string name="widget_small_description">마지막 수유 후 경과 시간. 수유·수면 중에는 타이머 표시</string>
+    <string name="widget_medium_label">수유 · 수면 · 기저귀</string>
+    <string name="widget_medium_description">마지막 수유·깨어 있는 시간·마지막 기저귀 교체 후 경과 시간과 수유·수면·기저귀 버튼</string>
+    <string name="widget_since">마지막 기록부터</string>
+    <string name="widget_since_feeding">마지막 수유부터</string>
+    <string name="widget_since_diaper">기저귀 교체</string>
+    <string name="widget_state_sleeping">수면 중</string>
+    <string name="widget_action_sleep">수면</string>
+    <string name="widget_working">처리 중</string>
+    <string name="widget_no_baby">BabyCare를 열어 아기를 추가하세요</string>
+    <string name="widget_preview_since_feeding">2시간 15분</string>
+    <string name="widget_preview_detail">14:41 · 모유 18분</string>
+    <string name="widget_preview_awake">42분</string>
+    <string name="widget_preview_since_diaper">2시간 25분</string>
+    <string name="shortcut_feeding">수유 시작</string>
+    <string name="shortcut_sleep">수면 시작</string>
+    <string name="shortcut_diaper">기저귀 기록</string>
+    <string name="tile_feeding_label">수유 타이머</string>
+    <string name="action_start_feeding">수유 시작</string>
+    <string name="reminder_action_snooze">30분 후 다시 알림</string>
 </resources>

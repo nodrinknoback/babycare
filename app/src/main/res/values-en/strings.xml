@@ -96,4 +96,25 @@
     <string name="growth_legend_inner">P15–P85</string>
     <string name="growth_legend_median">P50</string>
     <string name="growth_chart_accessibility_format">%1$s chart, measurements: %2$d</string>
+    <string name="widget_small_label">Last feed</string>
+    <string name="widget_small_description">Time since the last feed, or the running feeding or sleep timer</string>
+    <string name="widget_medium_label">Feed · Sleep · Diaper</string>
+    <string name="widget_medium_description">Time since the last feed, time awake and time since the last diaper, with feed, sleep and diaper buttons</string>
+    <string name="widget_since">Since last</string>
+    <string name="widget_since_feeding">Since last feed</string>
+    <string name="widget_since_diaper">Diaper</string>
+    <string name="widget_state_sleeping">Sleeping</string>
+    <string name="widget_action_sleep">Sleep</string>
+    <string name="widget_working">Working…</string>
+    <string name="widget_no_baby">Open BabyCare to add a baby</string>
+    <string name="widget_preview_since_feeding">2h 15m</string>
+    <string name="widget_preview_detail">14:41 · Breast milk 18m</string>
+    <string name="widget_preview_awake">42m</string>
+    <string name="widget_preview_since_diaper">2h 25m</string>
+    <string name="shortcut_feeding">Start feed</string>
+    <string name="shortcut_sleep">Sleep now</string>
+    <string name="shortcut_diaper">Log diaper</string>
+    <string name="tile_feeding_label">Feeding timer</string>
+    <string name="action_start_feeding">Start feeding</string>
+    <string name="reminder_action_snooze">Remind in 30 min</string>
 </resources>

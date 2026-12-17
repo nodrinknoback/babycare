@@ -17,6 +17,10 @@ object FailureLog {
     const val QUICK_RECORD = "quick_record"
     /** 计时通知的投影、按钮写库与开机补发 */
     const val TIMER_NOTIFICATION = "timer_notification"
+    /** 桌面小组件、快速设置磁贴和快捷方式 */
+    const val OUTSIDE_SURFACE = "outside_surface"
+    /** 提醒通知的按钮（稍后再提醒、开始睡觉） */
+    const val REMINDER_ACTION = "reminder_action"
 
     @Volatile var enabled: Boolean = true
 

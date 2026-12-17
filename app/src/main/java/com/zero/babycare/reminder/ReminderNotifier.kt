@@ -17,6 +17,11 @@ import com.zero.babycare.home.OngoingRecordManager
 import com.zero.babycare.home.prediction.PredictionManager
 import com.zero.babycare.home.prediction.PredictionRecordSelector
 import com.zero.babycare.home.prediction.PredictionResult
+import com.zero.babycare.outside.OutsideEntry
+import com.zero.babycare.outside.QuickEntry
+import com.zero.babycare.outside.TimerActionReceiver
+import com.zero.babycare.outside.TimerActionRequest
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.entity.BabyInfo
 import com.zero.common.mmkv.MMKVKeys
@@ -95,6 +100,28 @@ object ReminderNotifier {
             }
             if (posted) ReminderDeliveryResult.DELIVERED else ReminderDeliveryResult.RETRY
         } ?: ReminderDeliveryResult.SUPPRESSED
+    }
+
+    /**
+     * 「30分钟后再提醒」到点：期间记过这一类（提醒依据的最新记录变了）、开始了计时、关掉提醒或没了权限就不再提醒。
+     * 不看预测区间是否已过——家长明确要求过再提醒一次；冷却时间照常记下，自动提醒不会紧跟着又响。
+     */
+    internal suspend fun notifySnoozed(context: Context, babyId: Int, type: ReminderType, snoozedSource: Long) {
+        val ticket = deliveryGate.capture(babyId, type)
+        if (!MMKVStore.getBoolean(MMKVKeys.SETTINGS_REMINDER_ENABLED, false) || !canPostNotifications(context)) return
+        val baby = repository.getBabyInfo(babyId) ?: return
+        if (ReminderPolicy.latestSourceTime(babyId, type) != snoozedSource) return
+        val ongoing = isOngoing(babyId, type)
+        currentCoroutineContext().ensureActive()
+        deliveryGate.ifCurrent(ticket) {
+            if (ongoing || !MMKVStore.getBoolean(MMKVKeys.SETTINGS_REMINDER_ENABLED, false) ||
+                !canPostNotifications(context)) return@ifCurrent
+            val posted = when (type) {
+                ReminderType.FEEDING -> sendFeedingNotification(context, baby)
+                ReminderType.SLEEP -> sendSleepNotification(context, baby)
+            }
+            if (posted) MMKVStore.put(ReminderPolicy.lastReminderKey(type, babyId), System.currentTimeMillis())
+        }
     }
 
     private suspend fun isOngoing(babyId: Int, type: ReminderType): Boolean = when (type) {
@@ -213,6 +240,9 @@ object ReminderNotifier {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .addAction(startAction(context, baby, type))
+            .addAction(0, context.getAppString(com.zero.babycare.R.string.reminder_action_snooze),
+                ReminderActionReceiver.snoozeIntent(context, baby.babyId, type))
             .build()
 
         // 权限在调用前已经显式复核；这里仍捕获系统状态竞态，失败时不更新已提醒来源。
@@ -221,6 +251,21 @@ object ReminderNotifier {
             true
         }.getOrDefault(false)
     }
+
+    /**
+     * 第一个按钮：喂奶提醒「开始喂奶」按首页「+」的分发规则打开页面（要在 App 里选哪一侧），
+     * 睡眠提醒「开始睡觉」在后台直接开始计时（与小组件同一条命令），开始后记录变更会撤掉这条提醒。
+     */
+    private fun startAction(context: Context, baby: BabyInfo, type: ReminderType): NotificationCompat.Action =
+        when (type) {
+            ReminderType.FEEDING -> NotificationCompat.Action(0,
+                context.getAppString(com.zero.babycare.R.string.action_start_feeding),
+                OutsideEntry.pendingIntent(context, QuickEntry.START_FEEDING, baby.babyId, baby.stableId, fromReminder = true))
+            ReminderType.SLEEP -> NotificationCompat.Action(0,
+                context.getAppString(com.zero.common.R.string.timer_action_start_sleep),
+                TimerActionReceiver.pendingIntent(context,
+                    TimerActionRequest(TimerActionRequest.Command.START_SLEEP, baby.babyId, TimerRecordKind.SLEEP)))
+        }
 
     private fun createChannelIfNeeded(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -287,6 +332,16 @@ internal object ReminderPolicy {
                 ?.let { result[ReminderType.SLEEP] = it }
         }
         return result
+    }
+
+    /** 提醒依据的最新一条记录的结束时间（与 [loadCandidates] 同一组记录），稍后提醒到点时比对期间有没有新记录。 */
+    suspend fun latestSourceTime(babyId: Int, type: ReminderType): Long = when (type) {
+        ReminderType.FEEDING -> PredictionRecordSelector.completedMilkFeedings(
+            repository.getRecentCompletedMilkFeedings(babyId, PREDICTION_RECORD_COUNT)
+        ).maxOfOrNull(PredictionRecordSelector::feedingEnd) ?: 0L
+        ReminderType.SLEEP -> PredictionRecordSelector.completedSleeps(
+            repository.getRecentCompletedSleeps(babyId, PREDICTION_RECORD_COUNT)
+        ).maxOfOrNull(PredictionRecordSelector::sleepEnd) ?: 0L
     }
 
     fun lastReminderKey(type: ReminderType, babyId: Int): String {

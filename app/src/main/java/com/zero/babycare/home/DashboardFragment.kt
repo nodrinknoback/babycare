@@ -36,6 +36,7 @@ import com.zero.babycare.home.record.RecordLabels
 import com.zero.babycare.home.record.RecordUndo
 import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.outside.QuickEntry
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.entity.BabyInfo
 import com.zero.babydata.entity.EventType
@@ -142,6 +143,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         launchInLifecycle {
             vm.otherRecords.results.collect(::handleOtherResult)
         }
+        launchInLifecycle {
+            mainVm.pendingQuickEntry.collect { runPendingQuickEntry() }
+        }
         // 不在这里刷新：此时还没收到当前宝宝，会先算出「没有宝宝」；onResume 时宝宝已经传进来了。
     }
 
@@ -221,6 +225,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                 renderPrediction(state)
                 renderRecent(state)
                 reopenPendingDialog()
+                runPendingQuickEntry()
             }
         }
     }
@@ -477,9 +482,10 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             val count = getString(CommonR.string.today_count, data.feedingCount)
             tvRecordSummary.text = when {
                 data.lastFeedingEndTime == null && data.feedingCount == 0 && data.ongoingFeedingState == null -> noRecord
-                data.feedingCount == 0 && data.displayFeedingMinutes == 0L -> count
                 // 当天有瓶喂时显示奶量，否则显示喂奶总时长。
                 data.hasBottleToday -> dotPair(count, feedingAmountText(data.todayMilkMl))
+                // 总时长不足 1 分钟（或只有辅食这类不计时的记录）只写次数，不写「0分」
+                data.displayFeedingMinutes == 0L -> count
                 else -> dotPair(count, compactDuration(data.displayFeedingMinutes))
             }
         }
@@ -498,6 +504,46 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     private fun bindSince(view: android.widget.TextView, time: Long?, nowMillis: Long) {
         view.isVisible = time != null
         if (time != null) view.text = DateUtils.getTimeDifference(requireContext(), time, nowMillis)
+    }
+
+    // ==================== App 外入口 ====================
+
+    /**
+     * 小组件、快捷方式、磁贴和提醒按钮交给首页的动作：等首页内容按那个宝宝加载好再执行，执行一次就清掉。
+     * 首页可能被别的页面盖着（同一个宝宝时页面栈不动）：面板照样弹在最上面，要看结果的动作会打开对应页面。
+     * 喂奶页 / 睡眠页已经在最上面时不再入栈第二个，也不在它下面开始计时，页面里没保存的输入保持原样。
+     */
+    private fun runPendingQuickEntry() {
+        val pending = mainVm.pendingQuickEntry.value ?: return
+        val state = content ?: return
+        if (state.babyId != pending.babyId) return
+        mainVm.consumeQuickEntry()
+        val top = mainVm.navStack.value.top
+        when (pending.entry) {
+            QuickEntry.START_FEEDING -> if (top !is NavTarget.FeedingRecord) startFeedingFromOutside(state.data)
+            QuickEntry.RECORD_DIAPER -> showDiaperSheet(null)
+            QuickEntry.START_SLEEP -> when {
+                top is NavTarget.SleepRecord -> Unit
+                state.data.ongoingSleepState != null -> openTimer(Kind.SLEEP, null)
+                else -> vm.startSleep(openPage = isHidden)
+            }
+            else -> Unit
+        }
+    }
+
+    /**
+     * App 外的「开始喂奶」：和首页「+」同一条分发规则（[FeedingQuickStartPolicy]），只是母乳 / 混合打开喂奶页选左右侧
+     * （方案：App 外不猜侧别，到页面里选），配方奶照样弹奶量面板。
+     */
+    private fun startFeedingFromOutside(data: DashboardData) {
+        when (val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)) {
+            FeedingQuickStartPolicy.Action.ResumeTimer -> openTimer(Kind.FEEDING, null)
+            is FeedingQuickStartPolicy.Action.OpenForm ->
+                if (action.feedingType == FeedingType.FORMULA.type) showFormulaSheet(null)
+                else mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
+            is FeedingQuickStartPolicy.Action.ChooseSide ->
+                mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
+        }
     }
 
     // ==================== 「+」与一次性结果 ====================

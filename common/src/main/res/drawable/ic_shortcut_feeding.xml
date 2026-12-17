@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 快捷方式图标（API 25）：44dp 浅灰圆底 + 24dp 品牌色图形。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/shortcut_icon_background" />
+            <size
+                android:width="@dimen/dp_44"
+                android:height="@dimen/dp_44" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/ic_shortcut_feeding_glyph"
+        android:gravity="center"
+        android:width="@dimen/dp_24"
+        android:height="@dimen/dp_24" />
+</layer-list>

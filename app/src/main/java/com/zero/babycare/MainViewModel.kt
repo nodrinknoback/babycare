@@ -28,6 +28,9 @@ import com.zero.babycare.babies.BabyDeletionNavigation
 import com.zero.babycare.babies.BabyAgeReference
 import com.zero.babycare.babies.BabyCardUiMapper
 import com.zero.babycare.babies.BabyCardUiModel
+import com.zero.babycare.outside.OutsideSurfaces
+import com.zero.babycare.outside.QuickEntry
+import com.zero.babycare.outside.QuickEntryRequest
 import com.zero.babycare.outside.TimerNotifications
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.mmkv.MMKVStore
@@ -146,8 +149,9 @@ class MainViewModel @JvmOverloads constructor(
         if (mutableBabyLoadFailed.value) retryBabyLoading()
         refreshBabyAges()
         com.zero.babycare.home.BabyRecordChangeBus.refreshReminders()
-        // 语言、通知权限可能在 App 外改过：计时通知按 Room 重画一遍。
+        // 语言、通知权限可能在 App 外改过：计时通知、小组件和磁贴按 Room 重画一遍。
         TimerNotifications.refresh()
+        OutsideSurfaces.refresh()
         // 只恢复已提交导入的派生状态，不会再次执行导入；任务随 Activity 的 ViewModel 释放。
         viewModelScope.launch {
             try { BackupImportRecovery.recoverPending(Utils.getApp()) }
@@ -258,12 +262,15 @@ class MainViewModel @JvmOverloads constructor(
             legacyJson = MMKVStore.getString(LEGACY_BABY_INFO)
         )
         val selected = babies.firstOrNull { it.babyId == selectedId } ?: babies.firstOrNull()
+        val previousId = MMKVStore.getInt(CURRENT_BABY_ID)
         _currentBaby.value = selected
         if (selected == null) {
             MMKVStore.remove(CURRENT_BABY_ID)
         } else {
             MMKVStore.put(CURRENT_BABY_ID, selected.babyId)
         }
+        // 小组件和磁贴作用于当前宝宝：当前宝宝换了（删掉了原来的、导入后重选）就跟着重画
+        if ((selected?.babyId ?: 0) != previousId) OutsideSurfaces.refresh()
         // 新缓存写入后再删除旧完整对象，升级中断时仍可重试恢复选择。
         MMKVStore.remove(LEGACY_BABY_INFO)
         syncOnboardingRoot(hasBabies = babies.isNotEmpty())
@@ -291,9 +298,12 @@ class MainViewModel @JvmOverloads constructor(
      */
     fun setCurrentBaby(babyInfo: BabyInfo) {
         reminderRequestVersion++
+        val changed = MMKVStore.getInt(CURRENT_BABY_ID) != babyInfo.babyId
         MMKVStore.put(CURRENT_BABY_ID, babyInfo.babyId)
         MMKVStore.remove(LEGACY_BABY_INFO)
         _currentBaby.value = babyInfo
+        // 小组件、磁贴作用于当前宝宝，在 App 里切换后一起刷新
+        if (changed) OutsideSurfaces.refresh()
     }
 
     /**
@@ -393,6 +403,50 @@ class MainViewModel @JvmOverloads constructor(
                     returnTarget = NavTarget.Dashboard)
             }
             openFromOutside(target)
+        }
+    }
+
+    /** App 外入口要首页执行的动作（喂奶分发、尿布面板、开始睡觉）；首页按这个宝宝加载好后执行一次并清掉。 */
+    internal data class PendingQuickEntry(val entry: QuickEntry, val babyId: Int)
+
+    private val _pendingQuickEntry = MutableStateFlow<PendingQuickEntry?>(null)
+    internal val pendingQuickEntry: StateFlow<PendingQuickEntry?> = _pendingQuickEntry.asStateFlow()
+
+    fun consumeQuickEntry() {
+        _pendingQuickEntry.value = null
+    }
+
+    /**
+     * 小组件、快捷方式、磁贴和提醒按钮打开 App。
+     *
+     * - 记给入口指定的宝宝（快捷方式不指定，用当前宝宝）；首次启动流程还没走完时只打开 App。
+     * - 换了宝宝时先回到首页（同点提醒通知），免得别的页面还停在上一个宝宝；
+     *   同一个宝宝时不动页面栈，面板直接盖在当前页面上，正在编辑的记录不会丢。
+     * - 「打开喂奶页 / 睡眠页」入栈对应页面；其余交给首页（[pendingQuickEntry]），和首页「+」走同一套规则。
+     */
+    internal fun openQuickEntry(request: QuickEntryRequest) {
+        val requestVersion = ++reminderRequestVersion
+        safeLaunch {
+            babyDataLoaded.first { it }
+            if (requestVersion != reminderRequestVersion) return@safeLaunch
+            val baby = if (request.babyId != null) {
+                _allBabies.value.firstOrNull {
+                    it.babyId == request.babyId && (request.stableId == null || it.stableId == request.stableId)
+                }
+            } else _currentBaby.value
+            if (baby == null || isDeletingBaby(baby.babyId)) return@safeLaunch
+            if (_navStack.value.root != NavTarget.Dashboard) return@safeLaunch
+            if (_currentBaby.value?.babyId != baby.babyId) {
+                updateNavStack(NavStack(NavTarget.Dashboard))
+                setCurrentBaby(baby)
+            }
+            when (request.entry) {
+                QuickEntry.OPEN_HOME -> Unit
+                QuickEntry.OPEN_FEEDING -> openFromOutside(NavTarget.FeedingRecord(returnTarget = NavTarget.Dashboard))
+                QuickEntry.OPEN_SLEEP -> openFromOutside(NavTarget.SleepRecord(returnTarget = NavTarget.Dashboard))
+                QuickEntry.START_FEEDING, QuickEntry.START_SLEEP, QuickEntry.RECORD_DIAPER ->
+                    _pendingQuickEntry.value = PendingQuickEntry(request.entry, baby.babyId)
+            }
         }
     }
 

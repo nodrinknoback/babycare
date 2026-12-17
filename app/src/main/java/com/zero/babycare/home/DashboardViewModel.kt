@@ -131,8 +131,12 @@ class DashboardViewModel : BaseViewModel() {
         refreshDashboard()
     }
     
-    /** 状态卡「开始睡觉」：直接开始睡眠计时。 */
-    fun startSleep() = runCommand { quickTimer.startSleep(it) }
+    /**
+     * 状态卡「开始睡觉」：直接开始睡眠计时。[openPage] 给 App 外入口（快捷方式「开始睡觉」）用：
+     * 首页被别的页面盖着时，开始后打开睡眠页，家长能看到计时已经开始。
+     */
+    fun startSleep(openPage: Boolean = false) =
+        runCommand(openOnStart = TimerRecordKind.SLEEP.takeIf { openPage }) { quickTimer.startSleep(it) }
 
     /** 「喂奶」行的「+」选好左右侧后开始计时，喂养方式沿用上次的母乳或混合。 */
     fun startFeeding(feedingType: Int, side: DashboardData.Side) = runCommand {
@@ -187,7 +191,7 @@ class DashboardViewModel : BaseViewModel() {
     }
 
     /** 提交中只执行一次，半夜连点不会产生重复记录；结果经 BabyRecordChangeBus 刷新首页。 */
-    private fun runCommand(action: suspend (babyId: Int) -> QuickTimerCommands.Outcome) {
+    private fun runCommand(openOnStart: TimerRecordKind? = null, action: suspend (babyId: Int) -> QuickTimerCommands.Outcome) {
         val babyId = currentBaby?.babyId ?: return
         if (commandJob?.isActive == true) return
         commandJob = viewModelScope.launch {
@@ -196,7 +200,8 @@ class DashboardViewModel : BaseViewModel() {
                     is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType,
                         outcome.durationMs, outcome.babyId, outcome.recordId)
                     is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
-                    QuickTimerCommands.Outcome.Started, QuickTimerCommands.Outcome.Changed, QuickTimerCommands.Outcome.Gone -> null
+                    QuickTimerCommands.Outcome.Started -> openOnStart?.let(Event::OpenTimer)
+                    QuickTimerCommands.Outcome.Changed, QuickTimerCommands.Outcome.Gone -> null
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

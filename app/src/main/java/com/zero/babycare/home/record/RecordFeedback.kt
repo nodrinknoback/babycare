@@ -3,8 +3,10 @@ package com.zero.babycare.home.record
 import android.app.Activity
 import android.content.Context
 import android.view.View
+import com.zero.babycare.outside.FeedingTileService
 import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babydata.domain.StoredRecord
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.entity.CustomEventData
 import com.zero.babydata.entity.EventExtraData
 import com.zero.babydata.entity.EventRecord
@@ -55,6 +57,8 @@ internal object RecordFeedback {
         val snackbar = show(activity, activity.getString(R.string.timer_saved_format, name, DurationText.precise(activity, durationMs)),
             activity.getString(R.string.continue_timing), undo, onDismissed = { watch?.cancel() }) ?: return
         watch = RecordUndoRunner.watchSlot(undo) { snackbar.dismiss() }
+        // 第一次保存喂奶计时后提示一次添加「喂奶计时」磁贴（不在开始计时时问，那多半是半夜）
+        if (undo.kind == TimerRecordKind.FEEDING) FeedingTileService.promptAddOnce(activity)
     }
 
     private fun showUndo(activity: Activity, message: String, undo: RecordUndo) {

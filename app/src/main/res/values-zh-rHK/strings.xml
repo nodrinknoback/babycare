@@ -96,4 +96,25 @@
     <string name="growth_legend_inner">P15–P85</string>
     <string name="growth_legend_median">P50</string>
     <string name="growth_chart_accessibility_format">%1$s曲線，%2$d 次測量</string>
+    <string name="widget_small_label">上次餵奶</string>
+    <string name="widget_small_description">距上次餵奶多久；餵奶或睡著時顯示計時</string>
+    <string name="widget_medium_label">餵奶 · 睡眠 · 尿布</string>
+    <string name="widget_medium_description">距上次餵奶、醒著多久和距上次換尿布，附餵奶、睡覺、尿布三個按鈕</string>
+    <string name="widget_since">距上次</string>
+    <string name="widget_since_feeding">距上次餵奶</string>
+    <string name="widget_since_diaper">換尿布</string>
+    <string name="widget_state_sleeping">睡眠中</string>
+    <string name="widget_action_sleep">睡覺</string>
+    <string name="widget_working">處理中</string>
+    <string name="widget_no_baby">打開 BabyCare 新增寶寶</string>
+    <string name="widget_preview_since_feeding">2小時15分</string>
+    <string name="widget_preview_detail">14:41 · 母乳 18分</string>
+    <string name="widget_preview_awake">42分</string>
+    <string name="widget_preview_since_diaper">2小時25分</string>
+    <string name="shortcut_feeding">開始餵奶</string>
+    <string name="shortcut_sleep">開始睡覺</string>
+    <string name="shortcut_diaper">記尿布</string>
+    <string name="tile_feeding_label">餵奶計時</string>
+    <string name="action_start_feeding">開始餵奶</string>
+    <string name="reminder_action_snooze">30分鐘後再提醒</string>
 </resources>

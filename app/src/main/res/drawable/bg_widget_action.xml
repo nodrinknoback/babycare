@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小组件按钮：卡片上的浅灰胶囊，按压水波纹用系统的高亮色（小组件在桌面进程里渲染，只能引用系统属性） -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neutral_fill" />
+            <corners android:radius="@dimen/radius_group" />
+        </shape>
+    </item>
+</ripple>

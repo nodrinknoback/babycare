@@ -6374,6 +6374,216 @@
           "ja": "%1$sのグラフ、測定 %2$d 回",
           "ko": "%1$s 그래프, 측정 %2$d회"
         }
+      },
+      {
+        "codeKey": "widget_small_label",
+        "language": {
+          "zh-Hans": "上次喂奶",
+          "en": "Last feed",
+          "zh-Hant": "上次餵奶",
+          "ja": "前回の授乳",
+          "ko": "마지막 수유"
+        }
+      },
+      {
+        "codeKey": "widget_small_description",
+        "language": {
+          "zh-Hans": "距上次喂奶多久；喂奶或睡着时显示计时",
+          "en": "Time since the last feed, or the running feeding or sleep timer",
+          "zh-Hant": "距上次餵奶多久；餵奶或睡著時顯示計時",
+          "ja": "前回の授乳からの経過時間。授乳中や睡眠中はタイマーを表示",
+          "ko": "마지막 수유 후 경과 시간. 수유·수면 중에는 타이머 표시"
+        }
+      },
+      {
+        "codeKey": "widget_medium_label",
+        "language": {
+          "zh-Hans": "喂奶 · 睡眠 · 尿布",
+          "en": "Feed · Sleep · Diaper",
+          "zh-Hant": "餵奶 · 睡眠 · 尿布",
+          "ja": "授乳・睡眠・おむつ",
+          "ko": "수유 · 수면 · 기저귀"
+        }
+      },
+      {
+        "codeKey": "widget_medium_description",
+        "language": {
+          "zh-Hans": "距上次喂奶、醒着多久和距上次换尿布，带喂奶、睡觉、尿布三个按钮",
+          "en": "Time since the last feed, time awake and time since the last diaper, with feed, sleep and diaper buttons",
+          "zh-Hant": "距上次餵奶、醒著多久和距上次換尿布，附餵奶、睡覺、尿布三個按鈕",
+          "ja": "前回の授乳・起きている時間・前回のおむつ替えからの経過時間と、授乳・睡眠・おむつのボタン",
+          "ko": "마지막 수유·깨어 있는 시간·마지막 기저귀 교체 후 경과 시간과 수유·수면·기저귀 버튼"
+        }
+      },
+      {
+        "codeKey": "widget_since",
+        "language": {
+          "zh-Hans": "距上次",
+          "en": "Since last",
+          "zh-Hant": "距上次",
+          "ja": "前回から",
+          "ko": "마지막 기록부터"
+        }
+      },
+      {
+        "codeKey": "widget_since_feeding",
+        "language": {
+          "zh-Hans": "距上次喂奶",
+          "en": "Since last feed",
+          "zh-Hant": "距上次餵奶",
+          "ja": "前回の授乳から",
+          "ko": "마지막 수유부터"
+        }
+      },
+      {
+        "codeKey": "widget_since_diaper",
+        "language": {
+          "zh-Hans": "换尿布",
+          "en": "Diaper",
+          "zh-Hant": "換尿布",
+          "ja": "おむつ替え",
+          "ko": "기저귀 교체"
+        }
+      },
+      {
+        "codeKey": "widget_state_sleeping",
+        "language": {
+          "zh-Hans": "睡眠中",
+          "en": "Sleeping",
+          "zh-Hant": "睡眠中",
+          "ja": "睡眠中",
+          "ko": "수면 중"
+        }
+      },
+      {
+        "codeKey": "widget_action_sleep",
+        "language": {
+          "zh-Hans": "睡觉",
+          "en": "Sleep",
+          "zh-Hant": "睡覺",
+          "ja": "睡眠",
+          "ko": "수면"
+        }
+      },
+      {
+        "codeKey": "widget_working",
+        "language": {
+          "zh-Hans": "处理中",
+          "en": "Working…",
+          "zh-Hant": "處理中",
+          "ja": "処理中",
+          "ko": "처리 중"
+        }
+      },
+      {
+        "codeKey": "widget_no_baby",
+        "language": {
+          "zh-Hans": "打开 BabyCare 添加宝宝",
+          "en": "Open BabyCare to add a baby",
+          "zh-Hant": "打開 BabyCare 新增寶寶",
+          "ja": "BabyCare を開いて赤ちゃんを追加",
+          "ko": "BabyCare를 열어 아기를 추가하세요"
+        }
+      },
+      {
+        "codeKey": "widget_preview_since_feeding",
+        "language": {
+          "zh-Hans": "2小时15分",
+          "en": "2h 15m",
+          "zh-Hant": "2小時15分",
+          "ja": "2時間15分",
+          "ko": "2시간 15분"
+        }
+      },
+      {
+        "codeKey": "widget_preview_detail",
+        "language": {
+          "zh-Hans": "14:41 · 母乳 18分",
+          "en": "14:41 · Breast milk 18m",
+          "zh-Hant": "14:41 · 母乳 18分",
+          "ja": "14:41 · 母乳 18分",
+          "ko": "14:41 · 모유 18분"
+        }
+      },
+      {
+        "codeKey": "widget_preview_awake",
+        "language": {
+          "zh-Hans": "42分",
+          "en": "42m",
+          "zh-Hant": "42分",
+          "ja": "42分",
+          "ko": "42분"
+        }
+      },
+      {
+        "codeKey": "widget_preview_since_diaper",
+        "language": {
+          "zh-Hans": "2小时25分",
+          "en": "2h 25m",
+          "zh-Hant": "2小時25分",
+          "ja": "2時間25分",
+          "ko": "2시간 25분"
+        }
+      },
+      {
+        "codeKey": "shortcut_feeding",
+        "language": {
+          "zh-Hans": "开始喂奶",
+          "en": "Start feed",
+          "zh-Hant": "開始餵奶",
+          "ja": "授乳を開始",
+          "ko": "수유 시작"
+        }
+      },
+      {
+        "codeKey": "shortcut_sleep",
+        "language": {
+          "zh-Hans": "开始睡觉",
+          "en": "Sleep now",
+          "zh-Hant": "開始睡覺",
+          "ja": "睡眠を開始",
+          "ko": "수면 시작"
+        }
+      },
+      {
+        "codeKey": "shortcut_diaper",
+        "language": {
+          "zh-Hans": "记尿布",
+          "en": "Log diaper",
+          "zh-Hant": "記尿布",
+          "ja": "おむつを記録",
+          "ko": "기저귀 기록"
+        }
+      },
+      {
+        "codeKey": "tile_feeding_label",
+        "language": {
+          "zh-Hans": "喂奶计时",
+          "en": "Feeding timer",
+          "zh-Hant": "餵奶計時",
+          "ja": "授乳タイマー",
+          "ko": "수유 타이머"
+        }
+      },
+      {
+        "codeKey": "action_start_feeding",
+        "language": {
+          "zh-Hans": "开始喂奶",
+          "en": "Start feeding",
+          "zh-Hant": "開始餵奶",
+          "ja": "授乳を開始",
+          "ko": "수유 시작"
+        }
+      },
+      {
+        "codeKey": "reminder_action_snooze",
+        "language": {
+          "zh-Hans": "30分钟后再提醒",
+          "en": "Remind in 30 min",
+          "zh-Hant": "30分鐘後再提醒",
+          "ja": "30分後に再通知",
+          "ko": "30분 후 다시 알림"
+        }
       }
     ],
     "baby_recyclerview": [

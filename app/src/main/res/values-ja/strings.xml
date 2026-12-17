@@ -96,4 +96,25 @@
     <string name="growth_legend_inner">P15–P85</string>
     <string name="growth_legend_median">P50</string>
     <string name="growth_chart_accessibility_format">%1$sのグラフ、測定 %2$d 回</string>
+    <string name="widget_small_label">前回の授乳</string>
+    <string name="widget_small_description">前回の授乳からの経過時間。授乳中や睡眠中はタイマーを表示</string>
+    <string name="widget_medium_label">授乳・睡眠・おむつ</string>
+    <string name="widget_medium_description">前回の授乳・起きている時間・前回のおむつ替えからの経過時間と、授乳・睡眠・おむつのボタン</string>
+    <string name="widget_since">前回から</string>
+    <string name="widget_since_feeding">前回の授乳から</string>
+    <string name="widget_since_diaper">おむつ替え</string>
+    <string name="widget_state_sleeping">睡眠中</string>
+    <string name="widget_action_sleep">睡眠</string>
+    <string name="widget_working">処理中</string>
+    <string name="widget_no_baby">BabyCare を開いて赤ちゃんを追加</string>
+    <string name="widget_preview_since_feeding">2時間15分</string>
+    <string name="widget_preview_detail">14:41 · 母乳 18分</string>
+    <string name="widget_preview_awake">42分</string>
+    <string name="widget_preview_since_diaper">2時間25分</string>
+    <string name="shortcut_feeding">授乳を開始</string>
+    <string name="shortcut_sleep">睡眠を開始</string>
+    <string name="shortcut_diaper">おむつを記録</string>
+    <string name="tile_feeding_label">授乳タイマー</string>
+    <string name="action_start_feeding">授乳を開始</string>
+    <string name="reminder_action_snooze">30分後に再通知</string>
 </resources>
