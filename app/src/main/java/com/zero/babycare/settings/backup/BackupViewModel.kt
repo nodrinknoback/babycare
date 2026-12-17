@@ -75,14 +75,19 @@ class BackupViewModel internal constructor(
     private val _reportExportState = MutableStateFlow<UiState<BackupExportRequest>>(UiState.None)
     val reportExportState: StateFlow<UiState<BackupExportRequest>> = _reportExportState.asStateFlow()
 
-    private val _reportDeleteState = MutableStateFlow<UiState<String>>(UiState.None)
-    val reportDeleteState: StateFlow<UiState<String>> = _reportDeleteState.asStateFlow()
+    /** 删除成功时带上被删的报告，页面用它的时间写提示。 */
+    private val _reportDeleteState = MutableStateFlow<UiState<BackupReportItem>>(UiState.None)
+    val reportDeleteState: StateFlow<UiState<BackupReportItem>> = _reportDeleteState.asStateFlow()
 
     private val _reportClearState = MutableStateFlow<UiState<Int>>(UiState.None)
     val reportClearState: StateFlow<UiState<Int>> = _reportClearState.asStateFlow()
 
     private val _dedupMinutes = MutableStateFlow(loadDedupMinutes())
     val dedupMinutes: StateFlow<Int> = _dedupMinutes.asStateFlow()
+
+    /** 上次成功导出完整备份的时间（设置页「备份与恢复」和备份页都显示）；null 表示还没导出过。 */
+    private val _lastExportAt = MutableStateFlow(loadLastExportAt())
+    val lastExportAt: StateFlow<Long?> = _lastExportAt.asStateFlow()
 
     private var pendingImport: BabyBackupEnvelope? = null
     private var pendingImportRelease: Job? = null
@@ -403,6 +408,12 @@ class BackupViewModel internal constructor(
 
     private fun finishDocumentExport(request: BackupExportRequest?, outcome: BackupExportOutcome) {
         val result = BackupDocumentExportResult(request?.fileName.orEmpty(), request?.isReport == true, outcome)
+        // 只记完整备份（导入报告不算），写出成功才算导出过。
+        if (outcome == BackupExportOutcome.SUCCEEDED && request?.isReport == false) {
+            val now = System.currentTimeMillis()
+            MMKVStore.put(MMKVKeys.SETTINGS_BACKUP_LAST_EXPORT_AT, now)
+            _lastExportAt.value = now
+        }
         savedStateHandle[EXPORT_RESULT_KEY] = result
         _documentExportState.value = BackupDocumentExportState.Finished(result)
     }
@@ -566,7 +577,7 @@ class BackupViewModel internal constructor(
             _reportDeleteState.value = UiState.Loading
             try {
                 reportStore.delete(item)
-                _reportDeleteState.value = UiState.Success(item.fileName)
+                _reportDeleteState.value = UiState.Success(item)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -635,6 +646,9 @@ class BackupViewModel internal constructor(
             "${datePart}_${id.take(8)}"
         )
     }
+
+    private fun loadLastExportAt(): Long? =
+        MMKVStore.getLong(MMKVKeys.SETTINGS_BACKUP_LAST_EXPORT_AT, 0L).takeIf { it > 0L }
 
     /**
      * 读取去重分钟配置

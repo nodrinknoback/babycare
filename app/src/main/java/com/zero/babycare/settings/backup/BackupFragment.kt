@@ -1,43 +1,53 @@
 package com.zero.babycare.settings.backup
 
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.blankj.utilcode.util.ToastUtils
 import com.zero.babycare.MainViewModel
-import com.zero.babycare.R
 import com.zero.babycare.databinding.FragmentBackupBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babydata.backup.BackupImportStrategy
+import com.zero.babydata.backup.CommittedBackupImport
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
+import com.zero.components.base.vm.UiState
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.dialog.ChoiceOption
-import com.zero.components.base.vm.UiState
-import com.zero.babydata.backup.BackupImportStrategy
-import com.zero.babydata.backup.CommittedBackupImport
+import com.zero.components.widget.BabyCareSnackbar
+import com.zero.components.widget.GroupedInsetDecoration
 import kotlinx.coroutines.flow.combine
+import com.zero.common.R as CommonR
 
 /**
- * 数据备份页面
+ * 数据备份：大标题 + 三组——① 导出到文件 / 从文件导入（副标题写上次导出时间）；② 合并导入的去重范围；
+ * ③ 导入报告（点开看详情并可导出，长按或读屏动作删除，组标题右侧「清空」）。
+ *
+ * 导出、导入和报告操作都在 Activity 作用域的 [BackupViewModel] 里，四套弹窗状态（导入确认、导入结果、
+ * 报告操作、失败说明）跨旋转和进程恢复由 VM 重放；页面只渲染，离开或重建只撤下窗口，不替用户确认或取消。
+ * 结果反馈：失败说明用可关闭的提示框（关掉才消费），其余成功 / 小失败用胶囊提示；在系统文件选择器里取消不提示。
  */
 class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
     companion object {
         fun create(): BackupFragment = BackupFragment()
+
+        /** 报告列表只有一组。 */
+        private const val REPORT_GROUP = "reports"
     }
 
-    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    // 页面出栈即销毁，但导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<BackupViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
+
+    // 每套弹窗记住正在显示的提示 id 和「世代」：生命周期主动撤窗时世代 +1，旧窗口的关闭回调不会误消费新状态。
     private var importDialog: BabyCareDialogHandle? = null
     private var displayedImportPromptId: String? = null
     private var importDialogEpoch = 0L
@@ -49,17 +59,12 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     private var reportActionEpoch = 0L
     private var failureDialog: BabyCareDialogHandle? = null
     private var displayedFailure: UiState.Error? = null
-    private var displayedFailureIsImport = false
     private var failureDialogEpoch = 0L
 
-    private val exportRow get() = binding.rowBackupExport
-    private val importRow get() = binding.rowBackupImport
-    private val dedupRow get() = binding.rowBackupDedup
-    private val reportClearRow get() = binding.rowBackupReportClear
     private val reportAdapter by lazy {
         BackupReportAdapter(
-            onItemClick = { item -> handleReportClick(item) },
-            onItemLongClick = { item -> handleReportLongClick(item) }
+            onItemClick = vm::loadReport,
+            onItemDelete = vm::requestReportDeletion
         )
     }
 
@@ -70,7 +75,8 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
     private val openDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            handleOpenDocumentResult(uri)
+            // 在文件选择器里直接返回：用户知道自己取消了，不再提示。
+            uri?.let(vm::prepareImport)
         }
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
@@ -78,81 +84,26 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
         binding.scrollBackup.applyNavigationBarPadding()
         binding.pageState.applyNavigationBarPadding()
-        setupToolbar()
-        setupRows()
-        setupReportList()
+        binding.toolbar.title = getString(CommonR.string.settings_backup)
+        binding.toolbar.showBackButton { mainVm.navigateBack() }
+        binding.toolbar.hideAction()
+        binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollBackup)
+
+        binding.rowExport.setOnClickListener { vm.prepareExport() }
+        binding.rowImport.setOnClickListener { openDocumentLauncher.launch(arrayOf("application/json", "text/plain")) }
+        binding.rowDedup.setOnClickListener { showDedupPicker(vm.dedupMinutes.value) }
+        binding.btnClearReports.setOnClickListener { vm.requestReportClear() }
+
+        binding.rvBackupReports.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvBackupReports.adapter = reportAdapter
+        // 列表已在页面边距的内容列里，卡片不再左右内缩。
+        binding.rvBackupReports.addItemDecoration(
+            GroupedInsetDecoration(requireContext(), groupKeyOf = { REPORT_GROUP }, horizontalInset = 0)
+        )
+        vm.loadReportList()
         observeState()
     }
 
-    /**
-     * 初始化工具栏
-     */
-    private fun setupToolbar() {
-        binding.toolbar.title = getString(com.zero.common.R.string.settings_backup)
-        binding.toolbar.showBackButton { handleBack() }
-        binding.toolbar.hideAction()
-    }
-
-    /**
-     * 初始化功能项
-     */
-    private fun setupRows() {
-        bindGroupedRowBackgrounds()
-
-        exportRow.tvTitle.text = getString(com.zero.common.R.string.backup_export_title)
-        exportRow.tvSummary.text = getString(com.zero.common.R.string.backup_export_summary)
-        exportRow.tvSummary.visibility = View.VISIBLE
-        exportRow.tvValue.text = ""
-        exportRow.root.setOnClickListener { vm.prepareExport() }
-
-        importRow.tvTitle.text = getString(com.zero.common.R.string.backup_import_title)
-        importRow.tvSummary.text = getString(com.zero.common.R.string.backup_import_summary)
-        importRow.tvSummary.visibility = View.VISIBLE
-        importRow.tvValue.text = ""
-        importRow.root.setOnClickListener {
-            openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
-        }
-
-        dedupRow.tvTitle.text = getString(com.zero.common.R.string.backup_dedup_title)
-        dedupRow.tvSummary.text = getString(com.zero.common.R.string.backup_dedup_summary)
-        dedupRow.tvSummary.visibility = View.VISIBLE
-        dedupRow.tvValue.text = formatDedupMinutes(vm.dedupMinutes.value)
-        dedupRow.root.setOnClickListener {
-            showDedupPicker(vm.dedupMinutes.value)
-        }
-    }
-
-    /**
-     * 备份页沿用设置页分组行规则，让首尾按压态贴合外层圆角。
-     */
-    private fun bindGroupedRowBackgrounds() {
-        exportRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-        importRow.root.setBackgroundResource(R.drawable.bg_setting_item_middle_ripple)
-        dedupRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
-        reportClearRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-    }
-
-    /**
-     * 初始化导入报告列表
-     */
-    private fun setupReportList() {
-        binding.rvBackupReports.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvBackupReports.adapter = reportAdapter
-        setupReportClearRow()
-        vm.loadReportList()
-    }
-
-    private fun setupReportClearRow() {
-        reportClearRow.tvTitle.text = getString(com.zero.common.R.string.backup_report_clear_title)
-        reportClearRow.tvSummary.text = getString(com.zero.common.R.string.backup_report_clear_summary)
-        reportClearRow.tvSummary.visibility = View.VISIBLE
-        reportClearRow.tvValue.text = ""
-        reportClearRow.root.setOnClickListener { vm.requestReportClear() }
-    }
-
-    /**
-     * 观察导出状态
-     */
     private fun observeState() {
         viewLifecycleOwner.launchInLifecycle(minActiveState = Lifecycle.State.RESUMED) {
             combine(vm.exportState, vm.reportExportState, vm.documentExportState) { _, _, _ -> Unit }
@@ -168,127 +119,71 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             combine(vm.reportPrompt, vm.reportLoadState) { _, _ -> Unit }.collect { renderReportAction() }
         }
         viewLifecycleOwner.launchInLifecycle(minActiveState = Lifecycle.State.RESUMED) {
-            combine(vm.reportSaveState, vm.reportDeleteState, vm.reportClearState) { _, _, _ -> Unit }
+            combine(vm.reportSaveState, vm.reportDeleteState, vm.reportClearState, vm.reportListState) { _, _, _, _ -> Unit }
                 .collect { renderReportFeedback() }
         }
         launchInLifecycle {
-            vm.dedupMinutes.collect { minutes -> dedupRow.tvValue.text = formatDedupMinutes(minutes) }
+            vm.dedupMinutes.collect { binding.rowDedup.value = formatDedupMinutes(it) }
         }
         launchInLifecycle {
-            vm.reportListState.collect { state ->
-                if (state is UiState.Success) updateReportList(state.data.orEmpty())
-                if (state is UiState.Error) renderReportFeedback()
-            }
+            vm.lastExportAt.collect { binding.rowExport.subtitle = BackupTimeText.lastExport(requireContext(), it) }
+        }
+        launchInLifecycle {
+            vm.reportListState.collect { state -> if (state is UiState.Success) updateReportList(state.data.orEmpty()) }
         }
     }
+
+    /** 弹窗和提示只是 VM 状态的渲染；隐藏页面和非前台页面不显示，也不消费确认。 */
+    private fun canShowImportUi(): Boolean = isAdded && view != null && isResumed && !isHidden &&
+        mainVm.navTarget.value is NavTarget.Backup
+
+    /** 导出 / 导入进行中在页面内转圈并挡住操作；超过 300ms 才出现，短操作不闪。 */
+    private fun showPageLoading(@StringRes messageResId: Int) {
+        binding.pageState.showLoading(messageResId, delayMillis = 300L)
+    }
+
+    private fun showSnackbar(message: String) {
+        BabyCareSnackbar.show(binding.root, message)
+    }
+
+    // ==================== 导出 ====================
 
     /** 文件准备可以后台完成；系统选择器和结果反馈只由当前可见页面执行。 */
     private fun renderPendingExports() {
         if (!canShowImportUi()) return
         when (val state = vm.exportState.value) {
-            UiState.None -> Unit
-            UiState.Loading -> showPageLoading(com.zero.common.R.string.backup_exporting)
+            UiState.Loading -> showPageLoading(CommonR.string.backup_exporting)
             is UiState.Success -> {
                 binding.pageState.hide()
                 startCreateDocument(state.data)
             }
-            is UiState.Error -> {
-                binding.pageState.hide()
-            }
+            // 完整备份导出失败：说明原因的提示框（见 renderBackupFailure）。
+            is UiState.Error -> binding.pageState.hide()
+            UiState.None -> Unit
         }
         when (val state = vm.reportExportState.value) {
-            UiState.None -> Unit
-            UiState.Loading -> showPageLoading(com.zero.common.R.string.backup_exporting)
+            UiState.Loading -> showPageLoading(CommonR.string.backup_exporting)
             is UiState.Success -> {
                 binding.pageState.hide()
                 startCreateDocument(state.data)
             }
             is UiState.Error -> {
                 binding.pageState.hide()
-                ToastUtils.showShort(state.messageFor(requireContext()))
+                state.messageFor(requireContext())?.let(::showSnackbar)
                 vm.resetReportExportState()
             }
+            UiState.None -> Unit
         }
         when (val state = vm.documentExportState.value) {
-            BackupDocumentExportState.Idle -> Unit
-            BackupDocumentExportState.Writing -> showPageLoading(com.zero.common.R.string.backup_exporting)
+            BackupDocumentExportState.Writing -> showPageLoading(CommonR.string.backup_exporting)
             is BackupDocumentExportState.Finished -> {
                 binding.pageState.hide()
                 showDocumentExportResult(state.result)
                 vm.consumeDocumentExportResult()
             }
+            BackupDocumentExportState.Idle -> Unit
         }
         renderBackupFailure()
-    }
-
-    /** 导入/导出失败都保留完整解释；统一渲染避免两个状态流各自重复弹窗或误消费。 */
-    private fun renderBackupFailure() {
-        if (!canShowImportUi()) return
-        val importError = vm.importState.value as? UiState.Error
-        val isImport = importError != null
-        val error = importError ?: (vm.exportState.value as? UiState.Error)
-        if (error == null) {
-            dismissFailureDialog()
-            return
-        }
-        if (displayedFailure === error && displayedFailureIsImport == isImport) return
-        dismissFailureDialog()
-        displayedFailure = error
-        displayedFailureIsImport = isImport
-        val epoch = failureDialogEpoch
-        val title = getString(if (isImport) com.zero.common.R.string.backup_import_failed
-            else com.zero.common.R.string.backup_export_failed)
-        failureDialog = BabyCareAlertDialog.showAlert(
-            requireContext(), title, error.messageFor(requireContext()) ?: title
-        ).also { popup ->
-            popup.setOnDismissListener {
-                // 重建和离页只撤窗；旧窗口也不能消费后续操作的失败。
-                if (failureDialogEpoch != epoch || displayedFailure !== error || !canShowImportUi()) return@setOnDismissListener
-                displayedFailure = null
-                failureDialog = null
-                if (isImport && vm.importState.value === error) vm.resetImportState()
-                if (!isImport && vm.exportState.value === error) vm.resetExportState()
-            }
-        }
-    }
-
-    private fun dismissFailureDialog() {
-        failureDialogEpoch++
-        displayedFailure = null
-        failureDialog?.dismiss()
-        failureDialog = null
-    }
-
-    private fun renderReportFeedback() {
-        if (!canShowImportUi()) return
-        when (val state = vm.reportSaveState.value) {
-            is UiState.Success -> {
-                ToastUtils.showShort(getString(com.zero.common.R.string.backup_import_report_saved, state.data))
-                vm.resetReportSaveState()
-            }
-            is UiState.Error -> { ToastUtils.showShort(state.messageFor(requireContext())); vm.resetReportSaveState() }
-            else -> Unit
-        }
-        when (val state = vm.reportDeleteState.value) {
-            is UiState.Success -> {
-                ToastUtils.showShort(getString(com.zero.common.R.string.backup_report_deleted_format, state.data))
-                vm.resetReportDeleteState()
-            }
-            is UiState.Error -> { ToastUtils.showShort(state.messageFor(requireContext())); vm.resetReportDeleteState() }
-            else -> Unit
-        }
-        when (val state = vm.reportClearState.value) {
-            is UiState.Success -> {
-                ToastUtils.showShort(getString(com.zero.common.R.string.backup_report_cleared_format, state.data ?: 0))
-                vm.resetReportClearState()
-            }
-            is UiState.Error -> { ToastUtils.showShort(state.messageFor(requireContext())); vm.resetReportClearState() }
-            else -> Unit
-        }
-        (vm.reportListState.value as? UiState.Error)?.let {
-            ToastUtils.showShort(it.messageFor(requireContext()))
-            vm.resetReportListState()
-        }
     }
 
     /** 发起选择前先登记状态，配置重建不能重复打开同一个系统选择器。 */
@@ -305,47 +200,62 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         }
     }
 
-    /** 文件读写结果由 VM 保留，页面恢复后只负责反馈，不持有正在进行的 IO。 */
+    /** 写出结果由 VM 保留，页面恢复后只负责反馈；上次导出时间由 VM 更新，行副标题跟着变。 */
     private fun showDocumentExportResult(result: BackupDocumentExportResult) {
         when (result.outcome) {
-            BackupExportOutcome.CANCELLED -> ToastUtils.showShort(getString(com.zero.common.R.string.backup_export_cancelled))
-            BackupExportOutcome.FAILED -> ToastUtils.showShort(
-                getString(if (result.isReport) com.zero.common.R.string.backup_import_report_export_failed
-                else com.zero.common.R.string.backup_export_failed)
+            BackupExportOutcome.CANCELLED -> Unit
+            BackupExportOutcome.FAILED -> showSnackbar(
+                getString(if (result.isReport) CommonR.string.backup_import_report_export_failed else CommonR.string.backup_export_failed)
             )
-            BackupExportOutcome.SUCCEEDED -> {
-                ToastUtils.showShort(
-                    getString(if (result.isReport) com.zero.common.R.string.backup_import_report_exported
-                    else com.zero.common.R.string.backup_export_success)
-                )
-                showExportHint(
-                    result.fileName,
-                    if (result.isReport) com.zero.common.R.string.backup_import_report_export_hint_format
-                    else com.zero.common.R.string.backup_export_hint_format
-                )
+            BackupExportOutcome.SUCCEEDED -> showSnackbar(getString(CommonR.string.backup_exported_format, result.fileName))
+        }
+    }
+
+    // ==================== 失败说明 ====================
+
+    /**
+     * 导入准备、导入和完整备份导出的失败都保留完整解释（原因 + 数据是否改变）；统一在一个提示框里渲染，
+     * 避免几个状态流各自重复弹窗或误消费。用户关掉才消费，离开页面或重建只撤窗。
+     */
+    private fun renderBackupFailure() {
+        if (!canShowImportUi()) return
+        val promptError = vm.importPromptState.value as? UiState.Error
+        val importError = vm.importState.value as? UiState.Error
+        val exportError = vm.exportState.value as? UiState.Error
+        val error = promptError ?: importError ?: exportError
+        if (error == null) {
+            dismissFailureDialog()
+            return
+        }
+        if (displayedFailure === error) return
+        dismissFailureDialog()
+        displayedFailure = error
+        val epoch = failureDialogEpoch
+        val title = getString(if (error === exportError) CommonR.string.backup_export_failed else CommonR.string.backup_import_failed)
+        failureDialog = BabyCareAlertDialog.showAlert(
+            requireContext(), title, error.messageFor(requireContext()) ?: title
+        ).also { popup ->
+            popup.setOnDismissListener {
+                if (failureDialogEpoch != epoch || displayedFailure !== error || !canShowImportUi()) return@setOnDismissListener
+                displayedFailure = null
+                failureDialog = null
+                when (error) {
+                    vm.importPromptState.value -> vm.consumeImportPromptError()
+                    vm.importState.value -> vm.resetImportState()
+                    vm.exportState.value -> vm.resetExportState()
+                }
             }
         }
     }
 
-    /**
-     * 处理导入文件选择
-     */
-    private fun handleOpenDocumentResult(uri: Uri?) {
-        if (uri == null) {
-            ToastUtils.showShort(getString(com.zero.common.R.string.backup_import_cancelled))
-            return
-        }
-        vm.prepareImport(uri)
+    private fun dismissFailureDialog() {
+        failureDialogEpoch++
+        displayedFailure = null
+        failureDialog?.dismiss()
+        failureDialog = null
     }
 
-    /** 导出 / 导入进行中在页面内显示转圈并挡住操作；超过 300ms 才出现，短操作不闪。 */
-    private fun showPageLoading(@StringRes messageResId: Int) {
-        binding.pageState.showLoading(messageResId, delayMillis = 300L)
-    }
-
-    /** 弹窗只是 VM 状态的渲染；隐藏页面和非前台页面不得显示或消费确认。 */
-    private fun canShowImportUi(): Boolean = isAdded && view != null && isResumed && !isHidden &&
-        mainVm.navTarget.value is NavTarget.Backup
+    // ==================== 导入 ====================
 
     private fun renderImportPrompt() {
         if (!canShowImportUi()) return
@@ -353,13 +263,12 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             UiState.None -> dismissImportDialog()
             UiState.Loading -> {
                 dismissImportDialog()
-                showPageLoading(com.zero.common.R.string.backup_import_parsing)
+                showPageLoading(CommonR.string.backup_import_parsing)
             }
             is UiState.Error -> {
                 dismissImportDialog()
                 binding.pageState.hide()
-                ToastUtils.showShort(state.messageFor(requireContext()))
-                vm.consumeImportPromptError()
+                renderBackupFailure()
             }
             is UiState.Success -> {
                 binding.pageState.hide()
@@ -390,7 +299,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             UiState.None -> dismissImportReportDialog()
             UiState.Loading -> {
                 dismissImportReportDialog()
-                showPageLoading(com.zero.common.R.string.backup_importing)
+                showPageLoading(CommonR.string.backup_importing)
             }
             is UiState.Success -> {
                 binding.pageState.hide()
@@ -411,93 +320,46 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     private fun showImportModePicker(prompt: BackupImportPrompt, epoch: Long): BabyCareDialogHandle =
         BabyCareChoiceSheet.show(
             context = requireContext(),
-            title = getString(com.zero.common.R.string.backup_import_confirm_title),
+            title = getString(CommonR.string.backup_import_confirm_title),
             options = listOf(BackupImportMode.MERGE, BackupImportMode.OVERWRITE).map {
-                ChoiceOption(
-                    value = it,
-                    label = getString(it.labelResId)
-                )
+                ChoiceOption(value = it, label = getString(it.labelResId))
             },
             selectedValue = prompt.mode,
-            onSelected = { mode ->
-                if (acceptsImportCallback(prompt, epoch)) vm.selectImportMode(prompt.id, mode)
-            },
-            onCancel = {
-                if (acceptsImportCallback(prompt, epoch)) {
-                    vm.cancelImport(prompt.id)
-                    ToastUtils.showShort(getString(com.zero.common.R.string.backup_import_cancelled))
-                }
-            }
+            onSelected = { mode -> if (acceptsImportCallback(prompt, epoch)) vm.selectImportMode(prompt.id, mode) },
+            onCancel = { if (acceptsImportCallback(prompt, epoch)) vm.cancelImport(prompt.id) }
         )
 
-    /**
-     * 导入确认弹窗
-     */
+    /** 第二次确认：写明条数；覆盖用红字「覆盖」并说明无法恢复。 */
     private fun showImportConfirm(prompt: BackupImportPrompt, epoch: Long): BabyCareDialogHandle {
-        val mode = prompt.mode
         val preview = prompt.preview
-        val modeLabel = getString(mode.labelResId)
-        val contentResId = when (mode) {
-            BackupImportMode.OVERWRITE -> com.zero.common.R.string.backup_import_confirm_overwrite_format
-            BackupImportMode.MERGE -> com.zero.common.R.string.backup_import_confirm_merge_format
-        }
+        val overwrite = prompt.mode == BackupImportMode.OVERWRITE
         val content = getString(
-            contentResId,
-            modeLabel,
-            preview.babyCount,
-            preview.feedingCount,
-            preview.sleepCount,
-            preview.eventCount,
-            preview.childDailyCount
+            if (overwrite) CommonR.string.backup_import_confirm_overwrite_format else CommonR.string.backup_import_confirm_merge_format,
+            preview.babyCount, preview.feedingCount, preview.sleepCount, preview.eventCount, preview.childDailyCount
         )
         return BabyCareAlertDialog.showConfirm(
             context = requireContext(),
-            title = getString(com.zero.common.R.string.backup_import_confirm_title),
+            title = getString(if (overwrite) CommonR.string.backup_import_overwrite_title else CommonR.string.backup_import_mode_merge),
             content = content,
-            confirmText = getString(com.zero.common.R.string.confirm),
-            cancelText = getString(com.zero.common.R.string.cancel),
-            onConfirm = {
-                if (acceptsImportCallback(prompt, epoch)) vm.confirmImport(prompt.id)
-            },
-            onCancel = { if (acceptsImportCallback(prompt, epoch)) vm.cancelImport(prompt.id) }
+            confirmText = getString(if (overwrite) CommonR.string.action_overwrite else CommonR.string.action_import),
+            onConfirm = { if (acceptsImportCallback(prompt, epoch)) vm.confirmImport(prompt.id) },
+            onCancel = { if (acceptsImportCallback(prompt, epoch)) vm.cancelImport(prompt.id) },
+            isDestructive = overwrite
         )
     }
 
-    /**
-     * 导入完成报告
-     */
+    /** 导入完成的收据：关掉才归档成报告（出现在第 ③ 组），旋转、隐藏和旧窗口的回调不确认已读。 */
     private fun showImportReport(committed: CommittedBackupImport?) {
         if (committed == null || displayedImportCommitId == committed.commitId) return
         dismissImportReportDialog()
-        val report = committed.report
         displayedImportCommitId = committed.commitId
         val epoch = importReportEpoch
-        val modeLabel = when (report.strategy) {
-            BackupImportStrategy.OVERWRITE -> getString(com.zero.common.R.string.backup_import_mode_overwrite)
-            BackupImportStrategy.MERGE -> getString(com.zero.common.R.string.backup_import_mode_merge)
-        }
-        val content = getString(
-            com.zero.common.R.string.backup_import_report_format,
-            modeLabel,
-            report.babyInserted,
-            report.babyMatched,
-            report.babyDuplicateInBackup,
-            report.feedingInserted,
-            report.feedingSkipped,
-            report.sleepInserted,
-            report.sleepSkipped,
-            report.eventInserted,
-            report.eventSkipped,
-            report.childDailyInserted,
-            report.childDailyUpdated
-        )
         importReportDialog = BabyCareAlertDialog.showAlert(
             context = requireContext(),
-            title = getString(com.zero.common.R.string.backup_import_report_title),
-            content = content
+            title = getString(CommonR.string.backup_import_report_title),
+            content = reportText(committed.report)
         ).also { popup ->
             popup.setOnDismissListener {
-                // 旋转、隐藏和旧窗口的回调不消费收据；只有当前页面的真实关闭才确认已读。
                 if (importReportEpoch != epoch || displayedImportCommitId != committed.commitId || !canShowImportUi()) return@setOnDismissListener
                 displayedImportCommitId = null
                 importReportDialog = null
@@ -506,25 +368,50 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         }
     }
 
-    private fun handleReportClick(item: BackupReportItem) {
-        vm.loadReport(item)
+    private fun reportText(report: com.zero.babydata.backup.BackupImportReport): String {
+        val modeLabel = getString(
+            when (report.strategy) {
+                BackupImportStrategy.OVERWRITE -> CommonR.string.backup_import_mode_overwrite
+                BackupImportStrategy.MERGE -> CommonR.string.backup_import_mode_merge
+            }
+        )
+        return getString(
+            CommonR.string.backup_import_report_format,
+            modeLabel,
+            report.babyInserted, report.babyMatched, report.babyDuplicateInBackup,
+            report.feedingInserted, report.feedingSkipped,
+            report.sleepInserted, report.sleepSkipped,
+            report.eventInserted, report.eventSkipped,
+            report.childDailyInserted, report.childDailyUpdated
+        )
     }
 
-    private fun handleReportLongClick(item: BackupReportItem) {
-        vm.requestReportDeletion(item)
+    // ==================== 导入报告 ====================
+
+    private fun updateReportList(list: List<BackupReportItem>) {
+        reportAdapter.items = list
+        binding.rvBackupReports.invalidateItemDecorations()
+        val isEmpty = list.isEmpty()
+        binding.rvBackupReports.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        binding.tvReportEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        // 没有报告时「清空」只是让位（INVISIBLE），组标题行高度不变，标题位置不跳。
+        binding.btnClearReports.visibility = if (isEmpty) View.INVISIBLE else View.VISIBLE
     }
 
     /** 历史报告窗口由 VM 描述；生命周期关闭只撤下窗口，不确认删除、不丢失详情。 */
     private fun renderReportAction() {
         if (!canShowImportUi()) return
         val prompt = vm.reportPrompt.value
-        if (prompt == null) { dismissReportActionDialog(); return }
+        if (prompt == null) {
+            dismissReportActionDialog()
+            return
+        }
         if (displayedReportActionId == prompt.id) return
         val item = when (prompt.action) {
             BackupReportPrompt.Action.DETAIL -> when (val state = vm.reportLoadState.value) {
                 is UiState.Success -> state.data?.takeIf { it.filePath == prompt.filePath } ?: return
                 is UiState.Error -> {
-                    ToastUtils.showShort(state.messageFor(requireContext()))
+                    state.messageFor(requireContext())?.let(::showSnackbar)
                     vm.dismissReportPrompt(prompt.id)
                     return
                 }
@@ -535,149 +422,128 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         dismissReportActionDialog()
         displayedReportActionId = prompt.id
         val epoch = reportActionEpoch
-        val confirm = {
-            if (acceptsReportAction(prompt.id, epoch)) vm.confirmReportPrompt(prompt.id)
-        }
-        val cancel = {
-            if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id)
-        }
+        val confirm = { if (acceptsReportAction(prompt.id, epoch)) vm.confirmReportPrompt(prompt.id) }
+        val cancel = { if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id) }
         reportActionDialog = when (prompt.action) {
-            BackupReportPrompt.Action.DETAIL -> showReportDetail(requireNotNull(item), confirm, cancel)
+            BackupReportPrompt.Action.DETAIL -> BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = BackupTimeText.format(requireContext(), requireNotNull(item).lastModified),
+                content = reportText(requireNotNull(item.report)),
+                confirmText = getString(CommonR.string.backup_import_report_export),
+                onConfirm = confirm,
+                onCancel = cancel
+            )
             BackupReportPrompt.Action.DELETE -> BabyCareAlertDialog.showConfirm(
-                requireContext(), getString(com.zero.common.R.string.backup_report_delete_title),
-                getString(com.zero.common.R.string.backup_report_delete_confirm_format, requireNotNull(item).fileName),
-                onConfirm = confirm, onCancel = cancel
+                context = requireContext(),
+                title = getString(CommonR.string.backup_report_delete_title),
+                content = getString(
+                    CommonR.string.backup_report_delete_confirm_format,
+                    BackupTimeText.format(requireContext(), requireNotNull(item).lastModified)
+                ),
+                confirmText = getString(CommonR.string.action_delete),
+                onConfirm = confirm,
+                onCancel = cancel,
+                isDestructive = true
             )
             BackupReportPrompt.Action.CLEAR -> BabyCareAlertDialog.showConfirm(
-                requireContext(), getString(com.zero.common.R.string.backup_report_clear_title),
-                getString(com.zero.common.R.string.backup_report_clear_confirm),
-                onConfirm = confirm, onCancel = cancel
+                context = requireContext(),
+                title = getString(CommonR.string.backup_report_clear_title),
+                content = getString(CommonR.string.backup_report_clear_confirm),
+                confirmText = getString(CommonR.string.action_clear),
+                onConfirm = confirm,
+                onCancel = cancel,
+                isDestructive = true
             )
         }.also { popup ->
-            popup.setOnDismissListener {
-                if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id)
-            }
+            popup.setOnDismissListener { if (acceptsReportAction(prompt.id, epoch)) vm.dismissReportPrompt(prompt.id) }
         }
     }
 
     private fun acceptsReportAction(id: String, epoch: Long): Boolean =
         reportActionEpoch == epoch && displayedReportActionId == id && canShowImportUi()
 
-    private fun updateReportList(list: List<BackupReportItem>) {
-        reportAdapter.items = list
-        val isEmpty = list.isEmpty()
-        binding.rvBackupReports.visibility = if (isEmpty) View.GONE else View.VISIBLE
-        binding.tvReportEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
-    }
-
-    private fun showReportDetail(item: BackupReportItem, confirm: () -> Unit, cancel: () -> Unit): BabyCareDialogHandle {
-        val report = requireNotNull(item.report)
-        val modeLabel = when (report.strategy) {
-            com.zero.babydata.backup.BackupImportStrategy.OVERWRITE ->
-                getString(com.zero.common.R.string.backup_import_mode_overwrite)
-            com.zero.babydata.backup.BackupImportStrategy.MERGE ->
-                getString(com.zero.common.R.string.backup_import_mode_merge)
+    /** 报告归档、删除、清空的结果用胶囊提示；归档成功不提示（新报告直接出现在列表里）。 */
+    private fun renderReportFeedback() {
+        if (!canShowImportUi()) return
+        (vm.reportSaveState.value as? UiState.Error)?.let { state ->
+            state.messageFor(requireContext())?.let(::showSnackbar)
         }
-        val content = getString(
-            com.zero.common.R.string.backup_import_report_format,
-            modeLabel,
-            report.babyInserted,
-            report.babyMatched,
-            report.babyDuplicateInBackup,
-            report.feedingInserted,
-            report.feedingSkipped,
-            report.sleepInserted,
-            report.sleepSkipped,
-            report.eventInserted,
-            report.eventSkipped,
-            report.childDailyInserted,
-            report.childDailyUpdated
-        )
-        return BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(com.zero.common.R.string.backup_import_report_detail_title),
-            content = content,
-            confirmText = getString(com.zero.common.R.string.backup_import_report_export),
-            cancelText = getString(com.zero.common.R.string.cancel),
-            onConfirm = confirm,
-            onCancel = cancel
-        )
+        if (vm.reportSaveState.value is UiState.Success || vm.reportSaveState.value is UiState.Error) vm.resetReportSaveState()
+        when (val state = vm.reportDeleteState.value) {
+            is UiState.Success -> {
+                state.data?.let {
+                    showSnackbar(getString(CommonR.string.backup_report_deleted_format, BackupTimeText.format(requireContext(), it.lastModified)))
+                }
+                vm.resetReportDeleteState()
+            }
+            is UiState.Error -> {
+                state.messageFor(requireContext())?.let(::showSnackbar)
+                vm.resetReportDeleteState()
+            }
+            else -> Unit
+        }
+        when (val state = vm.reportClearState.value) {
+            is UiState.Success -> {
+                showSnackbar(getString(CommonR.string.backup_report_cleared_format, state.data ?: 0))
+                vm.resetReportClearState()
+            }
+            is UiState.Error -> {
+                state.messageFor(requireContext())?.let(::showSnackbar)
+                vm.resetReportClearState()
+            }
+            else -> Unit
+        }
+        (vm.reportListState.value as? UiState.Error)?.let {
+            it.messageFor(requireContext())?.let(::showSnackbar)
+            vm.resetReportListState()
+        }
     }
 
-    private fun showExportHint(fileName: String, hintResId: Int) {
-        BabyCareAlertDialog.showAlert(
-            context = requireContext(),
-            title = getString(com.zero.common.R.string.tip),
-            content = getString(hintResId, fileName)
-        )
-    }
+    // ==================== 去重范围 ====================
 
-    /**
-     * 去重分钟选择
-     */
     private fun showDedupPicker(current: Int) {
-        val options = vm.getAllowedDedupMinutes()
         BabyCareChoiceSheet.show(
             context = requireContext(),
-            title = getString(com.zero.common.R.string.backup_dedup_title),
-            options = options.map {
-                ChoiceOption(
-                    value = it,
-                    label = formatDedupMinutes(it)
-                )
-            },
+            title = getString(CommonR.string.backup_dedup_title),
+            options = vm.getAllowedDedupMinutes().map { ChoiceOption(value = it, label = formatDedupMinutes(it)) },
             selectedValue = current,
             onSelected = { vm.setDedupMinutes(it) }
         )
     }
 
-    /**
-     * 去重分钟文案
-     */
-    private fun formatDedupMinutes(minutes: Int): String {
-        return if (minutes <= 0) {
-            getString(com.zero.common.R.string.backup_dedup_off)
-        } else {
-            getString(com.zero.common.R.string.backup_dedup_value_format, minutes)
-        }
-    }
+    private fun formatDedupMinutes(minutes: Int): String =
+        if (minutes <= 0) getString(CommonR.string.backup_dedup_off)
+        else getString(CommonR.string.backup_dedup_value_format, minutes)
+
+    // ==================== 生命周期 ====================
 
     /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
     override fun interceptsSystemBack(): Boolean = false
 
     override fun onSystemBackPressed(): Boolean {
-        handleBack()
+        mainVm.navigateBack()
         return true
     }
 
     override fun onDestroyView() {
-        dismissFailureDialog()
-        dismissReportActionDialog()
-        dismissImportDialog()
-        dismissImportReportDialog()
+        dismissAllDialogs()
         binding.rvBackupReports.adapter = null
         super.onDestroyView()
     }
 
     override fun onPause() {
-        dismissFailureDialog()
-        dismissReportActionDialog()
         // Activity 重建、系统选择器和离开前台都只撤下窗口，不取消用户正在确认的导入。
-        dismissImportDialog()
-        dismissImportReportDialog()
+        dismissAllDialogs()
         binding.pageState.hide()
         super.onPause()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
+        if (view == null) return
         if (hidden) {
-            dismissFailureDialog()
-            dismissReportActionDialog()
-            dismissImportDialog()
-            dismissImportReportDialog()
-            // 启动时页面以隐藏状态加入，此时还没有视图。
-            if (view != null) binding.pageState.hide()
+            dismissAllDialogs()
+            binding.pageState.hide()
         } else {
             renderImportPrompt()
             renderImportResult()
@@ -685,6 +551,13 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             renderReportFeedback()
             renderPendingExports()
         }
+    }
+
+    private fun dismissAllDialogs() {
+        dismissFailureDialog()
+        dismissReportActionDialog()
+        dismissImportDialog()
+        dismissImportReportDialog()
     }
 
     private fun dismissImportDialog() {
@@ -709,10 +582,5 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         val popup = reportActionDialog
         reportActionDialog = null
         popup?.dismiss()
-    }
-
-    private fun handleBack() {
-        val returnTarget = (mainVm.navTarget.value as? NavTarget.Backup)?.returnTarget ?: NavTarget.Settings()
-        mainVm.navigateTo(returnTarget)
     }
 }

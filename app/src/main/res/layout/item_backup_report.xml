@@ -1,46 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 导入报告的一行：文件时钟图标 + 导入时间 + 箭头；点开看详情，长按或读屏动作删除 -->
+<com.zero.components.widget.ListRowView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rowReport"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
-
-    <TextView
-        android:id="@+id/tvReportName"
-        style="@style/TextAppearance.BabyCare.Body2"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:textColor="?attr/colorTextPrimary"
-        app:layout_constraintEnd_toStartOf="@id/ivArrow"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <TextView
-        android:id="@+id/tvReportTime"
-        style="@style/TextAppearance.BabyCare.Label"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="?attr/colorTextHint"
-        app:layout_constraintEnd_toStartOf="@id/ivArrow"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvReportName" />
-
-    <ImageView
-        android:id="@+id/ivArrow"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_arrow_right"
-        app:tint="?attr/colorTextHint"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
-
-
+    app:rowAccessory="chevron"
+    app:rowIcon="@drawable/ic_sym_file_clock" />

@@ -75,9 +75,10 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 
 ### 分组列表与表单行
 
-- 行数由数据决定的分组列表（抽屉、备份报告）用 RecyclerView（`baby_recyclerview`）+ `GroupedInsetDecoration(context, groupKeyOf)`：同一 key 的连续行画成一组，首尾圆角、组间 24dp、分隔线从文字处开始。行背景透明，按压用 `?attr/selectableItemBackground`；数据变化导致首尾行改变时调用 `invalidateItemDecorations()`。
+- 行数由数据决定的分组列表（抽屉、备份报告）用 RecyclerView（`baby_recyclerview`）+ `GroupedInsetDecoration(context, groupKeyOf)`：同一 key 的连续行画成一组，首尾圆角、组间 24dp、分隔线从文字处开始。行背景透明，按压用 `?attr/selectableItemBackground`；数据变化导致首尾行改变时调用 `invalidateItemDecorations()`。卡片默认离列表左右各一个页面边距；列表放在已有页面边距的内容列里（备份页）时传 `horizontalInset = 0`。
 - 行数固定的静态分组（设置、宝宝资料、备份操作）用 `GroupLayout` 包住各行：卡片底色 + 分组圆角，只在相邻的可见行之间画 0.5dp 分隔线（从文字处开始），隐藏某一行不会留下多余的线；页面不再手写分隔线 View。
 - 组标题是独立的行，用 `Widget.BabyCare.GroupTitle`；组下方的说明用 `Widget.BabyCare.GroupFooter`，和组标题同样缩进、二级文字色。
+- 只作用于这一组的操作（如备份页导入报告的「清空」）放在组标题行右侧，用 `Widget.BabyCare.Button.Plain` + Label 字号：按钮保持 48dp 触控高度，标题行上移、下方列表上移同样距离，组标题仍是组间距 24dp、到卡片 6dp；没有可操作的内容时按钮设为 INVISIBLE，标题位置不跳。
 - 导航和设置行用 `ListRowView`：`rowIcon`（24dp 线条图标）、`rowTitle`、`rowSubtitle`、`rowValue` 与行尾 `rowAccessory`（`NONE` / `CHEVRON` 进入下一页 / `CHECK` 单选已选 / `TOGGLE` 开关）。开关行整行可点，开关本身不单独接收点击，读屏按开关朗读状态；`isCurrent = true` 表示「就是当前页面」（抽屉里的当前入口），用选中底 + 强调字，不再放箭头。禁用用 `isEnabled = false`（38% 透明）。
 - 状态标签用 `Widget.BabyCare.Tag`（中性填充胶囊 + `TextAppearance.BabyCare.Tag`），只写状态文字（如「计时中」），不用主题色或类别色，也不单靠颜色表达。
 - 表单字段用 `FormRowView`：`SELECT` 模式左标签右数值、点开面板编辑；`INPUT` 模式直接输入（`editText` 暴露给页面）。空值显示提示色的 `hint`，错误用 `setError` 写在行下，大字号时标签和值可以纵排。数字后的单位用 `suffix`（`formSuffix`），有值或正在输入时才显示，空着时不出现「未填写 kg」。不用假输入框 EditText 或原生 Spinner。
@@ -237,6 +238,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 设置、资料、备份的行完整显示标题、说明和当前值，不按固定行数省略；窄窗或大字号时尾部值与开关换到下一行，空值不占行。
 - 宝宝资料是大标题页（新建叫「添加宝宝」，编辑叫「宝宝资料」）：72dp 头像随名字和性别实时变化，下面两组——基本信息（名字、生日、性别分段「男孩 / 女孩 / 暂不填写」，分段控件在标签下占满一行）、出生档案（出生体重、出生身高跟随单位设置，血型选项面板）。编辑时最下方红字「删除 某某」，单宝宝也显示，确认框写明「会删除某某的全部记录，无法恢复」。保存成功直接关页，不弹提示；失败用胶囊提示。
 - 宝宝资料的标签和值按可用宽度同行或上下排，不省略；生日保留完整日期和时分。生日草稿保存选择时的时间戳，格式化文本只用于显示，系统时区变化后重新渲染当前值与初始基线，不从显示文本反解析时间。
+- 数据备份是大标题页，三组：① 「导出到文件」（副标题写上次导出时间或「还没有导出过」）和「从文件导入」，组下说明备份包含什么；② 合并导入的「重复记录判定」（选项面板），组下说明判定规则；③ 导入报告，每行写导入时间，点开是详情并可导出，长按或读屏动作删除，组标题右侧「清空」。导入先选方式（合并在首位并默认选中），再用提示框确认条数；覆盖用红字「覆盖」并写明清空后无法恢复。在系统文件选择器里取消不提示；导出成功、报告删除和清空用胶囊提示；导入记录完成后的收据关掉才归档成报告。
 - 提示框和报告类弹窗按窗口限高，标题与正文在可滚动区域里，按钮始终留在窗口内。多字段详情（标签、数值、长备注）用起始边对齐。
 - 备份导入 / 导出失败用可关闭的完整说明提示框，写明失败原因以及数据是否改变；离开页面或重建只撤下窗口，回来后继续显示，用户关掉才消费这条失败状态。身份匹配有歧义时拒绝合并并保留记录，不能暗中改成覆盖。
 - 隐私政策是设置「关于」组的第一行，用 `BabyCareTextSheet` 离线显示全文；正文与网页来自同一份多语言 Excel，维护流程见 `docs/privacy/README.md`。开源许可的致谢句随语言，许可原文（`common/src/main/assets/licenses/`）保持英文原样，是「文案只从 Excel 生成」的唯一例外。

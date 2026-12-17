@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -23,6 +22,7 @@ import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.theme.ThemeSwitchTransition
+import com.zero.babycare.settings.backup.BackupTimeText
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.theme.DarkModeSetting
 import com.zero.common.theme.ThemeManager
@@ -138,10 +138,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         )
         binding.rowUnits.value = listOf(state.feedingUnit.labelResId, state.weightUnit.labelResId, state.heightUnit.labelResId)
             .joinToString(getString(com.zero.common.R.string.list_separator_dot)) { getString(it) }
-        binding.rowBackup.subtitle = state.lastBackupExportAt?.let {
-            getString(com.zero.common.R.string.backup_last_export_format, DateUtils.formatDateTime(requireContext(), it,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
-        } ?: getString(com.zero.common.R.string.backup_never_exported)
+        binding.rowBackup.subtitle = BackupTimeText.lastExport(requireContext(), state.lastBackupExportAt)
     }
 
     // ==================== 外观 ====================

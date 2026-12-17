@@ -5,7 +5,6 @@
     <!-- 首页「最近」行之间分隔线的起点：行内边距 16 + 类别图标 32 + 图文间距 12，从文字起始处开始 -->
     <dimen name="record_row_separator_inset">60dp</dimen>
     <dimen name="record_content_max_width">640dp</dimen>
-    <dimen name="list_content_max_width">720dp</dimen>
 
     <!-- 统计页主体最大宽度，避免横屏时日历和时间轴被拉得过散。 -->
     <dimen name="statistics_content_max_width">520dp</dimen>
@@ -33,21 +32,12 @@
 
     <!-- 设置页使用窄列布局，避免平板和横屏时列表被拉得过宽、扫读路径变长。 -->
     <dimen name="settings_content_max_width">560dp</dimen>
+    <!-- 备份页「导入报告」组标题行里有 48dp 高的「清空」：行往上收、列表往上贴，组标题仍是组间距 24dp、到卡片 6dp -->
+    <dimen name="backup_report_header_margin_top">9dp</dimen>
+    <dimen name="backup_report_list_margin_top">-9dp</dimen>
     <!-- 首次启动页的内容列：宽窗口里居中，按钮不拉满整屏 -->
     <dimen name="onboarding_content_max_width">480dp</dimen>
-    <dimen name="settings_content_bottom_padding">40dp</dimen>
-    <dimen name="settings_group_gap">14dp</dimen>
-    <dimen name="settings_section_label_padding_top">12dp</dimen>
-    <dimen name="settings_section_label_padding_bottom">4dp</dimen>
-    <dimen name="settings_section_title_gap">12dp</dimen>
     <dimen name="settings_group_corner_radius">16dp</dimen>
-    <dimen name="settings_group_vertical_padding">0dp</dimen>
-    <dimen name="settings_row_min_height">52dp</dimen>
-    <dimen name="settings_row_vertical_padding">10dp</dimen>
-    <dimen name="settings_row_content_gap">12dp</dimen>
-    <dimen name="settings_row_arrow_gap">4dp</dimen>
-    <dimen name="settings_row_arrow_size">16dp</dimen>
-    <dimen name="settings_note_horizontal_padding">4dp</dimen>
     <dimen name="settings_switch_track_width">44dp</dimen>
     <dimen name="settings_switch_track_height">26dp</dimen>
     <dimen name="settings_switch_thumb_size">22dp</dimen>

@@ -30,13 +30,14 @@ class GroupedInsetDecoration(
     private val groupKeyOf: (position: Int) -> Any?,
     private val separatorInsetOf: (position: Int) -> Int = {
         context.resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
-    }
+    },
+    /** 卡片离列表左右边的距离：列表铺满屏宽时是页面边距；放进已有页面边距的内容列（备份页）时传 0。 */
+    private val horizontalInset: Int = context.resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
 ) : RecyclerView.ItemDecoration() {
 
     /** 行在组里的位置，决定圆角和分隔线。 */
     enum class Position { SINGLE, FIRST, MIDDLE, LAST }
 
-    private val horizontalInset = context.resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
     private val groupSpacing = context.resources.getDimensionPixelSize(com.zero.common.R.dimen.group_spacing)
     private val radius = context.resources.getDimension(com.zero.common.R.dimen.radius_group)
     private val separatorHeight = max(1f, context.resources.getDimension(com.zero.common.R.dimen.separator_width))

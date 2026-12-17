@@ -2004,93 +2004,133 @@
         }
       },
       {
-        "codeKey": "backup_export_title",
+        "codeKey": "backup_exported_format",
         "language": {
-          "zh-Hans": "导出数据",
-          "en": "Export data",
-          "zh-Hant": "匯出數據",
-          "ja": "データのエクスポート",
-          "ko": "데이터 내보내기"
+          "zh-Hans": "已导出 %1$s",
+          "en": "Exported %1$s",
+          "zh-Hant": "已匯出 %1$s",
+          "ja": "%1$s を書き出しました",
+          "ko": "%1$s 파일을 내보냈어요"
         }
       },
       {
-        "codeKey": "backup_export_summary",
+        "codeKey": "backup_import_overwrite_title",
         "language": {
-          "zh-Hans": "生成 JSON 备份文件，便于迁移与保存",
-          "en": "Generate a JSON backup file for migration or storage",
-          "zh-Hant": "產生 JSON 備份文件，方便遷移與保存",
-          "ja": "JSON バックアップ ファイルを生成して移行と保存を容易にします",
-          "ko": "간편한 마이그레이션 및 저장을 위해 JSON 백업 파일 생성"
+          "zh-Hans": "覆盖全部数据？",
+          "en": "Replace all data?",
+          "zh-Hant": "覆蓋全部資料？",
+          "ja": "すべてのデータを置き換えますか？",
+          "ko": "모든 데이터를 바꿀까요?"
+        }
+      },
+      {
+        "codeKey": "action_import",
+        "language": {
+          "zh-Hans": "导入",
+          "en": "Import",
+          "zh-Hant": "匯入",
+          "ja": "読み込む",
+          "ko": "가져오기"
+        }
+      },
+      {
+        "codeKey": "action_overwrite",
+        "language": {
+          "zh-Hans": "覆盖",
+          "en": "Replace",
+          "zh-Hant": "覆蓋",
+          "ja": "置き換える",
+          "ko": "바꾸기"
+        }
+      },
+      {
+        "codeKey": "action_clear",
+        "language": {
+          "zh-Hans": "清空",
+          "en": "Clear",
+          "zh-Hant": "清空",
+          "ja": "すべて削除",
+          "ko": "모두 지우기"
+        }
+      },
+      {
+        "codeKey": "backup_export_title",
+        "language": {
+          "zh-Hans": "导出到文件",
+          "en": "Export to file",
+          "zh-Hant": "匯出到檔案",
+          "ja": "ファイルに書き出す",
+          "ko": "파일로 내보내기"
         }
       },
       {
         "codeKey": "backup_import_title",
         "language": {
-          "zh-Hans": "导入备份",
-          "en": "Import backup",
-          "zh-Hant": "導入備份",
-          "ja": "バックアップのインポート",
-          "ko": "백업 가져오기"
+          "zh-Hans": "从文件导入",
+          "en": "Import from file",
+          "zh-Hant": "從檔案匯入",
+          "ja": "ファイルから読み込む",
+          "ko": "파일에서 가져오기"
         }
       },
       {
         "codeKey": "backup_import_summary",
         "language": {
-          "zh-Hans": "从备份文件恢复记录，支持覆盖或合并",
-          "en": "Restore records from a backup file (overwrite or merge)",
-          "zh-Hant": "從備份檔案還原記錄，支援覆蓋或合併",
-          "ja": "バックアップ ファイルからレコードを復元し、上書きまたはマージをサポート",
-          "ko": "백업 파일에서 기록을 복원하고 덮어쓰기 또는 병합을 지원합니다."
+          "zh-Hans": "合并到现有记录，或覆盖全部数据",
+          "en": "Merge with current records, or replace everything",
+          "zh-Hant": "合併到現有記錄，或覆蓋全部資料",
+          "ja": "今の記録に追加するか、すべて置き換えます",
+          "ko": "지금 기록에 합치거나 전부 바꿔요"
         }
       },
       {
         "codeKey": "backup_dedup_title",
         "language": {
-          "zh-Hans": "合并去重容差",
-          "en": "Merge dedup tolerance",
-          "zh-Hant": "合併去重容差",
-          "ja": "マージ重複排除耐性",
-          "ko": "중복 제거 허용 오차 병합"
+          "zh-Hans": "重复记录判定",
+          "en": "Duplicate window",
+          "zh-Hant": "重複記錄判定",
+          "ja": "重複とみなす範囲",
+          "ko": "중복으로 볼 범위"
         }
       },
       {
         "codeKey": "backup_dedup_summary",
         "language": {
-          "zh-Hans": "时间差在容差内视为同一条记录",
-          "en": "Records within the tolerance are treated as the same",
-          "zh-Hant": "時間差在容差內視為同一筆記錄",
-          "ja": "時差は許容範囲内で同一記録とみなされます",
-          "ko": "시간차는 허용오차 내에서 동일한 기록으로 간주됩니다."
+          "zh-Hans": "合并时，内容相同、时间相差不超过这个范围的记录算作同一条，不会重复导入。",
+          "en": "When merging, records with the same details whose times differ by no more than this count as one and aren't imported twice.",
+          "zh-Hant": "合併時，內容相同、時間相差不超過這個範圍的記錄算作同一筆，不會重複匯入。",
+          "ja": "追加するとき、内容が同じで時刻の差がこの範囲内の記録は同じものとみなし、重複して読み込みません。",
+          "ko": "합칠 때 내용이 같고 시간 차이가 이 범위 안인 기록은 같은 기록으로 보고 다시 가져오지 않아요."
         }
       },
       {
         "codeKey": "backup_dedup_off",
         "language": {
-          "zh-Hans": "不使用容差",
-          "en": "No tolerance",
-          "zh-Hant": "不使用容差",
-          "ja": "公差を使用しないでください",
-          "ko": "공차를 사용하지 마십시오"
+          "zh-Hans": "时间完全一致",
+          "en": "Exact time only",
+          "zh-Hant": "時間完全一致",
+          "ja": "時刻が完全に一致",
+          "ko": "시간이 완전히 같을 때"
         }
       },
       {
         "codeKey": "backup_dedup_value_format",
         "language": {
-          "zh-Hans": "%1$d分钟",
-          "en": "%1$d min",
-          "zh-Hant": "%1$d分鐘",
-          "ja": "%1$d分",
-          "ko": "%1$d분"
+          "zh-Hans": "相差 %1$d 分钟内",
+          "en": "Within %1$d min",
+          "zh-Hant": "相差 %1$d 分鐘內",
+          "ja": "%1$d分以内",
+          "ko": "%1$d분 이내"
         }
       },
       {
         "codeKey": "backup_note",
         "language": {
-          "zh-Hans": "仅导出宝宝与记录数据，不包含设置项",
-          "en": "Only baby and record data are exported. Settings are excluded.",
-          "zh-Hant": "僅匯出寶寶與記錄數據，不含設定項",
-          "ja": "設定を除く、赤ちゃんと記録データのみをエクスポートします",
-          "ko": "설정을 제외한 아기 및 기록 데이터만 내보내기"
+          "zh-Hans": "备份包含宝宝资料和全部记录，不含设置。",
+          "en": "Backups include baby profiles and all records, but not settings.",
+          "zh-Hant": "備份包含寶寶資料和全部記錄，不含設定。",
+          "ja": "バックアップには赤ちゃんのプロフィールとすべての記録が入ります。設定は含まれません。",
+          "ko": "백업에는 아기 정보와 모든 기록이 들어가요. 설정은 포함되지 않아요."
         }
       },
       {
@@ -2104,16 +2144,6 @@
         }
       },
       {
-        "codeKey": "backup_export_success",
-        "language": {
-          "zh-Hans": "备份已保存",
-          "en": "Backup saved",
-          "zh-Hant": "備份已儲存",
-          "ja": "バックアップが保存されました",
-          "ko": "백업이 저장되었습니다"
-        }
-      },
-      {
         "codeKey": "backup_export_failed",
         "language": {
           "zh-Hans": "备份失败",
@@ -2121,16 +2151,6 @@
           "zh-Hant": "備份失敗",
           "ja": "バックアップに失敗しました",
           "ko": "백업 실패"
-        }
-      },
-      {
-        "codeKey": "backup_export_cancelled",
-        "language": {
-          "zh-Hans": "已取消备份",
-          "en": "Backup cancelled",
-          "zh-Hant": "已取消備份",
-          "ja": "バックアップがキャンセルされました",
-          "ko": "백업이 취소되었습니다."
         }
       },
       {
@@ -2176,21 +2196,21 @@
       {
         "codeKey": "backup_import_confirm_overwrite_format",
         "language": {
-          "zh-Hans": "导入方式：%1$s\\n将清空当前数据，并写入以下内容：\\n宝宝 %2$d 个，喂养 %3$d 条，睡眠 %4$d 条，事件 %5$d 条，成长 %6$d 条。\\n确定继续吗？",
-          "en": "Import mode: %1$s\\nThis will clear existing data and add:\\nBabies %2$d, Feedings %3$d, Sleeps %4$d, Events %5$d, Growth %6$d.\\nContinue?",
-          "zh-Hant": "導入方式：%1$s\\n將清空當前數據，並寫入以下內容：\\n寶寶 %2$d 個，餵食 %3$d 條，睡眠 %4$d 條，事件 %5$d 條，成長 %6$d 條。 \\n確定繼續嗎？",
-          "ja": "インポート方法: %1$s\\n現在のデータがクリアされ、次の内容が書き込まれます:\\n赤ちゃん %2$d、授乳 %3$d、睡眠 %4$d、イベント %5$d、成長 %6$d。 \\n続行してもよろしいですか?",
-          "ko": "가져오기 방법: %1$s\\n현재 데이터가 지워지고 다음 내용이 기록됩니다:\\n아기 %2$d, 수유 %3$d, 수면 %4$d, 이벤트 %5$d, 성장 %6$d. \\n계속하시겠습니까?"
+          "zh-Hans": "会先清空这台手机上的全部宝宝和记录，再写入备份里的宝宝 %1$d 个、喂养 %2$d 条、睡眠 %3$d 条、事件 %4$d 条、成长 %5$d 条。清空后无法恢复。",
+          "en": "All babies and records on this phone will be erased, then the backup's %1$d babies, %2$d feedings, %3$d sleeps, %4$d events and %5$d growth entries will be written. This can't be undone.",
+          "zh-Hant": "會先清空這台手機上的全部寶寶和記錄，再寫入備份裡的寶寶 %1$d 個、餵養 %2$d 筆、睡眠 %3$d 筆、事件 %4$d 筆、成長 %5$d 筆。清空後無法復原。",
+          "ja": "この端末の赤ちゃんと記録をすべて消してから、バックアップの赤ちゃん %1$d人、授乳 %2$d件、睡眠 %3$d件、イベント %4$d件、成長 %5$d件を書き込みます。消したデータは元に戻せません。",
+          "ko": "이 휴대폰의 아기와 기록을 모두 지운 뒤 백업의 아기 %1$d명, 수유 %2$d건, 수면 %3$d건, 이벤트 %4$d건, 성장 %5$d건을 넣어요. 지운 데이터는 되돌릴 수 없어요."
         }
       },
       {
         "codeKey": "backup_import_confirm_merge_format",
         "language": {
-          "zh-Hans": "导入方式：%1$s\\n将保留当前数据，并追加以下内容：\\n宝宝 %2$d 个，喂养 %3$d 条，睡眠 %4$d 条，事件 %5$d 条，成长 %6$d 条。\\n可能产生重复记录，确定继续吗？",
-          "en": "Import mode: %1$s\\nThis will keep existing data and add:\\nBabies %2$d, Feedings %3$d, Sleeps %4$d, Events %5$d, Growth %6$d.\\nDuplicates may occur. Continue?",
-          "zh-Hant": "導入方式：%1$s\\n將保留當前數據，並追加以下內容：\\n寶寶 %2$d 個，餵養 %3$d 條，睡眠 %4$d 條，事件 %5$d 條，成長 %6$d 條。 \\n可能產生重複記錄，確定繼續嗎？",
-          "ja": "インポート方法: %1$s\\n現在のデータは保持され、次のコンテンツが追加されます:\\n赤ちゃん %2$d アイテム、授乳 %3$d アイテム、睡眠 %4$d アイテム、イベント %5$d アイテム、成長 %6$d アイテム。 \\n重複したレコードが生成される可能性があります。続行してもよろしいですか?",
-          "ko": "가져오기 방법: %1$s\\n현재 데이터는 유지되고 다음 콘텐츠가 추가됩니다:\\n아기 %2$d 항목, 먹이 %3$d 항목, 수면 %4$d 항목, 이벤트 %5$d 항목 및 성장 %6$d 항목. \\n중복 레코드가 생성될 수 있습니다. 계속하시겠습니까?"
+          "zh-Hans": "备份里有宝宝 %1$d 个、喂养 %2$d 条、睡眠 %3$d 条、事件 %4$d 条、成长 %5$d 条。合并会保留现有记录，重复的记录不会再导入一次。",
+          "en": "The backup has %1$d babies, %2$d feedings, %3$d sleeps, %4$d events and %5$d growth entries. Merging keeps your current records and skips duplicates.",
+          "zh-Hant": "備份裡有寶寶 %1$d 個、餵養 %2$d 筆、睡眠 %3$d 筆、事件 %4$d 筆、成長 %5$d 筆。合併會保留現有記錄，重複的記錄不會再匯入一次。",
+          "ja": "バックアップには赤ちゃん %1$d人、授乳 %2$d件、睡眠 %3$d件、イベント %4$d件、成長 %5$d件があります。追加しても今の記録は残り、重複した記録は読み込みません。",
+          "ko": "백업에 아기 %1$d명, 수유 %2$d건, 수면 %3$d건, 이벤트 %4$d건, 성장 %5$d건이 있어요. 합치면 지금 기록은 그대로 두고 중복된 기록은 다시 가져오지 않아요."
         }
       },
       {
@@ -2231,16 +2251,6 @@
           "zh-Hant": "導入失敗",
           "ja": "インポートに失敗しました",
           "ko": "가져오기 실패"
-        }
-      },
-      {
-        "codeKey": "backup_import_cancelled",
-        "language": {
-          "zh-Hans": "已取消导入",
-          "en": "Import cancelled",
-          "zh-Hant": "已取消導入",
-          "ja": "輸入がキャンセルされました",
-          "ko": "가져오기가 취소되었습니다."
         }
       },
       {
@@ -2294,16 +2304,6 @@
         }
       },
       {
-        "codeKey": "backup_import_report_saved",
-        "language": {
-          "zh-Hans": "导入报告已保存：%1$s",
-          "en": "Import report saved: %1$s",
-          "zh-Hant": "導入報告已儲存：%1$s",
-          "ja": "インポートレポートが保存されました: %1$s",
-          "ko": "가져오기 보고서가 저장되었습니다: %1$s"
-        }
-      },
-      {
         "codeKey": "backup_import_report_save_failed",
         "language": {
           "zh-Hans": "导入报告保存失败",
@@ -2328,9 +2328,9 @@
         "language": {
           "zh-Hans": "导入报告",
           "en": "Import reports",
-          "zh-Hant": "導入報告",
-          "ja": "レポートのインポート",
-          "ko": "보고서 가져오기"
+          "zh-Hant": "匯入報告",
+          "ja": "読み込みレポート",
+          "ko": "가져오기 보고서"
         }
       },
       {
@@ -2351,16 +2351,6 @@
           "zh-Hant": "匯出報告",
           "ja": "レポートのエクスポート",
           "ko": "보고서 내보내기"
-        }
-      },
-      {
-        "codeKey": "backup_import_report_exported",
-        "language": {
-          "zh-Hans": "报告已导出",
-          "en": "Report exported",
-          "zh-Hant": "報告已匯出",
-          "ja": "レポートがエクスポートされました",
-          "ko": "보고서를 내보냈습니다."
         }
       },
       {
@@ -2396,41 +2386,31 @@
       {
         "codeKey": "backup_report_clear_title",
         "language": {
-          "zh-Hans": "清理报告",
-          "en": "Clear reports",
-          "zh-Hant": "清理報告",
-          "ja": "クリーンアップレポート",
-          "ko": "정리 보고서"
-        }
-      },
-      {
-        "codeKey": "backup_report_clear_summary",
-        "language": {
-          "zh-Hans": "删除历史导入报告",
-          "en": "Delete historical import reports",
-          "zh-Hant": "刪除歷史導入報告",
-          "ja": "履歴インポートレポートを削除する",
-          "ko": "이전 수입 보고서 삭제"
+          "zh-Hans": "清空导入报告？",
+          "en": "Clear import reports?",
+          "zh-Hant": "清空匯入報告？",
+          "ja": "読み込みレポートをすべて削除しますか？",
+          "ko": "가져오기 보고서를 모두 지울까요?"
         }
       },
       {
         "codeKey": "backup_report_clear_confirm",
         "language": {
-          "zh-Hans": "将删除所有导入报告，确定继续吗？",
-          "en": "This will delete all import reports. Continue?",
-          "zh-Hant": "將刪除所有匯入報告，確定繼續嗎？",
-          "ja": "インポートされたレポートはすべて削除されます。続行してもよろしいですか?",
-          "ko": "가져온 보고서는 모두 삭제됩니다. 계속하시겠습니까?"
+          "zh-Hans": "会删除全部导入报告，已导入的记录不受影响。",
+          "en": "All import reports will be deleted. Imported records stay as they are.",
+          "zh-Hant": "會刪除全部匯入報告，已匯入的記錄不受影響。",
+          "ja": "すべての読み込みレポートを削除します。読み込んだ記録はそのまま残ります。",
+          "ko": "모든 가져오기 보고서를 지워요. 가져온 기록은 그대로 남아요."
         }
       },
       {
         "codeKey": "backup_report_cleared_format",
         "language": {
-          "zh-Hans": "已清理 %1$d 条报告",
+          "zh-Hans": "已清空 %1$d 份报告",
           "en": "Cleared %1$d reports",
-          "zh-Hant": "已清理 %1$d 筆報告",
-          "ja": "%1$d レポートをクリーンアップしました",
-          "ko": "%1$d 보고서를 정리했습니다."
+          "zh-Hant": "已清空 %1$d 份報告",
+          "ja": "%1$d件のレポートを削除しました",
+          "ko": "보고서 %1$d개를 지웠어요"
         }
       },
       {
@@ -2446,31 +2426,31 @@
       {
         "codeKey": "backup_report_delete_title",
         "language": {
-          "zh-Hans": "删除报告",
-          "en": "Delete report",
-          "zh-Hant": "刪除報告",
-          "ja": "レポートの削除",
-          "ko": "보고서 삭제"
+          "zh-Hans": "删除这份报告？",
+          "en": "Delete this report?",
+          "zh-Hant": "刪除這份報告？",
+          "ja": "このレポートを削除しますか？",
+          "ko": "이 보고서를 지울까요?"
         }
       },
       {
         "codeKey": "backup_report_delete_confirm_format",
         "language": {
-          "zh-Hans": "确定删除报告：%1$s？",
-          "en": "Delete report: %1$s?",
-          "zh-Hant": "確定刪除報告：%1$s？",
-          "ja": "レポート %1$s を削除してもよろしいですか?",
-          "ko": "보고서(%1$s)를 삭제하시겠습니까?"
+          "zh-Hans": "会删除 %1$s 的导入报告，已导入的记录不受影响。",
+          "en": "The import report from %1$s will be deleted. Imported records stay as they are.",
+          "zh-Hant": "會刪除 %1$s 的匯入報告，已匯入的記錄不受影響。",
+          "ja": "%1$sの読み込みレポートを削除します。読み込んだ記録はそのまま残ります。",
+          "ko": "%1$s 가져오기 보고서를 지워요. 가져온 기록은 그대로 남아요."
         }
       },
       {
         "codeKey": "backup_report_deleted_format",
         "language": {
-          "zh-Hans": "已删除报告：%1$s",
-          "en": "Deleted report: %1$s",
-          "zh-Hant": "已刪除報告：%1$s",
-          "ja": "削除されたレポート: %1$s",
-          "ko": "삭제된 보고서: %1$s"
+          "zh-Hans": "已删除 %1$s 的报告",
+          "en": "Deleted the report from %1$s",
+          "zh-Hant": "已刪除 %1$s 的報告",
+          "ja": "%1$sのレポートを削除しました",
+          "ko": "%1$s 보고서를 지웠어요"
         }
       },
       {
@@ -2486,31 +2466,11 @@
       {
         "codeKey": "backup_report_empty",
         "language": {
-          "zh-Hans": "暂无导入报告",
-          "en": "No import reports",
-          "zh-Hant": "暫無導入報告",
-          "ja": "輸入レポートはまだありません",
-          "ko": "아직 수입신고가 없습니다."
-        }
-      },
-      {
-        "codeKey": "backup_export_hint_format",
-        "language": {
-          "zh-Hans": "已导出文件：%1$s\\n请在系统文件管理器中查看",
-          "en": "Exported file: %1$s\\nCheck it in your file manager",
-          "zh-Hant": "已匯出檔案：%1$s\\n請在系統檔案管理器中查看",
-          "ja": "エクスポートされたファイル: %1$s\\nシステム ファイル マネージャーで表示してください",
-          "ko": "내보낸 파일: %1$s\\n시스템 파일 관리자에서 확인하세요."
-        }
-      },
-      {
-        "codeKey": "backup_import_report_export_hint_format",
-        "language": {
-          "zh-Hans": "已导出报告：%1$s\\n请在系统文件管理器中查看",
-          "en": "Exported report: %1$s\\nCheck it in your file manager",
-          "zh-Hant": "已匯出報告：%1$s\\n請在系統檔案管理器中查看",
-          "ja": "エクスポートされたレポート: %1$s\\nシステム ファイル マネージャーで表示してください",
-          "ko": "내보낸 보고서: %1$s\\n시스템 파일 관리자에서 확인하십시오."
+          "zh-Hans": "还没有导入报告",
+          "en": "No import reports yet",
+          "zh-Hant": "還沒有匯入報告",
+          "ja": "読み込みレポートはまだありません",
+          "ko": "아직 가져오기 보고서가 없어요"
         }
       },
       {
