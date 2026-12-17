@@ -18,11 +18,9 @@ import com.blankj.utilcode.util.ToastUtils
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.R
 import com.zero.babycare.databinding.FragmentSettingsBinding
-import com.zero.babycare.databinding.ItemSettingRowBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.reminder.ReminderNotifier
-import com.zero.common.ext.getThemeColor
 import com.zero.common.ext.launchInLifecycle
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
@@ -53,7 +51,6 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     private var privacyPopup: com.zero.components.dialog.BabyCareDialogHandle? = null
     private val languageRow get() = binding.rowLanguage
     private val backupRow get() = binding.rowBackup
-    private val familyRow get() = binding.rowFamily
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             // 通知权限结果决定是否真正开启提醒，避免无权限时“假开启”
@@ -132,7 +129,6 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         }
 
         setupBackupRow()
-        setupComingSoonRow(familyRow, com.zero.common.R.string.settings_family_share)
 
         bindRowTexts()
     }
@@ -150,8 +146,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         privacyRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
 
         languageRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-        backupRow.root.setBackgroundResource(R.drawable.bg_setting_item_middle_ripple)
-        familyRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
+        backupRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
     }
 
     /**
@@ -351,20 +346,6 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     }
 
     /**
-     * 通用占位项
-     */
-    private fun setupComingSoonRow(row: ItemSettingRowBinding, titleResId: Int) {
-        row.tvTitle.text = localizedString(titleResId)
-        row.tvSummary.visibility = View.GONE
-        row.tvValue.text = localizedString(com.zero.common.R.string.settings_feature_coming_soon)
-        row.tvValue.setTextColor(requireContext().getThemeColor(com.zero.common.R.attr.colorTextHint))
-        row.ivArrow.visibility = View.GONE
-        row.root.setOnClickListener(null)
-        row.root.isClickable = false
-        row.root.isFocusable = false
-    }
-
-    /**
      * 数据备份入口
      */
     private fun setupBackupRow() {
@@ -403,7 +384,6 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         backupRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_backup)
         backupRow.tvSummary.text = localizedString(com.zero.common.R.string.settings_backup_summary)
         backupRow.tvSummary.visibility = View.VISIBLE
-        setupComingSoonRow(familyRow, com.zero.common.R.string.settings_family_share)
     }
 
     /**

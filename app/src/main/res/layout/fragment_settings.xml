@@ -176,15 +176,6 @@
                 <include
                     android:id="@+id/rowBackup"
                     layout="@layout/item_setting_row" />
-
-                <View
-                    style="@style/divide_horizontal_line"
-                    android:layout_marginStart="@dimen/card_padding"
-                    android:layout_marginEnd="@dimen/card_padding" />
-
-                <include
-                    android:id="@+id/rowFamily"
-                    layout="@layout/item_setting_row" />
             </LinearLayout>
 
         </LinearLayout>
