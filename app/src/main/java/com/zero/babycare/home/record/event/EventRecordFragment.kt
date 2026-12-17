@@ -18,6 +18,7 @@ import com.zero.babycare.home.record.RecordFeedback
 import com.zero.babycare.home.record.RecordMutationController
 import com.zero.babycare.home.record.RecordTimeText
 import com.zero.babycare.home.record.RecordUndo
+import com.zero.babycare.home.record.TimerPageFragment
 import com.zero.babycare.home.record.observeRecordRead
 import com.zero.babycare.home.record.timer.TimerSectionView
 import com.zero.babycare.home.record.timer.TimerTimesSheet
@@ -38,7 +39,6 @@ import com.zero.babydata.entity.EventType
 import com.zero.common.R
 import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.common.util.DurationText
-import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareDateTimeSheet
@@ -59,7 +59,7 @@ import java.util.UUID
  * - 未开始时可展开「补记」，选开始、结束时间补一段已经结束的活动；备注收在「补充信息」里。
  * - 历史编辑：不显示计时环，改为开始、结束两行；计时记下的暂停分段跟着起止时间预览。
  */
-class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPressHandler {
+class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), BackPressHandler {
 
     // 保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<EventRecordViewModel>()
@@ -291,7 +291,7 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
         button.isVisible = action != null
         action ?: return
         button.setText(action.textRes)
-        button.icon = action.iconRes?.let { ContextCompat.getDrawable(requireContext(), it) }
+        button.icon = action.iconRes?.let { ContextCompat.getDrawable(button.context, it) }
     }
 
     private fun renderDestructive(snapshot: TimerRecordSnapshot?) {

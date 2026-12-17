@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.core.view.ViewCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.zero.components.R
+import com.zero.components.base.NightDimming
 import kotlin.math.min
 
 /**
@@ -49,13 +50,18 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val spec = requireNotNull(spec)
-        val builder = MaterialAlertDialogBuilder(requireContext())
+        // 从深夜调光的计时页打开时，提示框也用夜间配置
+        val host = requireContext()
+        val dialogContext = NightDimming.dialogContext(host)
+        val builder = MaterialAlertDialogBuilder(dialogContext)
         val content = LayoutInflater.from(builder.context)
             .inflate(R.layout.dialog_babycare_confirm, null, false) as MaxHeightLinearLayout
         content.maxHeightPx = (resources.displayMetrics.heightPixels * WINDOW_RATIO).toInt()
         bindContent(content, spec)
         return builder.setView(content).create().apply {
             setCanceledOnTouchOutside(spec.cancelOnTouchOutside)
+            // AlertDialog 只能由 Builder 构造，AppCompat 已在构造时把资源改回浅色，这里立刻改回深色
+            if (dialogContext !== host) NightDimming.keepNight(delegate)
         }
     }
 

@@ -90,4 +90,8 @@
     <!-- 主题色实底、深色胶囊上的按压水波纹 -->
     <color name="ripple_on_brand">#33FFFFFF</color>
     <color name="drawer_scrim">#99000000</color>
+    <!-- 深夜护眼调光（只在计时页）：暖琥珀主按钮与暖白字（对纯黑 3.97:1、对深卡 3.21:1，字 4.92:1），6% 暖色滤镜；不分深浅色 -->
+    <color name="night_dimming_action">#9C5C21</color>
+    <color name="night_dimming_on_action">#FFF5EB</color>
+    <color name="night_dimming_filter">#0FFF8A00</color>
 </resources>

@@ -1,6 +1,7 @@
 package com.zero.components.dialog
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
@@ -10,12 +11,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.zero.components.R
+import com.zero.components.base.NightDimming
 
 /**
  * BabyCare 底部面板基类（MDC 模态 BottomSheet）。
@@ -52,6 +55,17 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!hasContent()) session.discardRestored()
+    }
+
+    /** 从深夜调光的计时页打开时，面板也用夜间配置（见 [NightDimming.dialogContext]、[NightDimming.keepNight]）。 */
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val host = requireContext()
+        val context = NightDimming.dialogContext(host)
+        if (context === host) return BottomSheetDialog(host, theme)
+        return object : BottomSheetDialog(context, theme) {
+            // 父类构造时就会取 delegate 并应用深浅色，所以在这里先声明深色
+            override fun getDelegate(): AppCompatDelegate = super.getDelegate().also(NightDimming::keepNight)
+        }
     }
 
     final override fun onCreateView(

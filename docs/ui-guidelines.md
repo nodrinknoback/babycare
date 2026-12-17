@@ -256,7 +256,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 记录的「已修改 … · 撤销」按改后的内容称呼（「已修改 睡眠 1小时1分」），撤销写回改前的快照。
 - 开始按钮不能把非法的时间输入自动替换成现在；未完成的原始时间输入在重建后保留。
 - 跨日喂养和睡眠在每个实际覆盖日都能从时间轴回看，日历同步标记；午夜结束不标记次日，次数仍归开始日。跨日时间标明原始开始日期，跨年带年份；点开始终编辑同一条原记录，不能把分日统计片段写回原始起止时间。
-- 深夜护眼调光只作用于计时页：降低窗口亮度并叠浅暖滤镜、放大按钮，浅色模式下这一页改用深色资源；不建第三套主题，不重建页面。
+- 深夜护眼调光只作用于计时页（`components/base/NightDimming`，页面继承 `TimerPageFragment`）：进入页面时判断一次，从别的页面返回或从别的 App 切回来时再判断；停在页面上（含熄屏再亮屏、转屏）跨过时段边界不切换。生效时整页叠 6% 暖色滤镜，主按钮换暖琥珀，底部两个按钮放大到 64dp；手动亮度时窗口亮度降到当前的 60%，自动亮度开着时不覆盖（覆盖可能反而更亮）。浅色模式下这一页用夜间配置生成布局，从这一页打开的 `BabyCareSheet`、`BabyCareAlertDialog` 也跟着用深色；页面里自己创建的控件和图标用 View 的 Context，不用 `requireContext()`。不建第三套主题，不重建 Activity。
 - 配方奶只记时间、不计时（`feedingEnd` 为 0，按发生时刻统计），表单是 `home/record/formula/FormulaFormView`，首页「+」的 `FormulaQuickSheet` 和喂奶页共用，不做两套：居中步进（ml 每步 10、oz 每步 0.5，从上次奶量开始，oz 下对齐到 0.5，最少一步）+ 4 个等宽常用量 chip（近 30 天出现最多的 4 个，不足用 60 / 90 / 120 / 150 ml 或 2 / 3 / 4 / 5 oz 补齐，从小到大，当前奶量等于哪个就选中哪个）+ 快捷时间 chip「现在 / 5 / 15 / 30分钟前」+「时间」「备注」两行 + 保存。规则在 `FormulaAmountPolicy`。`setSurface(PAGE)` 用白卡片衬在页面上，`setSurface(SHEET)` 用在白色面板里：奶量块不加底，两行用填充色分组。精确时间的滚轮由宿主弹出（宿主有 DialogRestorer），选好后 `setExactTime`，快捷 chip 全部取消；表单状态用 `saveState` / `restoreState` 随重建恢复。
 
 ### 统计

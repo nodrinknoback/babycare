@@ -40,6 +40,8 @@
 
     <!-- 组件几何（方案「设计规范 · 形状、间距与阴影」） -->
     <dimen name="button_height">50dp</dimen>
+    <!-- 深夜护眼调光时计时页底部按钮放大一档，半夜手不准也好按 -->
+    <dimen name="night_dimming_button_height">64dp</dimen>
     <dimen name="button_horizontal_padding">24dp</dimen>
     <dimen name="icon_button_visual_size">34dp</dimen>
     <dimen name="icon_button_glyph_size">18dp</dimen>

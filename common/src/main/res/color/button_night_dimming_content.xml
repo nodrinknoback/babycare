@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深夜护眼调光时计时页主按钮的文字与图标：暖白 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="?attr/colorTextHint" />
+    <item android:color="@color/night_dimming_on_action" />
+</selector>

@@ -33,7 +33,6 @@ import com.zero.common.R
 import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.common.util.DateUtils
 import com.zero.common.util.DurationText
-import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
@@ -57,7 +56,7 @@ import java.util.UUID
  * - 历史编辑：不显示计时环，改为起止时间和左右分钟（计时记下的分段只读）。
  * - 保存不弹确认：出栈后胶囊提示里可撤销或「继续计时」；计时超过 2 小时先停在待保存态，看过「时间对吗？」再保存。
  */
-class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), BackPressHandler {
+class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(), BackPressHandler {
 
     // 保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<FeedingRecordViewModel>()
@@ -157,7 +156,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
 
     private fun setupTypeChips() {
         TYPES.forEach { type ->
-            binding.typeChips.addView(Chip(requireContext()).apply {
+            binding.typeChips.addView(Chip(binding.typeChips.context).apply {
                 id = View.generateViewId()
                 tag = type
                 text = getString(type.displayNameResId)
@@ -312,7 +311,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
             val switchable = typeOptions(type).size > 1 && (isEdit || snapshot?.status != TimerStatus.STOPPED)
             btnTypeLocked.isClickable = switchable
             btnTypeLocked.icon =
-                if (switchable) ContextCompat.getDrawable(requireContext(), R.drawable.ic_sym_chevron_right) else null
+                if (switchable) ContextCompat.getDrawable(btnTypeLocked.context, R.drawable.ic_sym_chevron_right) else null
 
             timerSection.isVisible = ready && !isEdit && (timing || timed)
             timerSection.showSides = timed
@@ -368,7 +367,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
         button.isVisible = action != null
         action ?: return
         button.setText(action.textRes)
-        button.icon = action.iconRes?.let { ContextCompat.getDrawable(requireContext(), it) }
+        button.icon = action.iconRes?.let { ContextCompat.getDrawable(button.context, it) }
     }
 
     private fun renderDestructive(snapshot: TimerRecordSnapshot?) {

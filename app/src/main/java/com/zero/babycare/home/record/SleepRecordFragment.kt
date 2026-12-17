@@ -32,7 +32,6 @@ import com.zero.babydata.entity.SleepRecord
 import com.zero.common.R
 import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.common.util.DurationText
-import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareDateTimeSheet
@@ -56,7 +55,7 @@ import com.zero.babycare.R as AppR
  * - 未开始时可展开「补记」，选入睡、醒来时间补一段已经结束的睡眠；备注收在「补充信息」里。
  * - 历史编辑：不显示计时环，改为入睡、醒来两行；计时记下的夜醒分段跟着起止时间预览。
  */
-class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPressHandler {
+class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), BackPressHandler {
 
     // 保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<SleepRecordViewModel>()
@@ -285,7 +284,7 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
         button.isVisible = action != null
         action ?: return
         button.setText(action.textRes)
-        button.icon = action.iconRes?.let { ContextCompat.getDrawable(requireContext(), it) }
+        button.icon = action.iconRes?.let { ContextCompat.getDrawable(button.context, it) }
     }
 
     private fun renderDestructive(snapshot: TimerRecordSnapshot?) {
