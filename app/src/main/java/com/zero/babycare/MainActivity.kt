@@ -5,9 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
@@ -40,13 +38,9 @@ import com.zero.components.base.applyHorizontalSystemBarPadding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlin.getValue
-import kotlin.math.abs
 
 class MainActivity : BaseActivity<ActivityMainBinding>() {
     companion object {
-        private const val DRAWER_EDGE_WIDTH_DP = 120f
-        private const val DRAWER_OPEN_DISTANCE_DP = 4f
-        private const val DRAWER_HORIZONTAL_RATIO = 1f
         private const val TAG_BABY_INFO = "baby_info"
         private const val TAG_DASHBOARD = "dashboard"
         private const val TAG_FEEDING_RECORD = "feeding_record"
@@ -70,14 +64,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private val drawerBinding: LayoutNavDrawerBinding by lazy {
         LayoutNavDrawerBinding.bind(binding.navDrawer.root)
     }
-    private val drawerEdgeWidthPx by lazy { dpToPx(DRAWER_EDGE_WIDTH_DP) }
-    private val drawerTouchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop.toFloat() }
-    private val drawerSwipeTriggerPx by lazy { maxOf(drawerTouchSlop, dpToPx(DRAWER_OPEN_DISTANCE_DP)) }
-    private var drawerGestureStartX = 0f
-    private var drawerGestureStartY = 0f
-    private var isTrackingDrawerGesture = false
-    private var isDrawerGestureClaimed = false
-    private var hasCancelledDashboardTouch = false
     private var shouldChooseInitialDestination = false
     private val ageClockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -393,97 +379,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
      */
     fun isDrawerOpen(): Boolean {
         return binding.drawerLayout.isDrawerOpen(GravityCompat.START)
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (handleDashboardDrawerGesture(event)) {
-            return true
-        }
-        return super.dispatchTouchEvent(event)
-    }
-
-    private fun handleDashboardDrawerGesture(event: MotionEvent): Boolean {
-        if (vm.navTarget.value !is NavTarget.Dashboard) {
-            resetDrawerGestureTracking()
-            return false
-        }
-
-        if (isDrawerOpen() && !isDrawerGestureClaimed) {
-            resetDrawerGestureTracking()
-            return false
-        }
-
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                drawerGestureStartX = event.x
-                drawerGestureStartY = event.y
-                isTrackingDrawerGesture = event.x <= drawerEdgeWidthPx
-                isDrawerGestureClaimed = false
-                hasCancelledDashboardTouch = false
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (isDrawerGestureClaimed) {
-                    return true
-                }
-
-                if (!isTrackingDrawerGesture) return false
-
-                val dx = event.x - drawerGestureStartX
-                val dy = event.y - drawerGestureStartY
-                val absDx = abs(dx)
-                val absDy = abs(dy)
-                if (absDx < drawerSwipeTriggerPx && absDy < drawerSwipeTriggerPx) {
-                    return false
-                }
-
-                if (absDy > absDx * DRAWER_HORIZONTAL_RATIO) {
-                    resetDrawerGestureTracking()
-                    return false
-                }
-
-                if (dx > 0f && absDx >= absDy * DRAWER_HORIZONTAL_RATIO) {
-                    // 左边缘触摸一旦明确为右横滑，就立刻接管整段事件，避免 NestedScrollView 继续竞争。
-                    isDrawerGestureClaimed = true
-                    cancelDashboardTouchIfNeeded(event)
-                    if (!isDrawerOpen()) {
-                        openDrawer()
-                    }
-                    return true
-                }
-
-                resetDrawerGestureTracking()
-            }
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> {
-                val shouldConsume = isDrawerGestureClaimed
-                resetDrawerGestureTracking()
-                return shouldConsume
-            }
-        }
-        return false
-    }
-
-    private fun resetDrawerGestureTracking() {
-        isTrackingDrawerGesture = false
-        isDrawerGestureClaimed = false
-        hasCancelledDashboardTouch = false
-        drawerGestureStartX = 0f
-        drawerGestureStartY = 0f
-    }
-
-    private fun cancelDashboardTouchIfNeeded(event: MotionEvent) {
-        if (hasCancelledDashboardTouch) return
-
-        val cancelEvent = MotionEvent.obtain(event).apply {
-            action = MotionEvent.ACTION_CANCEL
-        }
-        super.dispatchTouchEvent(cancelEvent)
-        cancelEvent.recycle()
-        hasCancelledDashboardTouch = true
-    }
-
-    private fun dpToPx(value: Float): Float {
-        return value * resources.displayMetrics.density
     }
 
     override fun initData(savedInstanceState: Bundle?) {
