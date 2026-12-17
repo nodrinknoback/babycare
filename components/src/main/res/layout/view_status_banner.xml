@@ -21,6 +21,7 @@
         android:layout_gravity="center_vertical"
         android:layout_marginStart="@dimen/icon_text_gap"
         android:layout_weight="1"
+        android:breakStrategy="balanced"
         android:textAppearance="@style/TextAppearance.BabyCare.Body2"
         tools:text="核对计时时间" />
 
