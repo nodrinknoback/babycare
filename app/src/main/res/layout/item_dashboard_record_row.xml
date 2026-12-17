@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   首页「最近」记录行：类别图标 + 严格等高的两行文字 + 行尾「+」（或箭头）。
-  第一行是类别名和距上次，第二行是今日总量；第二行没有内容时保持 INVISIBLE 占位，三行始终一样高。
+  第一行是类别名和距上次，第二行是今日总量；第二行没有内容时保持 INVISIBLE 占位，平时三行一样高。
+  大字号或英文下第二行可以折成两行：宁可这一行变高，也不让总量被省略号截断。
   行本身透明，放在 GroupedInsetDecoration 的分组卡片里；分隔线从文字起始处开始。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -60,6 +61,7 @@
                 tools:text="13分钟前" />
         </LinearLayout>
 
+        <!-- 今日次数与总量：最多两行，大字号和英文下总量不被省略号吃掉 -->
         <TextView
             android:id="@+id/tvRecordSummary"
             android:layout_width="match_parent"
@@ -67,7 +69,7 @@
             android:layout_marginTop="@dimen/content_gap_small"
             android:ellipsize="end"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Body2"
             tools:text="今日 6次 · 1小时11分" />
     </LinearLayout>
