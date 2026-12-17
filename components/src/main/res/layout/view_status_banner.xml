@@ -12,7 +12,7 @@
         android:layout_gravity="top"
         android:layout_marginTop="@dimen/content_gap_small"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_alert_triangle" />
+        android:src="@drawable/ic_sym_triangle_exclamation_point" />
 
     <TextView
         android:id="@+id/status_banner_text"

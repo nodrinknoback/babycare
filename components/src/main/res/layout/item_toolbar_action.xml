@@ -21,7 +21,7 @@
         android:contentDescription="@null"
         android:visibility="gone"
         app:tint="?attr/colorTextPrimary"
-        tools:src="@drawable/ic_add"
+        tools:src="@drawable/ic_sym_plus"
         tools:visibility="visible" />
 
     <!-- 右侧动作文字，按需显示 -->

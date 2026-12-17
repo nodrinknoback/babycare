@@ -201,7 +201,13 @@ object ReminderNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(com.zero.common.R.drawable.ic_baby_default)
+            // 通知小图标由 SystemUI 在 App 主题外加载：用纯白单色的 ic_stat_*，按提醒类别区分。
+            .setSmallIcon(
+                when (type) {
+                    ReminderType.FEEDING -> com.zero.common.R.drawable.ic_stat_feeding
+                    ReminderType.SLEEP -> com.zero.common.R.drawable.ic_stat_sleep
+                }
+            )
             .setContentTitle(title)
             .setContentText(content)
             .setAutoCancel(true)

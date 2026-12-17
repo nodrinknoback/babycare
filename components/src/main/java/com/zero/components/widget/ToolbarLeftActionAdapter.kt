@@ -34,7 +34,7 @@ class ToolbarLeftActionAdapter(
         if (item.iconRes != null) {
             binding.ivLeftActionIcon.setImageResource(item.iconRes)
             // 返回键是页面导航的低噪音辅助动作，视觉上弱于页面标题；菜单等入口仍保持主文字色。
-            val iconColorAttr = if (item.iconRes == com.zero.common.R.drawable.ic_back) {
+            val iconColorAttr = if (item.iconRes == com.zero.common.R.drawable.ic_sym_chevron_left) {
                 com.zero.common.R.attr.colorTextSecondary
             } else {
                 com.zero.common.R.attr.colorTextPrimary

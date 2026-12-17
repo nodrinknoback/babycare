@@ -60,7 +60,7 @@
                 android:layout_height="@dimen/icon_size_small"
                 android:layout_marginStart="@dimen/content_gap_small"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_arrow_right"
+                android:src="@drawable/ic_sym_chevron_right"
                 app:tint="?attr/colorTextHint" />
         </LinearLayout>
     </com.zero.components.widget.AdaptiveTrailingLayout>

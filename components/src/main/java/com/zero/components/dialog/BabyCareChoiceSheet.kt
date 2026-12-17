@@ -127,7 +127,7 @@ class BabyCareChoiceSheet<T> : BabyCareSheet() {
 
         row.addView(AppCompatImageView(context).apply {
             visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
-            setImageResource(com.zero.common.R.drawable.ic_check)
+            setImageResource(com.zero.common.R.drawable.ic_sym_check)
             imageTintList = ColorStateList.valueOf(context.getThemeColor(com.zero.common.R.attr.colorBrandForeground))
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             contentDescription = null

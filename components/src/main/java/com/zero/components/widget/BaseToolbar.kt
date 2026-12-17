@@ -147,7 +147,7 @@ class BaseToolbar @JvmOverloads constructor(
      */
     fun showBackButton(listener: (() -> Unit)? = null) {
         val action = ToolbarAction(
-            iconRes = com.zero.common.R.drawable.ic_back,
+            iconRes = com.zero.common.R.drawable.ic_sym_chevron_left,
             contentDescription = context.getString(com.zero.common.R.string.back)
         )
         setLeftActions(listOf(action)) { listener?.invoke() }
@@ -206,7 +206,7 @@ class BaseToolbar @JvmOverloads constructor(
      */
     fun setOnBackListener(listener: () -> Unit) {
         onLeftActionClick = { action ->
-            if (action.iconRes == com.zero.common.R.drawable.ic_back) {
+            if (action.iconRes == com.zero.common.R.drawable.ic_sym_chevron_left) {
                 listener()
             }
         }
