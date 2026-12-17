@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时的「调整时间」与「核对」面板：标题、（核对时的）说明、开始与结束两行、（核对时的）「时间没问题」 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/page_horizontal_padding">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvTimesTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:text="@string/timer_adjust_time"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2" />
+
+    <TextView
+        android:id="@+id/tvTimesBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:text="@string/timer_review_required"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+        android:textColor="?attr/colorTextSecondary"
+        android:visibility="gone" />
+
+    <com.zero.components.widget.GroupLayout
+        android:id="@+id/groupTimes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/page_horizontal_padding"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:layout_marginEnd="@dimen/page_horizontal_padding"
+        android:orientation="vertical">
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowTimesStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:formLabel="@string/start_time"
+            app:formMode="select" />
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowTimesEnd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:formLabel="@string/endTime"
+            app:formMode="select" />
+    </com.zero.components.widget.GroupLayout>
+
+    <Button
+        android:id="@+id/btnTimesConfirm"
+        style="@style/Widget.BabyCare.Button.Filled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/page_horizontal_padding"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:layout_marginEnd="@dimen/page_horizontal_padding"
+        android:text="@string/timer_review_confirm"
+        android:visibility="gone" />
+</LinearLayout>

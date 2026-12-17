@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 喂奶页：方式 chip（计时中收成「母乳 ›」）→ 计时区或对应表单 → 底部按钮。规则见 docs/ui-guidelines.md「记录与计时」 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/feedingRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorBackground">
 
     <com.zero.components.widget.BaseToolbar
-        android:id="@+id/btn"
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/feedingScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:clipToPadding="false"
         android:overScrollMode="never"
-        app:layout_constraintBottom_toTopOf="@id/tvSave"
+        app:layout_constraintBottom_toTopOf="@id/actionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btn"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
         app:layout_constraintWidth_max="@dimen/record_content_max_width">
 
         <LinearLayout
@@ -28,661 +32,304 @@
             android:orientation="vertical"
             android:paddingStart="@dimen/page_horizontal_padding"
             android:paddingEnd="@dimen/page_horizontal_padding"
-            android:paddingBottom="20dp">
+            android:paddingBottom="@dimen/content_gap_large">
 
-            <LinearLayout
-                android:id="@+id/cardTimer"
+            <!-- 方式：未开始时 5 个 chip，记住上次的选择 -->
+            <com.zero.components.touch.DirectionLockHorizontalScrollView
+                android:id="@+id/typeChipsScroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_r16_surface_stroke_control_border"
-                android:orientation="vertical"
-                android:padding="14dp">
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
-                <com.zero.components.widget.RecordTimerPanelView
-                    android:id="@+id/timerPanel"
-                    android:layout_width="match_parent"
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/typeChips"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:endHintText="@string/endTime"
-                    app:endLabelText="@string/endTime"
-                    app:startHintText="@string/startTime"
-                    app:startLabelText="@string/startTime" />
+                    app:chipSpacingHorizontal="@dimen/content_gap_medium"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+            </com.zero.components.touch.DirectionLockHorizontalScrollView>
 
-                <TextView
-                    android:id="@+id/tvLastFeeding"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:textColor="?attr/colorTextHint"
-                    android:visibility="gone"
-                    tools:text="上次: 05-26 22:08"
-                    tools:visibility="visible" />
+            <!-- 计时中、编辑时：「母乳 ›」，点开只在同类方式间切换（计时中是母乳和混合） -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTypeLocked"
+                style="@style/Widget.BabyCare.Button.Tinted.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:icon="@drawable/ic_sym_chevron_right"
+                app:iconGravity="end"
+                app:iconPadding="@dimen/dp_2"
+                app:iconSize="@dimen/icon_size_small"
+                tools:text="母乳"
+                tools:visibility="visible" />
 
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardFeedingContent"
+            <com.zero.babycare.home.record.timer.TimerSectionView
+                android:id="@+id/timerSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_r16_surface_stroke_control_border"
+                android:layout_marginTop="@dimen/content_gap_large" />
+
+            <!-- 未开始时的「补记」：展开开始时间和左右两侧分钟数 -->
+            <Button
+                android:id="@+id/btnBackfill"
+                style="@style/Widget.BabyCare.Button.Plain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:text="@string/timer_backfill"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupBackfill"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/tvFeedingType"
-                    style="@style/TextAppearance.BabyCare.Heading3"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowBackfillStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/feeding_type"
-                    android:textColor="?attr/colorTextPrimary" />
+                    app:formLabel="@string/start_time"
+                    app:formMode="select" />
 
-                <com.zero.components.widget.WrappingRadioGroup
-                    android:id="@+id/rgFeedingType"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowBackfillLeft"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:imeOptions="actionNext"
+                    android:inputType="number"
+                    android:maxLength="3"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/left_side"
+                    app:formMode="input"
+                    app:formSuffix="@string/min" />
 
-                    <RadioButton
-                        android:id="@+id/rbBreast"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/feeding_type_breast"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-
-                    <RadioButton
-                        android:id="@+id/rbFormula"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/feeding_type_formula"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-
-                    <RadioButton
-                        android:id="@+id/rbMixed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/feeding_type_mixed"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-
-                    <RadioButton
-                        android:id="@+id/rbSolid"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/feeding_type_solid"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-
-                    <RadioButton
-                        android:id="@+id/rbOther"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/feeding_type_other"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-
-                </com.zero.components.widget.WrappingRadioGroup>
-
-                <com.zero.components.widget.WrappingRadioGroup
-                    android:id="@+id/rgTimerPart"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowBackfillRight"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/record_time_field_gap"
-                    android:checkedButton="@id/rbTimerUnspecified"
-                    android:orientation="horizontal">
-                    <RadioButton
-                        android:id="@+id/rbTimerUnspecified"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingStart="@dimen/card_padding_compact"
-                        android:paddingEnd="@dimen/card_padding_compact"
-                        android:paddingTop="@dimen/content_gap_medium"
-                        android:paddingBottom="@dimen/content_gap_medium"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/timer_part_unspecified"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-                    <RadioButton
-                        android:id="@+id/rbTimerLeft"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingStart="@dimen/card_padding_compact"
-                        android:paddingEnd="@dimen/card_padding_compact"
-                        android:paddingTop="@dimen/content_gap_medium"
-                        android:paddingBottom="@dimen/content_gap_medium"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/left_breast"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-                    <RadioButton
-                        android:id="@+id/rbTimerRight"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingStart="@dimen/card_padding_compact"
-                        android:paddingEnd="@dimen/card_padding_compact"
-                        android:paddingTop="@dimen/content_gap_medium"
-                        android:paddingBottom="@dimen/content_gap_medium"
-                        android:background="@drawable/selector_radio_bg"
-                        android:button="@null"
-                        android:gravity="center"
-                        android:text="@string/right_breast"
-                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
-                        android:textColor="@color/selector_radio_text_color" />
-                </com.zero.components.widget.WrappingRadioGroup>
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:maxLength="3"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/right_side"
+                    app:formMode="input"
+                    app:formSuffix="@string/min" />
+            </com.zero.components.widget.GroupLayout>
 
-                <LinearLayout
-                    android:id="@+id/llBreastDuration"
+            <!-- 编辑历史（母乳、混合）：不显示计时环，改为起止时间和左右两侧分钟（计时记下的分段只读） -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupEditTimes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowEditStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="horizontal"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    app:formLabel="@string/start_time"
+                    app:formMode="select" />
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvLeftBreastDurationLabel"
-                            style="@style/TextAppearance.BabyCare.Label"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:labelFor="@id/etLeftBreastDuration"
-                            android:text="@string/left_breast"
-                            android:textColor="?attr/colorTextSecondary" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="6dp"
-                            android:background="@drawable/bg_record_time_field"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <EditText
-                                android:id="@+id/etLeftBreastDuration"
-                                style="@style/TextAppearance.BabyCare.Body2"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@null"
-                                android:inputType="number"
-                                android:maxLength="3"
-                                android:textColor="?attr/colorTextPrimary"
-                                android:textColorHint="?attr/colorTextHint" />
-
-                            <TextView
-                                style="@style/TextAppearance.BabyCare.Label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/min"
-                                android:textColor="?attr/colorTextHint" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="10dp"
-                        android:layout_height="1dp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvRightBreastDurationLabel"
-                            style="@style/TextAppearance.BabyCare.Label"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:labelFor="@id/etRightBreastDuration"
-                            android:text="@string/right_breast"
-                            android:textColor="?attr/colorTextSecondary" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="6dp"
-                            android:background="@drawable/bg_record_time_field"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <EditText
-                                android:id="@+id/etRightBreastDuration"
-                                style="@style/TextAppearance.BabyCare.Body2"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="1"
-                                android:background="@null"
-                                android:inputType="number"
-                                android:maxLength="3"
-                                android:textColor="?attr/colorTextPrimary"
-                                android:textColorHint="?attr/colorTextHint" />
-
-                            <TextView
-                                style="@style/TextAppearance.BabyCare.Label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/min"
-                                android:textColor="?attr/colorTextHint" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/llFeedingAmount"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowEditEnd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    app:formLabel="@string/endTime"
+                    app:formMode="select" />
 
-                    <TextView
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/feeding_amount"
-                        android:textColor="?attr/colorTextSecondary" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_record_time_field"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp">
-
-                        <EditText
-                            android:id="@+id/etFeedingAmount"
-                            style="@style/TextAppearance.BabyCare.Body2"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:hint="@string/feeding_amount_hint"
-                            android:inputType="number"
-                            android:maxLength="4"
-                            android:textColor="?attr/colorTextPrimary"
-                            android:textColorHint="?attr/colorTextHint" />
-
-                        <TextView
-                            android:id="@+id/tvFeedingAmountUnit"
-                            style="@style/TextAppearance.BabyCare.Label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/unit_ml"
-                            android:textColor="?attr/colorTextHint" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/llSolidFood"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowEditLeft"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    android:imeOptions="actionNext"
+                    android:inputType="number"
+                    android:maxLength="3"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/left_side"
+                    app:formMode="input"
+                    app:formSuffix="@string/min" />
 
-                    <TextView
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/solid_food_type"
-                        android:textColor="?attr/colorTextSecondary" />
-
-                    <HorizontalScrollView
-                        android:id="@+id/hsvSolidChoiceRow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:clipToPadding="false"
-                        android:overScrollMode="never"
-                        android:scrollbars="none">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <RadioGroup
-                                android:id="@+id/rgSolidCategory"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal">
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidStaple"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_staple" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidVegetable"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_vegetable" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidFruit"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_fruit" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidProtein"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_protein" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidDairy"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_dairy" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidDrink"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_drink" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidSupplement"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_supplement" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidSnack"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_snack" />
-
-                                <RadioButton
-                                    android:id="@+id/rbSolidOther"
-                                    style="@style/SolidCategoryRadioButton"
-                                    android:text="@string/solid_category_other" />
-
-                            </RadioGroup>
-
-                            <LinearLayout
-                                android:id="@+id/hsvSolidSubtype"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:visibility="gone"
-                                tools:visibility="visible">
-
-                                <RadioGroup
-                                    android:id="@+id/rgSolidSubtype"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal" />
-
-                            </LinearLayout>
-
-                        </LinearLayout>
-
-                    </HorizontalScrollView>
-
-                    <LinearLayout
-                        android:id="@+id/llSolidFoodName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical"
-                        android:visibility="gone"
-                        tools:visibility="visible">
-
-                        <TextView
-                            style="@style/TextAppearance.BabyCare.Label"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/solid_food_name"
-                            android:textColor="?attr/colorTextSecondary" />
-
-                        <EditText
-                            android:id="@+id/etSolidFoodName"
-                            style="@style/TextAppearance.BabyCare.Body2"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="6dp"
-                            android:background="@drawable/bg_record_time_field"
-                            android:hint="@string/solid_food_name_hint"
-                            android:inputType="text"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:textColor="?attr/colorTextPrimary"
-                            android:textColorHint="?attr/colorTextHint" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/solid_food_amount"
-                        android:textColor="?attr/colorTextSecondary" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_record_time_field"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp">
-
-                        <EditText
-                            android:id="@+id/etSolidAmount"
-                            style="@style/TextAppearance.BabyCare.Body2"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:hint="@string/feeding_amount_hint"
-                            android:inputType="number"
-                            android:maxLength="4"
-                            android:textColor="?attr/colorTextPrimary"
-                            android:textColorHint="?attr/colorTextHint" />
-
-                        <TextView
-                            android:id="@+id/tvSolidUnit"
-                            style="@style/TextAppearance.BabyCare.Label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/unit_g_abbr"
-                            android:textColor="?attr/colorTextHint" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/rowFirstTime"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="52dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_record_time_field"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="8dp">
-
-                        <TextView
-                            style="@style/TextAppearance.BabyCare.Body2"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/solid_food_first_time"
-                            android:textColor="?attr/colorTextPrimary" />
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/cbFirstTime"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:contentDescription="@string/solid_food_first_time"
-                            android:showText="false"
-                            android:thumb="@drawable/bg_setting_switch_thumb"
-                            android:track="@drawable/bg_setting_switch_track"
-                            app:splitTrack="false" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvAllergenTip"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/solid_food_allergen_tip"
-                        android:textColor="?attr/colorError"
-                        android:visibility="gone" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/llOtherFood"
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowEditRight"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:maxLength="3"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/right_side"
+                    app:formMode="input"
+                    app:formSuffix="@string/min" />
+            </com.zero.components.widget.GroupLayout>
 
-                    <TextView
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/other_food_name"
-                        android:textColor="?attr/colorTextSecondary" />
+            <TextView
+                android:id="@+id/tvEditTotal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding"
+                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                android:visibility="gone"
+                tools:text="共 12分08秒"
+                tools:visibility="visible" />
 
-                    <EditText
-                        android:id="@+id/etOtherFoodName"
-                        style="@style/TextAppearance.BabyCare.Body2"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_record_time_field"
-                        android:hint="@string/other_food_name_hint"
-                        android:inputType="text"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp"
-                        android:textColor="?attr/colorTextPrimary"
-                        android:textColorHint="?attr/colorTextHint" />
+            <!-- 混合：紧凑单行奶量（默认 0） -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupMixedAmount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                </LinearLayout>
+                <com.zero.babycare.home.record.formula.AmountStepperRowView
+                    android:id="@+id/rowMixedAmount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.zero.components.widget.GroupLayout>
 
-                <TextView
-                    style="@style/TextAppearance.BabyCare.Label"
+            <!-- 母乳、混合的备注：补记、待保存和编辑时出现 -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupTimedNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowTimedNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/note"
-                    android:textColor="?attr/colorTextSecondary" />
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapSentences"
+                    android:maxLength="200"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/note"
+                    app:formMode="input" />
+            </com.zero.components.widget.GroupLayout>
 
-                <EditText
-                    android:id="@+id/etNote"
-                    style="@style/TextAppearance.BabyCare.Body2"
+            <!-- 配方奶：和首页「+」的奶量面板是同一个表单 -->
+            <com.zero.babycare.home.record.formula.FormulaFormView
+                android:id="@+id/formulaForm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:visibility="gone" />
+
+            <!-- 辅食 -->
+            <com.zero.babycare.home.record.solid.SolidFoodFormView
+                android:id="@+id/solidForm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:visibility="gone" />
+
+            <!-- 其他：食物名称 -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupOther"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowOtherName"
                     android:layout_width="match_parent"
-                    android:layout_height="84dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_record_time_field"
-                    android:gravity="start|top"
-                    android:hint="@string/note_hint"
-                    android:inputType="textMultiLine"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorTextPrimary"
-                    android:textColorHint="?attr/colorTextHint" />
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionNext"
+                    android:inputType="textCapSentences"
+                    android:maxLength="50"
+                    app:formHint="@string/other_food_name_hint"
+                    app:formLabel="@string/other_food_name"
+                    app:formMode="input" />
+            </com.zero.components.widget.GroupLayout>
 
-            </LinearLayout>
+            <!-- 辅食、其他：只记时间，加备注 -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupUntimed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
 
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowUntimedTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:formLabel="@string/record_time_label"
+                    app:formMode="select" />
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowUntimedNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapSentences"
+                    android:maxLength="200"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/note"
+                    app:formMode="input" />
+            </com.zero.components.widget.GroupLayout>
+
+            <!-- 最下方红字：编辑时「删除记录」（可撤销），计时中「放弃计时」（确认后删除这次计时）；放在页底，避开右边缘返回手势 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDestructive"
+                style="@style/Widget.BabyCare.Button.Destructive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:visibility="gone"
+                tools:text="删除记录"
+                tools:visibility="visible" />
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
-    <TextView
-        android:id="@+id/tvSave"
-        style="@style/TextAppearance.BabyCare.Body1"
+    <!-- 底部按钮：计时「暂停 / 结束并保存」、待保存「调整时间 / 保存」、表单「保存」；未开始的母乳没有按钮（点左右侧开始） -->
+    <LinearLayout
+        android:id="@+id/actionBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:layout_marginStart="@dimen/page_horizontal_padding"
-        android:layout_marginEnd="@dimen/page_horizontal_padding"
-        android:layout_marginBottom="20dp"
-        android:background="@drawable/bg_r999_brand_color"
-        android:gravity="center"
-        android:text="@string/save"
-        android:textColor="?attr/colorOnBrand"
+        android:layout_marginBottom="@dimen/content_gap_large"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingTop="@dimen/content_gap_medium"
+        android:paddingEnd="@dimen/page_horizontal_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintWidth_max="@dimen/record_content_max_width" />
+        app:layout_constraintWidth_max="@dimen/record_content_max_width">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSecondary"
+            style="@style/Widget.BabyCare.Button.Tinted"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/content_gap_large"
+            android:layout_weight="1"
+            app:iconGravity="textStart"
+            tools:text="暂停" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrimary"
+            style="@style/Widget.BabyCare.Button.Filled"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.6"
+            app:iconGravity="textStart"
+            tools:text="结束并保存" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -5337,7 +5337,7 @@
         "codeKey": "summary_duration_hours_compact",
         "language": {
           "zh-Hans": "%1$d小时",
-          "en": "%1$dH",
+          "en": "%1$dh",
           "zh-Hant": "%1$d小時",
           "ja": "%1$d時間",
           "ko": "%1$d시간"
@@ -6031,6 +6031,176 @@
           "zh-Hant": "核對",
           "ja": "確認",
           "ko": "확인"
+        }
+      },
+      {
+        "codeKey": "timer_pause",
+        "language": {
+          "zh-Hans": "暂停",
+          "en": "Pause",
+          "zh-Hant": "暫停",
+          "ja": "一時停止",
+          "ko": "일시정지"
+        }
+      },
+      {
+        "codeKey": "timer_resume",
+        "language": {
+          "zh-Hans": "继续",
+          "en": "Resume",
+          "zh-Hant": "繼續",
+          "ja": "再開",
+          "ko": "계속"
+        }
+      },
+      {
+        "codeKey": "timer_end_and_save",
+        "language": {
+          "zh-Hans": "结束并保存",
+          "en": "End and save",
+          "zh-Hant": "結束並儲存",
+          "ja": "終了して保存",
+          "ko": "종료하고 저장"
+        }
+      },
+      {
+        "codeKey": "timer_adjust_time",
+        "language": {
+          "zh-Hans": "调整时间",
+          "en": "Adjust time",
+          "zh-Hant": "調整時間",
+          "ja": "時間を調整",
+          "ko": "시간 조정"
+        }
+      },
+      {
+        "codeKey": "timer_adjust_end",
+        "language": {
+          "zh-Hans": "调整结束时间",
+          "en": "Adjust end time",
+          "zh-Hant": "調整結束時間",
+          "ja": "終了時刻を調整",
+          "ko": "종료 시간 조정"
+        }
+      },
+      {
+        "codeKey": "timer_started_at_format",
+        "language": {
+          "zh-Hans": "开始于 %1$s",
+          "en": "Started %1$s",
+          "zh-Hant": "開始於 %1$s",
+          "ja": "%1$s に開始",
+          "ko": "%1$s 시작"
+        }
+      },
+      {
+        "codeKey": "timer_total_format",
+        "language": {
+          "zh-Hans": "共 %1$s",
+          "en": "Total %1$s",
+          "zh-Hant": "共 %1$s",
+          "ja": "合計 %1$s",
+          "ko": "총 %1$s"
+        }
+      },
+      {
+        "codeKey": "timer_side_active",
+        "language": {
+          "zh-Hans": "正在计时",
+          "en": "Timing",
+          "zh-Hant": "正在計時",
+          "ja": "計測中",
+          "ko": "측정 중"
+        }
+      },
+      {
+        "codeKey": "timer_side_switch_format",
+        "language": {
+          "zh-Hans": "点一下换到%1$s",
+          "en": "Tap to switch to %1$s",
+          "zh-Hant": "點一下換到%1$s",
+          "ja": "タップで%1$sに切り替え",
+          "ko": "탭하여 %1$s(으)로 전환"
+        }
+      },
+      {
+        "codeKey": "timer_side_resume",
+        "language": {
+          "zh-Hans": "点一下继续",
+          "en": "Tap to resume",
+          "zh-Hant": "點一下繼續",
+          "ja": "タップで再開",
+          "ko": "탭하여 계속"
+        }
+      },
+      {
+        "codeKey": "timer_side_tap_start",
+        "language": {
+          "zh-Hans": "点一下开始",
+          "en": "Tap to start",
+          "zh-Hant": "點一下開始",
+          "ja": "タップで開始",
+          "ko": "탭하여 시작"
+        }
+      },
+      {
+        "codeKey": "timer_side_last_format",
+        "language": {
+          "zh-Hans": "%1$s · 上次",
+          "en": "%1$s · Last",
+          "zh-Hant": "%1$s · 上次",
+          "ja": "%1$s · 前回",
+          "ko": "%1$s · 지난번"
+        }
+      },
+      {
+        "codeKey": "timer_long_check_format",
+        "language": {
+          "zh-Hans": "已计时 %1$s，时间对吗？",
+          "en": "Timed %1$s. Is that right?",
+          "zh-Hant": "已計時 %1$s，時間對嗎？",
+          "ja": "%1$s 計測しました。合っていますか？",
+          "ko": "%1$s 측정했어요. 맞나요?"
+        }
+      },
+      {
+        "codeKey": "timer_review_confirm",
+        "language": {
+          "zh-Hans": "时间没问题",
+          "en": "Times look right",
+          "zh-Hant": "時間沒問題",
+          "ja": "時間は合っています",
+          "ko": "시간이 맞아요"
+        }
+      },
+      {
+        "codeKey": "timer_backfill",
+        "language": {
+          "zh-Hans": "补记",
+          "en": "Add earlier",
+          "zh-Hant": "補記",
+          "ja": "あとから記録",
+          "ko": "나중에 기록"
+        }
+      },
+      {
+        "codeKey": "breast_minutes_required",
+        "language": {
+          "zh-Hans": "填一下左侧或右侧喂了几分钟",
+          "en": "Enter minutes for the left or right side",
+          "zh-Hant": "填一下左側或右側餵了幾分鐘",
+          "ja": "左か右の授乳時間（分）を入力してください",
+          "ko": "왼쪽 또는 오른쪽 수유 시간(분)을 입력하세요"
+        }
+      },
+      {
+        "codeKey": "backfill_ends_in_future",
+        "language": {
+          "zh-Hans": "这样结束时间会晚于现在，把开始时间调早一点",
+          "en": "That would end in the future. Pick an earlier start time.",
+          "zh-Hant": "這樣結束時間會晚於現在，把開始時間調早一點",
+          "ja": "このままだと終了が現在より後になります。開始時刻を早めてください",
+          "ko": "이대로면 종료 시간이 현재보다 늦어요. 시작 시간을 앞당겨 주세요"
         }
       },
       {

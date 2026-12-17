@@ -11,7 +11,7 @@ import com.zero.babycare.home.prediction.PredictionRecordSelector
 import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.domain.RecordDurationCalculator
 import com.zero.babydata.domain.StoredRecord
-import com.zero.babydata.domain.TimerMetadataCodec
+import com.zero.babydata.domain.BreastSide
 import com.zero.babydata.domain.TimerPart
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.domain.TimerRecordSnapshot
@@ -312,18 +312,10 @@ class DashboardViewModel : BaseViewModel() {
         }
     }
 
-    /** 上次母乳 / 混合喂养最后在哪一侧：优先看计时片段，没有片段时按只填了一侧的时长判断。 */
-    private fun lastBreastSideOf(record: FeedingRecord): DashboardData.Side? {
-        if (record.feedingType != FeedingType.BREAST.type && record.feedingType != FeedingType.MIXED.type) return null
-        val part = runCatching { TimerMetadataCodec.decode(record.timerData) }.getOrNull()
-            ?.segments?.lastOrNull { it.part == TimerPart.LEFT || it.part == TimerPart.RIGHT }?.part
-        return when {
-            part == TimerPart.LEFT -> DashboardData.Side.LEFT
-            part == TimerPart.RIGHT -> DashboardData.Side.RIGHT
-            record.feedingDurationBreastLeft > 0L && record.feedingDurationBreastRight == 0L -> DashboardData.Side.LEFT
-            record.feedingDurationBreastRight > 0L && record.feedingDurationBreastLeft == 0L -> DashboardData.Side.RIGHT
-            else -> null
-        }
+    private fun lastBreastSideOf(record: FeedingRecord): DashboardData.Side? = when (BreastSide.lastOf(record)) {
+        TimerPart.LEFT -> DashboardData.Side.LEFT
+        TimerPart.RIGHT -> DashboardData.Side.RIGHT
+        else -> null
     }
 
     private data class LoadedDashboard(

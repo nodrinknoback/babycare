@@ -89,7 +89,8 @@ class RecordTimerRepository internal constructor(private val database: BabyDatab
 
     suspend fun switchPart(ref: TimerRef, part: TimerPart, now: TimerClockSnapshot): TimerRecordSnapshot = mutate(ref) { current ->
         requireStatus(current, TimerStatus.RUNNING, TimerStatus.PAUSED)
-        if (current.part == part) current.metadata to current.status
+        // 正在这一侧计时时不变；暂停时点哪一侧（包括暂停前那一侧）都从那一侧继续。
+        if (current.status == TimerStatus.RUNNING && current.part == part) current.metadata to current.status
         else if (current.status == TimerStatus.RUNNING) {
             val paused = TimerTransitions.pause(current.metadata, now)
             // 校时异常先保住关闭片段和待核对状态；不能因继续失败整笔回滚成仍在运行。

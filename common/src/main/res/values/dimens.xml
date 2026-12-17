@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 排泄子类设计稿的固定几何尺寸，标签高度仍随文字自适应。 -->
+    <!-- 从设计稿还原、没有可复用语义的固定几何尺寸。 -->
     <dimen name="dp_0">0dp</dimen>
     <dimen name="dp_1">1dp</dimen>
+    <dimen name="dp_2">2dp</dimen>
     <dimen name="dp_4">4dp</dimen>
     <dimen name="dp_8">8dp</dimen>
     <dimen name="dp_28">28dp</dimen>

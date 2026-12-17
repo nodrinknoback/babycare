@@ -1,1311 +1,1016 @@
 package com.zero.babycare.home.record
 
 import android.os.Bundle
-import android.text.InputFilter
-import android.text.InputType
 import android.view.View
-import android.widget.TextView
-import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
-import androidx.core.widget.TextViewCompat
+import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.gson.Gson
 import androidx.fragment.app.activityViewModels
-import com.blankj.utilcode.util.ToastUtils
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.gson.Gson
+import com.zero.babycare.MainActivity
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentFeedingRecordBinding
-import com.zero.babycare.home.OngoingRecordManager
+import com.zero.babycare.home.record.formula.FormulaFormView
+import com.zero.babycare.home.record.timer.TimerSectionView
+import com.zero.babycare.home.record.timer.TimerTimesSheet
+import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.navigation.PageStackNavigator
-import com.zero.babycare.navigation.BackPressHandler
+import com.zero.babydata.domain.DurationBasis
+import com.zero.babydata.domain.StoredRecord
+import com.zero.babydata.domain.TimerMetadata
+import com.zero.babydata.domain.TimerMetadataCodec
+import com.zero.babydata.domain.TimerPart
+import com.zero.babydata.domain.TimerRecordKind
+import com.zero.babydata.domain.TimerRecordSnapshot
+import com.zero.babydata.domain.TimerStatus
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.FeedingType
-import com.zero.babydata.entity.SolidFoodType
 import com.zero.common.R
-import com.zero.common.ext.launchInLifecycle
+import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.common.util.DateUtils
-import com.zero.common.util.DateUtils.timestampToMMddHHmm
-import com.zero.common.util.UnitConfig
-import com.zero.common.util.UnitConverter
+import com.zero.common.util.DurationText
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
-import com.zero.components.base.vm.UiState
-import com.zero.components.widget.RecordView.RecordState
-import com.zero.components.widget.ToolbarAction
-import java.util.Locale
+import com.zero.components.dialog.BabyCareChoiceSheet
+import com.zero.components.dialog.BabyCareDateTimeSheet
+import com.zero.components.dialog.ChoiceOption
+import com.zero.components.dialog.DateTimeMode
+import com.zero.components.dialog.DialogRestorer
+import com.zero.components.widget.BabyCareSnackbar
+import com.zero.components.widget.CategoryIconView
+import com.zero.components.widget.FormRowView
 import kotlinx.coroutines.flow.combine
 import java.util.UUID
 
-/** 喂养记录的输入与渲染入口。
- * View 只采集输入、展示错误和执行导航；冻结草稿与完整保存流程由 ViewModel 的协调器持有。
+/**
+ * 喂奶页（方案「喂奶与睡眠」，规则见 docs/ui-guidelines.md「记录与计时」）：计时优先，兼顾补记、瞬时记录和历史编辑。
+ *
+ * - 计时以 Room 为准：[FeedingRecordViewModel] 持续观察这个宝宝的喂奶计时，本页只画快照、发命令；离开页面计时继续。
+ * - 方式：未开始时 5 个 chip（记住上次）；计时中收成「母乳 ›」，只在母乳和混合之间切换，计时不中断。
+ * - 母乳、混合：计时环 + 左右两侧 + 底部「暂停 / 结束并保存」；未开始时点一侧直接开始，或展开「补记」。混合多一行奶量。
+ * - 配方奶、辅食、其他不计时，只记时间。旧版留下的这三种计时用单环显示，照常结束保存。
+ * - 历史编辑：不显示计时环，改为起止时间和左右分钟（计时记下的分段只读）。
+ * - 保存不弹确认：出栈后胶囊提示里可撤销或「继续计时」；计时超过 2 小时先停在待保存态，看过「时间对吗？」再保存。
  */
 class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), BackPressHandler {
-    companion object {
-        fun create(): FeedingRecordFragment {
-            return FeedingRecordFragment()
-        }
-    }
 
-    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    // 保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<FeedingRecordViewModel>()
-    private val mainVm: MainViewModel by lazy {
-        activityViewModels<MainViewModel>().value
-    }
+    private val mainVm by activityViewModels<MainViewModel>()
+    private val dialogs = DialogRestorer()
+    private var timesSheet: TimerTimesSheet? = null
+    private var pendingDialog: Pair<String, Bundle?>? = null
 
+    // 页面栈里每次打开都是新实例，中途不换宝宝和目标。
+    private var babyId: Int? = null
     private var editRecordId: Int? = null
+    private val isEdit get() = editRecordId != null
     private var editingRecord: FeedingRecord? = null
-    private var isEditMode = false
-    private var mutationInProgress = false
-    private val formFreeze = RecordFormFreeze()
-    private var sessionChecking = false
-    private var sessionCheckFailed = false
-    private var sessionCommitting = false
-    private var preserveRecoveredDraft = false
-    private var renderedRecovery: SessionCommitCoordinator.Recovery? = null
-
-    // 当前选择的喂养类型
-    private var selectedFeedingType = FeedingType.BREAST
-    
-    // 当前选择的辅食分类
-    private var selectedSolidCategory: Int? = null
-    
-    // 当前选择的辅食子类型
-    private var selectedSolidSubtype: Int? = null
-
-    // 是否有未保存的记录（用于退出提示）
-    private var hasUnsavedChanges = false
-
-    // 标记是否是程序设置时间（避免循环触发）
-    private var isProgrammaticChange = false
-
-    private var discardPending = false
-    private var reviewRevision = -1L
-    private var selectedTimerPart = com.zero.babydata.domain.TimerPart.UNSPECIFIED
-    private var renderedTimerRef: com.zero.babydata.domain.TimerRef? = null
-    private var pendingTimerRawDraft: Bundle? = null
-    private var timerBusy = false
-    private var timerController: RecordTimerController? = null
-    private var retainedDraft: Bundle? = null
-    private var draftForView: Bundle? = null
-    private var draftBabyId: Int? = null
     private var draftId = UUID.randomUUID().toString()
-    private var amountInput = RecordNumberInput(UnitConfig.FEEDING_UNIT_ML)
-    private var leftDurationInput = RecordNumberInput("min")
-    private var rightDurationInput = RecordNumberInput("min")
+
+    private var selectedType = FeedingType.BREAST
+    /** 用户点过方式 chip（或从首页「+」带来了方式）后，上次记录晚到也不再改选中项。 */
+    private var typeChosen = false
+    private var backfillOpen = false
+    /** 补记的开始时间；为空时按「现在 − 左右分钟之和」算，补的是刚结束的一次。 */
+    private var backfillStart: Long? = null
+    /** 辅食、其他的时间；为空表示「现在」。 */
+    private var untimedTime: Long? = null
+    private var editStart = 0L
+    private var editEnd = 0L
+    private var leftInput = RecordNumberInput(MINUTE_UNIT)
+    private var rightInput = RecordNumberInput(MINUTE_UNIT)
+    /** 新建时用户填过东西（补记分钟、表单、备注）；计时本身已落库，不算。 */
+    private var dirty = false
+    private var programmatic = false
+    /** 计时中的备注和混合奶量按会话回填一次，之后以页面输入为准。 */
+    private var prefilledSession: String? = null
+    private var lastInterceptsBack = false
+    /** 这次会话已经保存（或删除）成功：离开时不再往计时草稿补写，旧快照可能还没被 Room 的新状态替换。 */
+    private var committed = false
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
-        // Edge-to-edge：保存键停在导航栏或键盘上方，键盘弹出时跟着移动。
-        binding.tvSave.applyNavigationBarOrImeMargin()
-        binding.btn.title = getString(R.string.feeding)
-
-        setupFeedingTypeSelector()
-        setupTimerController()
-        setupTimerParts()
+        binding.actionBar.applyNavigationBarOrImeMargin()
+        val target = PageStackNavigator.targetOf(this) as? NavTarget.FeedingRecord
+        editRecordId = target?.editRecordId
+        val restored = savedInstanceState?.getBundle(STATE_DRAFT)
+        babyId = restored?.getInt(STATE_BABY)?.takeIf { it > 0 } ?: mainVm.getCurrentBabyInfo()?.babyId
         setupToolbar()
-        setupSaveButton()
-        setupFirstTimeCheckbox()
-        listOf(binding.etNote, binding.etFeedingAmount, binding.etLeftBreastDuration,
-            binding.etRightBreastDuration, binding.etSolidFoodName, binding.etSolidAmount,
-            binding.etOtherFoodName).forEach { input -> input.doAfterTextChanged { markAsUnsaved() } }
-        
-        // 初始化时重置页面数据
-        resolveEditMode()
-        draftForView = (savedInstanceState?.getBundle(RecordDraftState.KEY) ?: retainedDraft)
-            ?.takeIf { mainVm.navTarget.value is NavTarget.FeedingRecord &&
-                RecordDraftState.matches(it, mainVm.getCurrentBabyInfo()?.babyId, editRecordId) }
-        draftBabyId = draftForView?.getInt("baby_id")?.takeIf { it > 0 }
-            ?: mainVm.getCurrentBabyInfo()?.babyId
-        draftId = draftForView?.getString("draft_id") ?: UUID.randomUUID().toString()
-        amountInput = restoreNumberInput(draftForView, "amount_input", UnitConfig.getFeedingUnit())
-        leftDurationInput = restoreNumberInput(draftForView, "left_duration_input", "min")
-        rightDurationInput = restoreNumberInput(draftForView, "right_duration_input", "min")
-        updateFeedingUnitDisplay()
-        if (draftForView == null) resetPage()
-        if (isEditMode && draftForView?.getString("editing_record") == null) {
-            loadEditRecord()
+        setupTypeChips()
+        setupTimer()
+        setupForms()
+        binding.btnPrimary.setOnGuardedClickListener { onPrimary() }
+        binding.btnSecondary.setOnGuardedClickListener { onSecondary() }
+        binding.btnDestructive.setOnGuardedClickListener {
+            if (busy()) return@setOnGuardedClickListener
+            if (isEdit) deleteRecord() else confirmDiscardTimer()
         }
-        launchInLifecycle {
-            mainVm.currentBaby.combine(mainVm.navTarget) { baby, target -> baby?.babyId to target }
-                .collect { (babyId, target) ->
-                    if (!isHidden && target is NavTarget.FeedingRecord && babyId != null) {
-                        val changed = (draftBabyId != null && draftBabyId != babyId) || editRecordId != target.editRecordId
-                        if (draftBabyId == null) draftBabyId = babyId
-                        if (changed) openCurrentTarget()
-                    }
-                }
+
+        if (restored != null) restoreDraft(restored)
+        else target?.preSelectedType?.takeIf { !isEdit }?.let {
+            selectedType = FeedingType.fromType(it)
+            typeChosen = true
         }
-        observeMutation()
-        observeEditRecord()
-        observeSaveConfirmation()
-        observeSessionRecovery()
-        observePersistentTimer()
+        checkTypeChip(selectedType)
+        dialogs.restore(savedInstanceState) { key, args -> pendingDialog = key to args }
+
+        val baby = babyId
+        if (baby == null) {
+            mainVm.navigateBack()
+            return
+        }
+        observeData(baby)
+        render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (view != null && !isHidden) outState.putBundle(RecordDraftState.KEY, captureDraft())
+        if (view == null) return
+        outState.putBundle(STATE_DRAFT, captureDraft())
+        dialogs.save(outState)
     }
 
-    override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        super.onViewStateRestored(savedInstanceState)
-        val restoredDraft = draftForView != null
-        draftForView?.let { draft ->
-            isProgrammaticChange = true
-            editingRecord = draft.getString("editing_record")?.let { Gson().fromJson(it, FeedingRecord::class.java) }
-                ?: editingRecord
-            RecordDraftState.restoreHierarchy(binding.root, draft)
-            selectedFeedingType = FeedingType.fromType(draft.getInt("feeding_type"))
-            selectedSolidCategory = draft.getInt("solid_category").takeIf { it != 0 }
-            // 动态 RadioButton 的 View ID 重建后会变化，必须按稳定的业务类型恢复。
-            updateFeedingTypeVisibility()
-            updateSolidSubtypes()
-            selectedSolidSubtype = draft.getInt("solid_subtype").takeIf { it != 0 }
-            for (index in 0 until binding.rgSolidSubtype.childCount) {
-                val radio = binding.rgSolidSubtype.getChildAt(index) as? android.widget.RadioButton
-                if (radio?.tag == selectedSolidSubtype) radio?.isChecked = true
-            }
-            updateSolidFoodNameVisibility()
-            updateSolidUnit()
-            updateAllergenTip()
-            draft.getBundle("timer")?.let { timer ->
-                if (!isEditMode && timer.getString("ongoing_session_id") != null) {
-                    // 活动事实由 Room 恢复；Bundle 只保留原身份和未完成文本，不重启旧秒表。
-                    pendingTimerRawDraft = timer
-                    timerController?.restoreAutomaticStart(timer.getBoolean("automatic_start"),
-                        sessionId = timer.getString("ongoing_session_id"))
-                    binding.timerPanel.startInput.restoreInputState(timer.getLong("start"), timer.getString("start_raw").orEmpty())
-                    binding.timerPanel.endInput.restoreInputState(timer.getLong("end"), timer.getString("end_raw").orEmpty())
-                } else RecordDraftState.restoreTimer(binding.timerPanel, timerController, timer)
-            }
-            if (isEditMode) timerController?.updateDurationFromInputs(previewOnly = true)
-            hasUnsavedChanges = draft.getBoolean("dirty")
-            isProgrammaticChange = false
-            applyTimerLockState()
-            updateToolbarAction()
-        }
-        draftForView = null
-        retainedDraft = null
-        if (!isHidden && mainVm.navTarget.value is NavTarget.FeedingRecord) {
-            requestSessionRecovery(preserveDraft = restoredDraft)
-        }
+    override fun onStop() {
+        super.onStop()
+        persistTimerInputs()
     }
-
-    private fun captureDraft(): Bundle = Bundle().apply {
-        putInt("edit_id", editRecordId ?: 0)
-        putString("draft_id", draftId)
-        putInt("baby_id", draftBabyId ?: mainVm.getCurrentBabyInfo()?.babyId ?: 0)
-        putBoolean("dirty", hasUnsavedChanges)
-        putInt("feeding_type", selectedFeedingType.type)
-        putInt("solid_category", selectedSolidCategory ?: 0)
-        putInt("solid_subtype", selectedSolidSubtype ?: 0)
-        putString("amount_input", Gson().toJson(amountInput))
-        putString("left_duration_input", Gson().toJson(leftDurationInput))
-        putString("right_duration_input", Gson().toJson(rightDurationInput))
-        editingRecord?.let { putString("editing_record", Gson().toJson(it)) }
-        putBundle("timer", RecordDraftState.saveTimer(binding.timerPanel, timerController))
-        RecordDraftState.saveHierarchy(binding.root, this)
-    }
-
-    private fun restoreNumberInput(draft: Bundle?, key: String, fallbackUnit: String): RecordNumberInput =
-        draft?.getString(key)?.let { Gson().fromJson(it, RecordNumberInput::class.java) }
-            ?: RecordNumberInput(fallbackUnit)
 
     override fun onDestroyView() {
-        renderedTimerRef = null
-        retainedDraft = if (!isHidden) captureDraft() else null
-        timerController?.dispose()
-        timerController = null
-        formFreeze.clear()
-        binding.timerPanel.timerView.release()
+        dialogs.dismiss()
+        timesSheet = null
+        binding.timerSection.listener = null
         super.onDestroyView()
     }
 
-    /**
-     * 设置喂养类型选择器
-     */
-    private fun setupFeedingTypeSelector() {
-        binding.rbBreast.isChecked = true
-        updateFeedingTypeVisibility()
-
-        binding.rgFeedingType.setOnCheckedChangeListener { _, checkedId ->
-            if (isProgrammaticChange) return@setOnCheckedChangeListener
-            selectedFeedingType = when (checkedId) {
-                com.zero.babycare.R.id.rbBreast -> FeedingType.BREAST
-                com.zero.babycare.R.id.rbFormula -> FeedingType.FORMULA
-                com.zero.babycare.R.id.rbMixed -> FeedingType.MIXED
-                com.zero.babycare.R.id.rbSolid -> FeedingType.SOLID_FOOD
-                com.zero.babycare.R.id.rbOther -> FeedingType.OTHER
-                else -> FeedingType.BREAST
-            }
-            updateFeedingTypeVisibility()
-            markAsUnsaved()
-
-            val babyId = currentDraftBabyId()
-            val sessionId = timerController?.ongoingSessionId
-            if (!isEditMode && babyId != null && sessionId != null) {
-                // 同步进行中的喂养类型，避免恢复与状态卡不一致
-                vm.timer.updateFeedingType(selectedFeedingType.type)
-            }
-        }
-        
-        // 设置辅食分类选择器
-        setupSolidCategorySelector()
-    }
-    
-    /**
-     * 设置辅食分类选择器
-     */
-    private fun setupSolidCategorySelector() {
-        binding.rgSolidCategory.setOnCheckedChangeListener { _, checkedId ->
-            selectedSolidCategory = when (checkedId) {
-                com.zero.babycare.R.id.rbSolidStaple -> SolidFoodType.CATEGORY_STAPLE
-                com.zero.babycare.R.id.rbSolidVegetable -> SolidFoodType.CATEGORY_VEGETABLE
-                com.zero.babycare.R.id.rbSolidFruit -> SolidFoodType.CATEGORY_FRUIT
-                com.zero.babycare.R.id.rbSolidProtein -> SolidFoodType.CATEGORY_PROTEIN
-                com.zero.babycare.R.id.rbSolidDairy -> SolidFoodType.CATEGORY_DAIRY
-                com.zero.babycare.R.id.rbSolidDrink -> SolidFoodType.CATEGORY_DRINK
-                com.zero.babycare.R.id.rbSolidSupplement -> SolidFoodType.CATEGORY_SUPPLEMENT
-                com.zero.babycare.R.id.rbSolidSnack -> SolidFoodType.CATEGORY_SNACK
-                com.zero.babycare.R.id.rbSolidOther -> SolidFoodType.CATEGORY_OTHER
-                else -> null
-            }
-            updateSolidSubtypes()
-            markAsUnsaved()
-        }
-    }
-    
-    /**
-     * 更新辅食子类型选项
-     */
-    private fun updateSolidSubtypes() {
-        val category = selectedSolidCategory
-        if (category == null || category == SolidFoodType.CATEGORY_OTHER) {
-            binding.hsvSolidSubtype.visibility = View.GONE
-            binding.llSolidFoodName.visibility = View.VISIBLE
-            selectedSolidSubtype = if (category == SolidFoodType.CATEGORY_OTHER) SolidFoodType.OTHER else null
-            updateSolidUnit()
-            updateAllergenTip()
-            return
-        }
-        
-        val subtypes = SolidFoodType.getSubtypes(category)
-        if (subtypes.isEmpty()) {
-            binding.hsvSolidSubtype.visibility = View.GONE
-            binding.llSolidFoodName.visibility = View.VISIBLE
-            return
-        }
-        
-        // 动态创建子类型 RadioButton
-        binding.rgSolidSubtype.removeAllViews()
-        val subtypeHeight = android.util.TypedValue.applyDimension(
-            android.util.TypedValue.COMPLEX_UNIT_DIP,
-            48f,
-            resources.displayMetrics
-        ).toInt()
-        val subtypeGap = android.util.TypedValue.applyDimension(
-            android.util.TypedValue.COMPLEX_UNIT_DIP,
-            8f,
-            resources.displayMetrics
-        ).toInt()
-        val subtypeHorizontalPadding = android.util.TypedValue.applyDimension(
-            android.util.TypedValue.COMPLEX_UNIT_DIP,
-            14f,
-            resources.displayMetrics
-        ).toInt()
-        val subtypeTextColor = ContextCompat.getColorStateList(
-            requireContext(),
-            com.zero.common.R.color.selector_radio_text_color
-        )
-        subtypes.forEach { (type, stringResId) ->
-            val radioButton = android.widget.RadioButton(requireContext()).apply {
-                id = View.generateViewId()
-                tag = type
-                text = getString(stringResId)
-                layoutParams = android.widget.RadioGroup.LayoutParams(
-                    android.widget.RadioGroup.LayoutParams.WRAP_CONTENT,
-                    subtypeHeight
-                ).apply {
-                    marginEnd = subtypeGap
-                }
-                setPadding(
-                    subtypeHorizontalPadding,
-                    0,
-                    subtypeHorizontalPadding,
-                    0
-                )
-                setBackgroundResource(com.zero.common.R.drawable.selector_solid_subtype_bg)
-                buttonDrawable = null
-                gravity = android.view.Gravity.CENTER
-                TextViewCompat.setTextAppearance(this, com.zero.common.R.style.TextAppearance_BabyCare_Label)
-                // selector_radio_text_color 依赖当前主题属性，必须通过 ContextCompat 带主题解析，避免动态控件退成异常粉色。
-                setTextColor(subtypeTextColor)
-            }
-            binding.rgSolidSubtype.addView(radioButton)
-        }
-        
-        binding.rgSolidSubtype.setOnCheckedChangeListener { _, checkedId ->
-            val selectedRadio = binding.rgSolidSubtype.findViewById<android.widget.RadioButton>(checkedId)
-            selectedSolidSubtype = selectedRadio?.tag as? Int
-            updateSolidFoodNameVisibility()
-            updateSolidUnit()
-            updateAllergenTip()
-            markAsUnsaved()
-        }
-        
-        binding.hsvSolidSubtype.visibility = View.VISIBLE
-        // 默认选中第一个
-        if (binding.rgSolidSubtype.childCount > 0) {
-            (binding.rgSolidSubtype.getChildAt(0) as? android.widget.RadioButton)?.isChecked = true
-        }
-    }
-    
-    /**
-     * 更新食物名称输入框可见性
-     */
-    private fun updateSolidFoodNameVisibility() {
-        val subtype = selectedSolidSubtype
-        binding.llSolidFoodName.visibility = if (subtype != null && SolidFoodType.requiresFoodName(subtype)) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-    }
-    
-    /**
-     * 更新辅食单位
-     */
-    private fun updateSolidUnit() {
-        val subtype = selectedSolidSubtype ?: return
-        binding.tvSolidUnit.text = getString(SolidFoodType.getDefaultUnitResId(subtype))
-    }
-
-    /**
-     * 更新喂养单位展示
-     */
-    private fun updateFeedingUnitDisplay() {
-        val unit = amountInput.unit
-        binding.tvFeedingAmountUnit.setText(if (unit == UnitConfig.FEEDING_UNIT_OZ) R.string.unit_oz_abbr else R.string.unit_ml_abbr)
-        updateFeedingAmountInput(unit)
-    }
-
-    /**
-     * 根据单位调整输入框类型，保证 oz 支持小数
-     */
-    private fun updateFeedingAmountInput(unit: String) {
-        val inputType = if (unit == UnitConfig.FEEDING_UNIT_OZ) {
-            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        } else {
-            InputType.TYPE_CLASS_NUMBER
-        }
-        val maxLength = if (unit == UnitConfig.FEEDING_UNIT_OZ) 5 else 4
-        binding.etFeedingAmount.inputType = inputType
-        binding.etFeedingAmount.filters = arrayOf(InputFilter.LengthFilter(maxLength))
-    }
-    
-    /**
-     * 更新过敏风险提示
-     */
-    private fun updateAllergenTip() {
-        val subtype = selectedSolidSubtype
-        val isFirstTime = binding.cbFirstTime.isChecked
-        binding.tvAllergenTip.visibility = if (subtype != null && isFirstTime && SolidFoodType.isAllergenRisk(subtype)) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-    }
-    
-    /**
-     * 设置首次尝试勾选框监听
-     */
-    private fun setupFirstTimeCheckbox() {
-        binding.rowFirstTime.setOnClickListener {
-            // grouped row 扩大点击热区，底层仍然复用 cbFirstTime 的布尔状态和过敏提示逻辑。
-            binding.cbFirstTime.isChecked = !binding.cbFirstTime.isChecked
-        }
-        binding.cbFirstTime.setOnCheckedChangeListener { _, _ ->
-            updateAllergenTip()
-            markAsUnsaved()
-        }
-    }
-
-    /**
-     * 根据喂养类型更新所有相关区域的可见性
-     */
-    private fun updateFeedingTypeVisibility() {
-        // 母乳 - 显示左右乳房时长
-        binding.rgTimerPart.visibility = if (selectedFeedingType == FeedingType.BREAST && !isEditMode) View.VISIBLE else View.GONE
-        binding.llBreastDuration.visibility = if (selectedFeedingType == FeedingType.BREAST) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-        
-        // 配方奶/混合 - 显示喂奶量
-        binding.llFeedingAmount.visibility = when (selectedFeedingType) {
-            FeedingType.FORMULA, FeedingType.MIXED -> View.VISIBLE
-            else -> View.GONE
-        }
-        
-        // 辅食 - 显示辅食选项区域
-        binding.llSolidFood.visibility = if (selectedFeedingType == FeedingType.SOLID_FOOD) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-        
-        // 其他 - 显示自定义输入框
-        binding.llOtherFood.visibility = if (selectedFeedingType == FeedingType.OTHER) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-    }
-    
-    /**
-     * 更新左右乳房时长输入框的可见性
-     */
-    private fun updateBreastDurationVisibility() {
-        binding.rgTimerPart.visibility = if (selectedFeedingType == FeedingType.BREAST && !isEditMode) View.VISIBLE else View.GONE
-        binding.llBreastDuration.visibility = if (selectedFeedingType == FeedingType.BREAST) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-    }
-    
-    /**
-     * 更新喂奶量输入框的可见性（配方奶和混合喂养时显示）
-     */
-    private fun updateFeedingAmountVisibility() {
-        binding.llFeedingAmount.visibility = when (selectedFeedingType) {
-            FeedingType.FORMULA, FeedingType.MIXED -> View.VISIBLE
-            else -> View.GONE
-        }
-    }
-
-    /** 换侧关闭当前片段并开启新段，左右汇总不能靠手工输入反推时间顺序。 */
-    private fun setupTimerParts() {
-        binding.rgTimerPart.setOnCheckedChangeListener { _, checkedId ->
-            if (isProgrammaticChange) return@setOnCheckedChangeListener
-            selectedTimerPart = when (checkedId) {
-                com.zero.babycare.R.id.rbTimerLeft -> com.zero.babydata.domain.TimerPart.LEFT
-                com.zero.babycare.R.id.rbTimerRight -> com.zero.babydata.domain.TimerPart.RIGHT
-                else -> com.zero.babydata.domain.TimerPart.UNSPECIFIED
-            }
-            if (!isEditMode && vm.timer.state.value.snapshot != null) vm.timer.switchPart(selectedTimerPart)
-        }
-    }
-
-    private fun renderTimerParts(snapshot: com.zero.babydata.domain.TimerRecordSnapshot?) {
-        val enabled = !timerBusy && !isEditMode && snapshot?.status != com.zero.babydata.domain.TimerStatus.STOPPED
-        listOf(binding.rbTimerLeft, binding.rbTimerRight, binding.rbTimerUnspecified).forEach { it.isEnabled = enabled }
-        val segmented = snapshot != null || editingRecord?.timerData?.let {
-            com.zero.babydata.domain.TimerMetadataCodec.decode(it)?.basis == com.zero.babydata.domain.DurationBasis.SEGMENTED
-        } == true
-        binding.etLeftBreastDuration.isEnabled = !segmented
-        binding.etRightBreastDuration.isEnabled = !segmented
-        snapshot?.feeding?.let { record ->
-            selectedTimerPart = snapshot.part
-            binding.rgTimerPart.check(when (snapshot.part) {
-                com.zero.babydata.domain.TimerPart.LEFT -> com.zero.babycare.R.id.rbTimerLeft
-                com.zero.babydata.domain.TimerPart.RIGHT -> com.zero.babycare.R.id.rbTimerRight
-                else -> com.zero.babycare.R.id.rbTimerUnspecified
-            })
-            val left = DateUtils.millisecondsToMinutes(record.feedingDurationBreastLeft).toString()
-            val right = DateUtils.millisecondsToMinutes(record.feedingDurationBreastRight).toString()
-            leftDurationInput = RecordNumberInput("min").withOriginal(left, record.feedingDurationBreastLeft)
-            rightDurationInput = RecordNumberInput("min").withOriginal(right, record.feedingDurationBreastRight)
-            binding.etLeftBreastDuration.setText(left)
-            binding.etRightBreastDuration.setText(right)
-        }
-    }
-
-    /** 写入完成后才渲染计时状态，失败保持原片段并显示可重试错误。 */
-    private fun observePersistentTimer() {
-        launchInLifecycle {
-            vm.timer.state.collect { state ->
-                if (isEditMode || isHidden || state.babyId != currentDraftBabyId()) return@collect
-                timerBusy = state.busy
-                if (!state.busy) {
-                    isProgrammaticChange = true
-                    renderPersistentSnapshot(state.snapshot, force = state.errorRes != null)
-                    isProgrammaticChange = false
-                    state.errorRes?.let {
-                        discardPending = false
-                        ToastUtils.showShort(getString(it))
-                        vm.timer.clearError()
-                    }
-                }
-                renderInputFreeze()
-                if (!state.busy && state.errorRes == null && discardPending && state.snapshot == null) {
-                    discardPending = false
-                    resetPage()
-                }
-                val snapshot = state.snapshot
-                if (!state.busy && snapshot?.metadata?.requiresReview == true &&
-                    snapshot.ref.revision != reviewRevision) {
-                    reviewRevision = snapshot.ref.revision
-                    timerController?.showReviewConfirmation {
-                        if (vm.timer.state.value.snapshot?.ref == snapshot.ref) vm.timer.acknowledgeReview()
-                    }
-                }
-
-            }
-        }
-    }
-
-    /** 相同版本的恢复/错误重发不覆盖编辑；新版本最后叠回未完成原文。 */
-    private fun renderPersistentSnapshot(snapshot: com.zero.babydata.domain.TimerRecordSnapshot?, force: Boolean = false) {
-        if (snapshot == null) {
-            timerController?.renderPersistent(null)
-            renderedTimerRef = null
-            renderTimerParts(null)
-            return
-        }
-        if (!force && renderedTimerRef == snapshot.ref && pendingTimerRawDraft == null) return
-        val panel = binding.timerPanel
-        val draft = pendingTimerRawDraft?.takeIf { it.getString("ongoing_session_id") == snapshot.ref.sessionId }
-        val startRaw = if (draft?.getLong("start") == 0L) draft.getString("start_raw")
-            else panel.startInput.text.toString().takeIf { !panel.startInput.hasValidTime() && it.isNotBlank() }
-        val endRaw = if (draft?.getLong("end") == 0L &&
-            (draft.getString("end_raw").orEmpty().isNotBlank() || draft.getLong("pause_end") > 0L)) draft.getString("end_raw")
-            else panel.endInput.text.toString().takeIf { !panel.endInput.hasValidTime() && it.isNotBlank() }
-        timerController?.renderPersistent(snapshot)
-        renderTimerParts(snapshot)
-        renderedTimerRef = snapshot.ref
-        pendingTimerRawDraft = null
-        startRaw?.let { panel.startInput.restoreInputState(0L, it) }
-        endRaw?.let { panel.endInput.restoreInputState(0L, it) }
-    }
-
-    private fun setupTimerController() {
-        timerController = RecordTimerController(
-            context = requireContext(),
-            timerView = binding.timerPanel.timerView,
-            startInput = binding.timerPanel.startInput,
-            endInput = binding.timerPanel.endInput,
-            startPicker = binding.timerPanel.startPicker,
-            endPicker = binding.timerPanel.endPicker,
-            config = RecordTimerController.Config(
-                invalidEndTimeMessageRes = R.string.end_time_must_after_start,
-                mode = TimerMode.FEEDING,
-                persistent = true,
-                shouldIgnoreInput = { isProgrammaticChange },
-                durationPreview = { start, end ->
-                    CompletedTimerDurationPreview.calculate(editingRecord?.timerData, start, end)
-                        ?.onSuccess(::renderEditedTimerParts)?.map { it.durationMs }
-                }
-            ),
-            callbacks = RecordTimerController.Callbacks(
-                onStartTimeChanged = { startTime ->
-                    markAsUnsaved()
-                    if (!isEditMode && timerController?.ongoingSessionId != null) vm.timer.editStart(startTime)
-                },
-                onEndTimeChanged = { endTime ->
-                    markAsUnsaved()
-                    if (!isEditMode && timerController?.ongoingSessionId != null && endTime != null) vm.timer.editEnd(endTime)
-                },
-                onTimerStart = { startTime ->
-                    if (!isEditMode) currentDraftBabyId()?.let { babyId ->
-                        vm.timer.startFeeding(FeedingRecord(babyId = babyId, feedingType = selectedFeedingType.type, feedingStart = startTime, note = binding.etNote.text.toString(), createdAt = System.currentTimeMillis()), timerController?.isStartTimeAutomatic == true, selectedTimerPart)
-                    }
-                },
-                onTimerResume = { if (!isEditMode) vm.timer.resume() },
-                onTimerPause = { if (!isEditMode) vm.timer.pause() },
-                onDirty = { markAsUnsaved() }
-            )
-        )
-    }
-
-    /** 日期预览与正式保存使用同一片段汇总，左右只读值也同步刷新。 */
-    private fun renderEditedTimerParts(preview: CompletedTimerDurationPreview.Value) {
-        val previous = isProgrammaticChange
-        isProgrammaticChange = true
-        val left = DateUtils.millisecondsToMinutes(preview.leftMs).toString()
-        val right = DateUtils.millisecondsToMinutes(preview.rightMs).toString()
-        leftDurationInput = RecordNumberInput("min").withOriginal(left, preview.leftMs)
-        rightDurationInput = RecordNumberInput("min").withOriginal(right, preview.rightMs)
-        binding.etLeftBreastDuration.setText(left)
-        binding.etRightBreastDuration.setText(right)
-        isProgrammaticChange = previous
-    }
-
+    // ---------------------------------------------------------------- 初始化
 
     private fun setupToolbar() {
-        binding.btn.showBackButton {
-            handleBack()
-        }
-        updateToolbarAction()
+        binding.toolbar.title = getString(R.string.feeding)
+        binding.toolbar.showBackButton { handleBack() }
     }
 
-    private fun updateToolbarAction() {
-        if (!isEditMode) {
-            if (vm.timer.state.value.snapshot == null) binding.btn.hideAction()
-            else {
-                val label = getString(R.string.timer_discard)
-                binding.btn.setActions(listOf(ToolbarAction(text = label, contentDescription = label,
-                    enabled = !timerBusy && !mutationInProgress))) {
-                    val expectedSession = timerController?.ongoingSessionId
-                    BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.timer_discard),
-                        getString(R.string.timer_discard_confirm), getString(R.string.timer_discard), getString(R.string.cancel),
-                        onConfirm = {
-                            if (expectedSession == timerController?.ongoingSessionId && !isHidden) {
-                                discardPending = true
-                                vm.timer.discard()
-                            }
-                        })
+    private fun setupTypeChips() {
+        TYPES.forEach { type ->
+            binding.typeChips.addView(Chip(requireContext()).apply {
+                id = View.generateViewId()
+                tag = type
+                text = getString(type.displayNameResId)
+                isCheckable = true
+            })
+        }
+        binding.typeChips.setOnCheckedStateChangeListener { group, ids ->
+            if (programmatic) return@setOnCheckedStateChangeListener
+            val type = ids.firstOrNull()?.let { group.findViewById<Chip>(it).tag as FeedingType }
+                ?: return@setOnCheckedStateChangeListener
+            selectedType = type
+            typeChosen = true
+            render()
+        }
+        binding.btnTypeLocked.setOnGuardedClickListener { openTypeChoice() }
+    }
+
+    private fun setupTimer() {
+        with(binding.timerSection) {
+            tone = CategoryIconView.Tone.FEEDING
+            longThresholdMs = LONG_FEEDING_MS
+            listener = object : TimerSectionView.Listener {
+                override fun onStartAtClick() {
+                    val snapshot = snapshot() ?: return
+                    if (snapshot.status == TimerStatus.STOPPED) openTimes(snapshot.metadata.requiresReview)
+                    else openTimerPicker(start = true)
+                }
+
+                override fun onSideClick(part: TimerPart) {
+                    if (busy()) return
+                    val snapshot = snapshot()
+                    when {
+                        snapshot == null -> startTimer(part)
+                        snapshot.metadata.requiresReview -> openTimes(review = true)
+                        snapshot.status == TimerStatus.RUNNING || snapshot.status == TimerStatus.PAUSED -> vm.timer.switchPart(part)
+                        else -> Unit
+                    }
+                }
+
+                override fun onReviewClick() = openTimes(review = true)
+
+                override fun onAdjustEndClick() = openTimerPicker(start = false)
+            }
+        }
+        binding.btnBackfill.setOnClickListener {
+            backfillOpen = true
+            render()
+            binding.rowBackfillLeft.editText.requestFocus()
+        }
+    }
+
+    private fun setupForms() {
+        // 行内输入框的 id 是运行时生成的，系统按位置找「下一项」时会跳过半截露出的右侧行：显式连起来。
+        linkNext(binding.rowBackfillLeft, binding.rowBackfillRight)
+        linkNext(binding.rowEditLeft, binding.rowEditRight)
+        listOf(binding.rowBackfillLeft, binding.rowBackfillRight).forEach { row ->
+            row.editText.doAfterTextChanged {
+                if (programmatic) return@doAfterTextChanged
+                row.setError(null)
+                markDirty()
+                renderBackfillStart()
+            }
+        }
+        binding.rowBackfillStart.setOnClickListener { openFormPicker(DIALOG_BACKFILL_START) }
+        binding.rowEditStart.setOnClickListener { openFormPicker(DIALOG_EDIT_START) }
+        binding.rowEditEnd.setOnClickListener { openFormPicker(DIALOG_EDIT_END) }
+        binding.rowUntimedTime.setOnClickListener { openFormPicker(DIALOG_UNTIMED_TIME) }
+        listOf(binding.rowEditLeft, binding.rowEditRight, binding.rowTimedNote, binding.rowOtherName, binding.rowUntimedNote)
+            .forEach { row ->
+                row.editText.doAfterTextChanged {
+                    if (programmatic) return@doAfterTextChanged
+                    row.setError(null)
+                    markDirty()
+                    if (row === binding.rowEditLeft || row === binding.rowEditRight) renderEditTotal()
                 }
             }
+        binding.rowMixedAmount.onChanged = { if (!programmatic) markDirty() }
+        with(binding.formulaForm) {
+            setSurface(FormulaFormView.Surface.PAGE)
+            setSaveButtonVisible(false)
+            onChanged = { if (!programmatic) markDirty() }
+            onTimeClick = { openFormPicker(DIALOG_FORMULA_TIME) }
+        }
+        binding.solidForm.onChanged = { if (!programmatic) markDirty() }
+    }
+
+    private fun observeData(baby: Int) {
+        if (isEdit) {
+            observeRecordRead(vm.editedRecord, accepts = { it.recordId == editRecordId && it.draftId == draftId }) { _, record ->
+                if (record == null || record.babyId != baby) {
+                    mainVm.navigateBack()
+                    return@observeRecordRead
+                }
+                val first = editingRecord == null
+                editingRecord = record
+                if (first) fillEdit(record)
+                render()
+                reopenPendingDialog()
+            }
+            if (editingRecord == null) vm.loadFeedingRecordById(EditRecordKey(requireNotNull(editRecordId), baby, draftId))
+            else reopenPendingDialog()
+        } else {
+            vm.observeTimer(baby)
+            launchInLifecycle {
+                combine(vm.timer.state, vm.timerLoaded) { state, loaded -> state to loaded }.collect { (state, loaded) ->
+                    if (state.babyId != baby) return@collect
+                    state.errorRes?.let {
+                        showMessage(it)
+                        vm.timer.clearError()
+                    }
+                    prefillFromSession(state.snapshot)
+                    render()
+                    timesSheet?.let { sheet -> state.snapshot?.let(sheet::update) ?: sheet.dismiss() }
+                    if (loaded) reopenPendingDialog()
+                }
+            }
+            vm.loadLastFeedingRecord(baby)
+            observeRecordRead(vm.lastRecord, accepts = { it == baby }) { _, record -> onLastRecord(record) }
+            observeRecordRead(vm.lastBreastSide, accepts = { it == baby }) { _, side ->
+                binding.timerSection.lastUsedSide = side
+                render()
+            }
+        }
+        vm.loadFormulaHistory(baby)
+        observeRecordRead(vm.formulaHistory, accepts = { it == baby }) { _, history -> binding.formulaForm.bind(history) }
+        launchInLifecycle { vm.mutation.state.collect(::onMutationState) }
+    }
+
+    // ---------------------------------------------------------------- 渲染
+
+    private fun snapshot(): TimerRecordSnapshot? =
+        if (isEdit) null else vm.timer.state.value.takeIf { it.babyId == babyId }?.snapshot
+
+    /** 计时命令写库中或正在保存：点击不响应（不变灰，免得毫秒级的写入让界面闪一下）。 */
+    private fun busy(): Boolean = (!isEdit && vm.timer.state.value.busy) || vm.mutation.isPending
+
+    private fun currentType(snapshot: TimerRecordSnapshot? = snapshot()): FeedingType =
+        snapshot?.let { FeedingType.fromType(it.feedingType) } ?: selectedType
+
+    private fun render() {
+        if (view == null) return
+        val snapshot = snapshot()
+        val timing = snapshot != null
+        val type = currentType(snapshot)
+        val timed = type.isTimed()
+        // 第一次从 Room 读到计时状态前先不画计时区，免得在「未开始」和「进行中」之间闪一下。
+        val ready = isEdit || vm.timerLoaded.value
+        with(binding) {
+            typeChipsScroll.isVisible = !timing && !isEdit && ready
+            btnTypeLocked.isVisible = (timing || isEdit) && ready
+            btnTypeLocked.text = getString(type.displayNameResId)
+            val switchable = typeOptions(type).size > 1 && (isEdit || snapshot?.status != TimerStatus.STOPPED)
+            btnTypeLocked.isClickable = switchable
+            btnTypeLocked.icon =
+                if (switchable) ContextCompat.getDrawable(requireContext(), R.drawable.ic_sym_chevron_right) else null
+
+            timerSection.isVisible = ready && !isEdit && (timing || timed)
+            timerSection.showSides = timed
+            timerSection.render(snapshot, interactive = !busy())
+
+            btnBackfill.isVisible = ready && !isEdit && !timing && timed && !backfillOpen
+            groupBackfill.isVisible = !isEdit && !timing && timed && backfillOpen
+            if (groupBackfill.isVisible) renderBackfillStart()
+
+            groupEditTimes.isVisible = isEdit && timed && editingRecord != null
+            if (groupEditTimes.isVisible) renderEditTimes() else tvEditTotal.isVisible = false
+
+            groupMixedAmount.isVisible = ready && type == FeedingType.MIXED && (!isEdit || editingRecord != null)
+            groupTimedNote.isVisible = when {
+                isEdit -> timed && editingRecord != null
+                timing -> snapshot?.status == TimerStatus.STOPPED
+                else -> timed && backfillOpen
+            }
+            val formReady = !timing && (!isEdit || editingRecord != null)
+            formulaForm.isVisible = formReady && type == FeedingType.FORMULA
+            solidForm.isVisible = formReady && type == FeedingType.SOLID_FOOD
+            groupOther.isVisible = formReady && type == FeedingType.OTHER
+            groupUntimed.isVisible = formReady && (type == FeedingType.SOLID_FOOD || type == FeedingType.OTHER)
+            rowUntimedTime.value = untimedTime?.let { RecordTimeText.dayTime(requireContext(), it) }
+                ?: getString(R.string.time_chip_now)
+        }
+        renderActions(snapshot, type, ready)
+        renderDestructive(snapshot)
+        syncBackInterception()
+    }
+
+    private data class Action(val textRes: Int, val iconRes: Int?)
+
+    private fun renderActions(snapshot: TimerRecordSnapshot?, type: FeedingType, ready: Boolean) {
+        val save = Action(R.string.save, R.drawable.ic_sym_check)
+        val endAndSave = Action(R.string.timer_end_and_save, R.drawable.ic_sym_check)
+        val (secondary, primary) = when {
+            !ready -> null to null
+            isEdit -> null to save.takeIf { editingRecord != null }
+            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_pause, R.drawable.ic_sym_pause) to endAndSave
+            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_resume, R.drawable.ic_sym_play) to endAndSave
+            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to save
+            snapshot != null -> null to null
+            type.isTimed() -> null to save.takeIf { backfillOpen }
+            else -> null to save
+        }
+        binding.actionBar.isVisible = primary != null || secondary != null
+        bindAction(binding.btnSecondary, secondary)
+        bindAction(binding.btnPrimary, primary)
+    }
+
+    private fun bindAction(button: MaterialButton, action: Action?) {
+        button.isVisible = action != null
+        action ?: return
+        button.setText(action.textRes)
+        button.icon = action.iconRes?.let { ContextCompat.getDrawable(requireContext(), it) }
+    }
+
+    private fun renderDestructive(snapshot: TimerRecordSnapshot?) {
+        val label = when {
+            isEdit && editingRecord != null -> R.string.delete_record
+            snapshot != null -> R.string.timer_discard
+            else -> null
+        }
+        binding.btnDestructive.isVisible = label != null
+        label?.let(binding.btnDestructive::setText)
+    }
+
+    /** 补记的开始时间：没选过就显示按分钟倒推出来的时间，分钟一改跟着变。 */
+    private fun renderBackfillStart() {
+        val start = backfillStart ?: (System.currentTimeMillis() - backfillMinutes() * MINUTE_MS)
+        binding.rowBackfillStart.value = RecordTimeText.dayTime(requireContext(), start)
+    }
+
+    private fun renderEditTimes() {
+        binding.rowEditStart.value = RecordTimeText.dayTime(requireContext(), editStart)
+        binding.rowEditEnd.value = RecordTimeText.dayTime(requireContext(), editEnd)
+        // 计时记下的分段由片段推算，两侧分钟只读，改起止时间时一起预览。
+        val segmented = segmented()
+        listOf(binding.rowEditLeft, binding.rowEditRight).forEach { row ->
+            row.isEnabled = !segmented
+            row.editText.isEnabled = !segmented
+        }
+        editPreview()?.let { preview ->
+            programmatic = true
+            binding.rowEditLeft.value = minutesText(preview.leftMs)
+            binding.rowEditRight.value = minutesText(preview.rightMs)
+            programmatic = false
+        }
+        renderEditTotal()
+    }
+
+    private fun renderEditTotal() {
+        val duration = editDuration()
+        binding.tvEditTotal.text = duration?.let { getString(R.string.timer_total_format, DurationText.precise(requireContext(), it)) }
+        binding.tvEditTotal.isVisible = binding.groupEditTimes.isVisible && duration != null
+    }
+
+    // ---------------------------------------------------------------- 数据回来
+
+    private fun onLastRecord(record: FeedingRecord?) {
+        // 「记住上次的选择」：没从首页带方式、用户也没点过时，按上次记录的方式选中。
+        if (!typeChosen && !dirty && record != null && snapshot() == null) {
+            selectedType = FeedingType.fromType(record.feedingType)
+            checkTypeChip(selectedType)
+        }
+        render()
+    }
+
+    /** 计时中的备注和混合奶量：每个计时会话从记录里回填一次。 */
+    private fun prefillFromSession(snapshot: TimerRecordSnapshot?) {
+        val session = snapshot?.ref?.sessionId ?: return
+        if (prefilledSession == session) return
+        prefilledSession = session
+        val record = snapshot.feeding ?: return
+        programmatic = true
+        binding.rowTimedNote.value = record.note
+        binding.rowMixedAmount.setAmountMl(record.feedingAmount)
+        programmatic = false
+    }
+
+    private fun fillEdit(record: FeedingRecord) {
+        programmatic = true
+        selectedType = FeedingType.fromType(record.feedingType)
+        when (selectedType) {
+            FeedingType.BREAST, FeedingType.MIXED -> {
+                editStart = record.feedingStart
+                editEnd = record.feedingEnd.takeIf { it > 0L } ?: record.feedingStart
+                val left = minutesText(record.feedingDurationBreastLeft)
+                val right = minutesText(record.feedingDurationBreastRight)
+                leftInput = RecordNumberInput(MINUTE_UNIT).withOriginal(left, record.feedingDurationBreastLeft)
+                rightInput = RecordNumberInput(MINUTE_UNIT).withOriginal(right, record.feedingDurationBreastRight)
+                binding.rowEditLeft.value = left
+                binding.rowEditRight.value = right
+                binding.rowTimedNote.value = record.note
+                binding.rowMixedAmount.setAmountMl(record.feedingAmount)
+            }
+            FeedingType.FORMULA -> binding.formulaForm.fill(record.feedingAmount, record.feedingStart, record.note)
+            FeedingType.SOLID_FOOD, FeedingType.OTHER -> {
+                binding.solidForm.fill(record)
+                binding.rowOtherName.value = record.foodName.orEmpty()
+                untimedTime = record.feedingStart
+                binding.rowUntimedNote.value = record.note
+            }
+        }
+        programmatic = false
+    }
+
+    // ---------------------------------------------------------------- 计时命令
+
+    private fun startTimer(part: TimerPart) {
+        val baby = babyId ?: return
+        val now = System.currentTimeMillis()
+        backfillOpen = false
+        vm.timer.startFeeding(FeedingRecord(babyId = baby, feedingType = selectedType.type, feedingStart = now,
+            feedingAmount = binding.rowMixedAmount.amountMl().takeIf { selectedType == FeedingType.MIXED },
+            createdAt = now), automaticStart = true, part = part)
+    }
+
+    private fun onPrimary() {
+        if (busy()) return
+        val snapshot = snapshot()
+        when {
+            isEdit -> saveEdit()
+            snapshot != null -> when {
+                snapshot.metadata.requiresReview -> openTimes(review = true)
+                // 待保存态已经显示了起止时间和「时间对吗？」，这时点「保存」就照实保存。
+                else -> saveTimer(snapshot, allowLong = snapshot.status == TimerStatus.STOPPED)
+            }
+            selectedType.isTimed() -> saveBackfill()
+            else -> saveUntimed()
+        }
+    }
+
+    private fun onSecondary() {
+        if (busy()) return
+        val snapshot = snapshot() ?: return
+        when (snapshot.status) {
+            TimerStatus.RUNNING -> vm.timer.pause()
+            TimerStatus.PAUSED -> if (snapshot.metadata.requiresReview) openTimes(review = true) else vm.timer.resume()
+            TimerStatus.STOPPED -> openTimes(review = snapshot.metadata.requiresReview)
+            TimerStatus.COMPLETED -> Unit
+        }
+    }
+
+    private fun confirmDiscardTimer() {
+        val session = snapshot()?.ref?.sessionId ?: return
+        dialogs.show(DIALOG_DISCARD_TIMER) {
+            BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(R.string.timer_discard),
+                content = getString(R.string.timer_discard_confirm),
+                confirmText = getString(R.string.timer_discard),
+                onConfirm = { if (snapshot()?.ref?.sessionId == session) vm.timer.discard() },
+                isDestructive = true
+            )
+        }
+    }
+
+    /** 母乳 ↔ 混合（计时中、编辑计时记录），配方奶 / 辅食 / 其他之间（编辑瞬时记录）。 */
+    private fun openTypeChoice() {
+        val current = currentType()
+        val options = typeOptions(current)
+        if (options.size <= 1) return
+        dialogs.show(DIALOG_TYPE) {
+            BabyCareChoiceSheet.show(
+                context = requireContext(),
+                title = getString(R.string.feeding_type),
+                options = options.map { ChoiceOption(it, getString(it.displayNameResId)) },
+                selectedValue = current,
+                onSelected = { type -> changeType(type) }
+            )
+        }
+    }
+
+    private fun changeType(type: FeedingType) {
+        if (type == currentType()) return
+        if (snapshot() != null) {
+            vm.timer.updateFeedingType(type.type)
+        } else {
+            selectedType = type
+            markDirty()
+            render()
+        }
+    }
+
+    // ---------------------------------------------------------------- 时间面板
+
+    /** 计时中「开始于 ›」和超时提示的「调整结束时间」：直接弹滚轮，改完写库。 */
+    private fun openTimerPicker(start: Boolean) {
+        val snapshot = snapshot() ?: return
+        val session = snapshot.ref.sessionId
+        val now = System.currentTimeMillis()
+        val segments = snapshot.metadata.segments
+        dialogs.show(if (start) DIALOG_TIMER_START else DIALOG_TIMER_END) {
+            BabyCareDateTimeSheet.show(
+                context = requireContext(),
+                title = getString(if (start) R.string.start_time else R.string.endTime),
+                initialTime = if (start) snapshot.startAt else snapshot.endAt ?: now,
+                mode = DateTimeMode.DAY_CHIP_TIME,
+                minTime = if (start) null else segments.lastOrNull()?.startAt,
+                // 开始时间不能晚于第一段的结束（或现在），再晚就把已记下的片段吞掉了。
+                maxTime = if (start) minOf(now, segments.firstOrNull()?.endAt ?: now) else now,
+                onConfirm = { time ->
+                    if (snapshot()?.ref?.sessionId == session) {
+                        if (start) vm.timer.editStart(time) else vm.timer.editEnd(time)
+                    }
+                }
+            )
+        }
+    }
+
+    /** 待保存的「调整时间」和待核对的「核对」：开始、结束两行的面板。 */
+    private fun openTimes(review: Boolean, state: Bundle? = null) {
+        val snapshot = snapshot() ?: return
+        val session = snapshot.ref.sessionId
+        fun sameSession() = snapshot()?.ref?.sessionId == session
+        var sheet: TimerTimesSheet? = null
+        dialogs.show(DIALOG_TIMES, argsProvider = { (sheet?.state() ?: Bundle()).apply { putBoolean(ARG_REVIEW, review) } }) {
+            TimerTimesSheet.show(requireContext(), review, snapshot, state, TimerTimesSheet.Callbacks(
+                onEditStart = { if (sameSession()) vm.timer.editStart(it) },
+                onEditEnd = { if (sameSession()) vm.timer.editEnd(it) },
+                onConfirmReview = { if (sameSession()) vm.timer.acknowledgeReview() }
+            )).also { opened ->
+                sheet = opened
+                timesSheet = opened
+                opened.setOnDismissListener { if (timesSheet === opened) timesSheet = null }
+            }
+        }
+    }
+
+    /** 补记、编辑和辅食 / 其他 / 配方奶表单里的时间行。 */
+    private fun openFormPicker(key: String) {
+        val now = System.currentTimeMillis()
+        val (title, initial) = when (key) {
+            DIALOG_BACKFILL_START -> R.string.start_time to (backfillStart ?: (now - backfillMinutes() * MINUTE_MS))
+            DIALOG_EDIT_START -> R.string.start_time to editStart
+            DIALOG_EDIT_END -> R.string.endTime to editEnd
+            DIALOG_FORMULA_TIME -> R.string.record_time_label to binding.formulaForm.pickerInitialTime()
+            else -> R.string.record_time_label to (untimedTime ?: now)
+        }
+        dialogs.show(key) {
+            BabyCareDateTimeSheet.show(
+                context = requireContext(),
+                title = getString(title),
+                initialTime = initial,
+                mode = DateTimeMode.DAY_CHIP_TIME,
+                minTime = if (key == DIALOG_EDIT_END) editStart else null,
+                maxTime = if (key == DIALOG_EDIT_START) minOf(now, editEnd) else now,
+                onConfirm = { time -> onFormTimePicked(key, time) }
+            )
+        }
+    }
+
+    private fun onFormTimePicked(key: String, time: Long) {
+        when (key) {
+            DIALOG_BACKFILL_START -> {
+                backfillStart = time
+                binding.rowBackfillStart.setError(null)
+            }
+            DIALOG_EDIT_START -> {
+                editStart = time
+                binding.rowEditStart.setError(null)
+            }
+            DIALOG_EDIT_END -> {
+                editEnd = time
+                binding.rowEditEnd.setError(null)
+            }
+            DIALOG_FORMULA_TIME -> binding.formulaForm.setExactTime(time)
+            else -> untimedTime = time
+        }
+        markDirty()
+        render()
+    }
+
+    private fun reopenPendingDialog() {
+        val (key, args) = pendingDialog ?: return
+        pendingDialog = null
+        when (key) {
+            DIALOG_TIMES -> openTimes(args?.getBoolean(ARG_REVIEW) == true, args)
+            DIALOG_TIMER_START -> openTimerPicker(start = true)
+            DIALOG_TIMER_END -> openTimerPicker(start = false)
+            DIALOG_TYPE -> openTypeChoice()
+            DIALOG_DISCARD_TIMER -> confirmDiscardTimer()
+            DIALOG_DISCARD_CHANGES -> confirmDiscardChanges()
+            DIALOG_BACKFILL_START, DIALOG_EDIT_START, DIALOG_EDIT_END, DIALOG_UNTIMED_TIME, DIALOG_FORMULA_TIME ->
+                openFormPicker(key)
+        }
+    }
+
+    // ---------------------------------------------------------------- 保存
+
+    private fun target(baby: Int) = RecordMutationController.Target(
+        draftId, baby, editRecordId, PageStackNavigator.targetOf(this) ?: NavTarget.FeedingRecord(), NavTarget.Dashboard
+    )
+
+    private fun saveTimer(snapshot: TimerRecordSnapshot, allowLong: Boolean) {
+        val baby = babyId ?: return
+        val base = snapshot.feeding ?: return
+        val (amount, note) = timerInputs(snapshot, base)
+        vm.save(base.copy(note = note, feedingAmount = amount), target(baby), sessionId = snapshot.ref.sessionId,
+            allowLong = allowLong)
+    }
+
+    /** 页面上计时会话的奶量（只有混合）和备注（只在待保存时可填）；其余沿用计时草稿里的值。 */
+    private fun timerInputs(snapshot: TimerRecordSnapshot, base: FeedingRecord): Pair<Int?, String> {
+        val amount = if (FeedingType.fromType(snapshot.feedingType) == FeedingType.MIXED) binding.rowMixedAmount.amountMl()
+            else base.feedingAmount
+        val note = if (binding.groupTimedNote.isVisible) noteOf(binding.rowTimedNote) else base.note
+        return amount to note
+    }
+
+    /** 离开页面或退到后台时，把还没写进计时草稿的奶量和备注补写进去。 */
+    private fun persistTimerInputs() {
+        if (view == null || isEdit || committed || busy()) return
+        val snapshot = snapshot() ?: return
+        if (snapshot.status == TimerStatus.COMPLETED) return
+        val base = snapshot.feeding ?: return
+        val (amount, note) = timerInputs(snapshot, base)
+        if (amount != base.feedingAmount || note != base.note) vm.timer.updateFeedingInputs(amount, note)
+    }
+
+    /** 补记：开始时间 + 左右分钟，结束 = 开始 + 两侧之和。 */
+    private fun saveBackfill() {
+        val baby = babyId ?: return
+        val left = minutesOf(binding.rowBackfillLeft)
+        val right = minutesOf(binding.rowBackfillRight)
+        if (left + right <= 0) {
+            showFieldError(binding.rowBackfillLeft, R.string.breast_minutes_required)
             return
         }
-        val label = getString(R.string.delete_record)
-        binding.btn.setActions(
-            listOf(
-                ToolbarAction(
-                    text = label,
-                    contentDescription = label,
-                    enabled = !mutationInProgress && editingRecord != null
-                )
-            )
-        ) { showDeleteConfirmDialog() }
+        val total = (left + right) * MINUTE_MS
+        val now = System.currentTimeMillis()
+        val start = backfillStart ?: (now - total)
+        if (start + total > now) {
+            showFieldError(binding.rowBackfillStart, R.string.backfill_ends_in_future)
+            return
+        }
+        vm.save(FeedingRecord(babyId = baby, feedingType = selectedType.type, feedingStart = start, feedingEnd = start + total,
+            feedingDuration = total, feedingDurationBreastLeft = left * MINUTE_MS, feedingDurationBreastRight = right * MINUTE_MS,
+            feedingAmount = binding.rowMixedAmount.amountMl().takeIf { selectedType == FeedingType.MIXED },
+            note = noteOf(binding.rowTimedNote), createdAt = now), target(baby))
     }
 
-    /**
-     * 设置保存按钮
-     */
-    private fun setupSaveButton() {
-        binding.tvSave.setOnClickListener {
-            saveRecord()
+    /** 配方奶、辅食、其他：只记时间（结束时间为 0，按发生时刻统计）。 */
+    private fun saveUntimed() {
+        val baby = babyId ?: return
+        val now = System.currentTimeMillis()
+        val record = buildUntimed(FeedingRecord(babyId = baby, createdAt = now), selectedType, now) ?: return
+        vm.save(record, target(baby))
+    }
+
+    private fun buildUntimed(base: FeedingRecord, type: FeedingType, now: Long): FeedingRecord? {
+        val record = when (type) {
+            FeedingType.FORMULA -> binding.formulaForm.currentInput().let { input ->
+                base.copy(feedingStart = input.time, feedingAmount = input.amountMl, note = input.note,
+                    solidFoodType = null, foodName = null, isFirstTime = false)
+            }
+            FeedingType.SOLID_FOOD -> binding.solidForm.values().let { values ->
+                base.copy(feedingStart = untimedTime ?: now, solidFoodType = values.subtype, foodName = values.foodName,
+                    feedingAmount = values.amount, isFirstTime = values.firstTime, note = noteOf(binding.rowUntimedNote))
+            }
+            FeedingType.OTHER -> base.copy(feedingStart = untimedTime ?: now,
+                foodName = binding.rowOtherName.value?.toString()?.trim()?.takeIf { it.isNotEmpty() },
+                feedingAmount = null, solidFoodType = null, isFirstTime = false, note = noteOf(binding.rowUntimedNote))
+            else -> return null
+        }
+        return record.copy(feedingType = type.type, feedingEnd = 0L, feedingDuration = 0L,
+            feedingDurationBreastLeft = 0L, feedingDurationBreastRight = 0L,
+            timerData = TimerMetadataCodec.encode(TimerMetadata(basis = DurationBasis.UNMEASURED)))
+    }
+
+    private fun saveEdit() {
+        val original = editingRecord ?: return
+        val baby = babyId ?: return
+        val record = buildEdit(original, validate = true) ?: return
+        vm.save(record, target(baby), originalRecord = original)
+    }
+
+    /** 按编辑表单拼出整条记录；[validate] 为 true 时把问题标在对应的行上并返回 null。 */
+    private fun buildEdit(original: FeedingRecord, validate: Boolean): FeedingRecord? {
+        val type = selectedType
+        if (!type.isTimed()) return buildUntimed(original, type, System.currentTimeMillis())
+        if (validate && editEnd <= editStart && !segmented()) {
+            showFieldError(binding.rowEditEnd, R.string.end_time_must_after_start)
+            return null
+        }
+        val preview = editPreview()
+        val left = preview?.leftMs ?: leftInput.durationMillis(binding.rowEditLeft.value?.toString().orEmpty())
+        val right = preview?.rightMs ?: rightInput.durationMillis(binding.rowEditRight.value?.toString().orEmpty())
+        return original.copy(feedingType = type.type, feedingStart = editStart, feedingEnd = editEnd,
+            feedingDuration = preview?.durationMs ?: (editEnd - editStart), feedingDurationBreastLeft = left,
+            feedingDurationBreastRight = right,
+            feedingAmount = if (type == FeedingType.MIXED) binding.rowMixedAmount.amountMl() else null,
+            note = noteOf(binding.rowTimedNote), solidFoodType = null, foodName = null, isFirstTime = false)
+    }
+
+    private fun deleteRecord() {
+        val record = editingRecord ?: return
+        val baby = babyId ?: return
+        vm.delete(record, target(baby))
+    }
+
+    private fun onMutationState(state: RecordMutationController.State) {
+        render()
+        if (state !is RecordMutationController.State.Finished) return
+        // 别的页面实例留下的结果（离开后才写完）照样要消费，否则会挡住之后的保存。
+        if (state.target.draftId != draftId) {
+            if (vm.mutation.consume(state)) state.errorRes?.let(::showMessage)
+            return
+        }
+        if (!vm.mutation.consume(state)) return
+        val error = state.errorRes
+        if (error != null) {
+            val row = when (state.field) {
+                RecordMutationController.Field.START -> if (isEdit) binding.rowEditStart else binding.rowBackfillStart
+                RecordMutationController.Field.END -> binding.rowEditEnd
+                RecordMutationController.Field.LEFT_DURATION -> if (isEdit) binding.rowEditLeft else binding.rowBackfillLeft
+                RecordMutationController.Field.RIGHT_DURATION -> if (isEdit) binding.rowEditRight else binding.rowBackfillRight
+                else -> null
+            }
+            if (row != null && row.isShown) showFieldError(row, error) else showMessage(error)
+            return
+        }
+        val activity = activity ?: return
+        if (state.outcome != RecordMutationController.Outcome.HeldForCheck) committed = true
+        when (val outcome = state.outcome) {
+            // 只停下没保存：页面已经是待保存态，超时提示就在环下面。
+            RecordMutationController.Outcome.HeldForCheck -> binding.feedingScroll.smoothScrollTo(0, 0)
+            is RecordMutationController.Outcome.TimerSaved -> {
+                leave()
+                val type = (outcome.record as? StoredRecord.Feeding)?.record?.feedingType ?: FeedingType.BREAST.type
+                RecordFeedback.showTimerSaved(activity, getString(FeedingType.fromType(type).displayNameResId), outcome.durationMs,
+                    RecordUndo.ContinueTimer(TimerRecordKind.FEEDING, outcome.record.babyId, outcome.record.recordId))
+            }
+            is RecordMutationController.Outcome.Added -> {
+                leave()
+                RecordFeedback.showAdded(activity, outcome.record)
+            }
+            is RecordMutationController.Outcome.Edited -> {
+                leave()
+                RecordFeedback.showEdited(activity, outcome.before)
+            }
+            is RecordMutationController.Outcome.Deleted -> {
+                leave()
+                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
+            }
+            null -> leave()
         }
     }
 
-    /**
-     * 处理返回
-     */
+    // ---------------------------------------------------------------- 返回
+
+    override fun interceptsSystemBack(): Boolean = needsDiscardConfirm()
+
     override fun onSystemBackPressed(): Boolean {
         handleBack()
         return true
     }
 
     private fun handleBack() {
-        if (mutationInProgress || sessionChecking || sessionCommitting) {
-            mainVm.navigateTo(getReturnTarget())
-            return
-        }
-        if (hasUnsavedChanges) {
-            showExitConfirmDialog()
-        } else {
-            mainVm.navigateTo(getReturnTarget())
-        }
-    }
-
-    private fun resolveEditMode() {
-        val navTarget = mainVm.navTarget.value as? NavTarget.FeedingRecord
-        editRecordId = navTarget?.editRecordId
-        isEditMode = editRecordId != null
-        if (!isEditMode || editingRecord?.feedingId != editRecordId) {
-            editingRecord = null
-        }
-        applyTimerLockState()
-        updateToolbarAction()
-    }
-
-    private fun applyTimerLockState() {
-        val locked = isEditMode || timerBusy ||
-            vm.timer.state.value.snapshot?.status == com.zero.babydata.domain.TimerStatus.STOPPED ||
-            mutationInProgress || sessionChecking || sessionCommitting || sessionCheckFailed
-        // 锁定交互不调暗整个计时区，避免短暂写入闪动，并保持已停止的时长清晰可读。
-        binding.timerPanel.timerView.isEnabled = !locked
-        binding.timerPanel.timerView.isClickable = !locked
-    }
-
-    private fun loadEditRecord() {
-        val recordId = editRecordId ?: return
-        vm.loadFeedingRecordById(com.zero.babycare.home.record.EditRecordKey(recordId, draftBabyId, draftId))
-    }
-
-    /** 读取结果随 View 生命周期渲染，失败保留输入并允许重试，不由 ViewModel 持有页面回调。 */
-    private fun observeEditRecord() {
-        observeRecordRead(vm.editedRecord,
-            accepts = { it.recordId == editRecordId && it.draftId == draftId && !isHidden }) { key, record ->
-            if (record == null || (key.babyId != null && record.babyId != key.babyId) ||
-                (draftBabyId != null && record.babyId != draftBabyId)) {
-                mainVm.navigateTo(getReturnTarget())
-                return@observeRecordRead
-            }
-            draftBabyId = record.babyId
-            editingRecord = record
-            updateToolbarAction()
-            if (!hasUnsavedChanges) applyRecordToUi(record)
-            else timerController?.updateDurationFromInputs(previewOnly = true)
-        }
-    }
-
-    private fun applyRecordToUi(record: FeedingRecord) {
-        isProgrammaticChange = true
-
-        selectedFeedingType = FeedingType.fromType(record.feedingType)
-        when (selectedFeedingType) {
-            FeedingType.BREAST -> binding.rbBreast.isChecked = true
-            FeedingType.FORMULA -> binding.rbFormula.isChecked = true
-            FeedingType.MIXED -> binding.rbMixed.isChecked = true
-            FeedingType.SOLID_FOOD -> binding.rbSolid.isChecked = true
-            FeedingType.OTHER -> binding.rbOther.isChecked = true
-        }
-        updateFeedingTypeVisibility()
-
-        timerController?.setStartTime(record.feedingStart, notify = false)
-        if (record.feedingEnd > 0L) {
-            timerController?.setEndTime(record.feedingEnd, notify = false)
-            // 初始显示保留有效时长；修改日期后仍通过原片段预览，不补回暂停区间。
-            binding.timerPanel.timerView.showDurationWithoutTimer(record.feedingDuration)
-        } else {
-            timerController?.clearEndTime(notify = false)
-        }
-
-        val leftMinutes = DateUtils.millisecondsToMinutes(record.feedingDurationBreastLeft)
-        val rightMinutes = DateUtils.millisecondsToMinutes(record.feedingDurationBreastRight)
-        // 历史不足一分钟也显示 0，明确清空后才清除原值，避免“原本空白”与清空操作无法区分。
-        binding.etLeftBreastDuration.setText(if (record.feedingDurationBreastLeft > 0) leftMinutes.toString() else "")
-        binding.etRightBreastDuration.setText(if (record.feedingDurationBreastRight > 0) rightMinutes.toString() else "")
-        leftDurationInput = leftDurationInput.withOriginal(binding.etLeftBreastDuration.text.toString(), record.feedingDurationBreastLeft)
-        rightDurationInput = rightDurationInput.withOriginal(binding.etRightBreastDuration.text.toString(), record.feedingDurationBreastRight)
-
-        when (selectedFeedingType) {
-            FeedingType.FORMULA, FeedingType.MIXED -> {
-                val amount = record.feedingAmount
-                if (amount != null) {
-                    val unit = amountInput.unit
-                    val displayValue = UnitConverter.feedingToDisplay(amount, unit)
-                    binding.etFeedingAmount.setText(UnitConverter.formatFeedingAmount(displayValue, unit))
-                } else {
-                    binding.etFeedingAmount.setText("")
-                }
-                amountInput = amountInput.withOriginal(binding.etFeedingAmount.text.toString(), amount)
-            }
-            FeedingType.SOLID_FOOD -> {
-                val solidType = record.solidFoodType
-                if (solidType != null) {
-                    selectedSolidCategory = if (solidType == SolidFoodType.OTHER) {
-                        SolidFoodType.CATEGORY_OTHER
-                    } else {
-                        SolidFoodType.getCategory(solidType)
-                    }
-                    when (selectedSolidCategory) {
-                        SolidFoodType.CATEGORY_STAPLE -> binding.rbSolidStaple.isChecked = true
-                        SolidFoodType.CATEGORY_VEGETABLE -> binding.rbSolidVegetable.isChecked = true
-                        SolidFoodType.CATEGORY_FRUIT -> binding.rbSolidFruit.isChecked = true
-                        SolidFoodType.CATEGORY_PROTEIN -> binding.rbSolidProtein.isChecked = true
-                        SolidFoodType.CATEGORY_DAIRY -> binding.rbSolidDairy.isChecked = true
-                        SolidFoodType.CATEGORY_DRINK -> binding.rbSolidDrink.isChecked = true
-                        SolidFoodType.CATEGORY_SUPPLEMENT -> binding.rbSolidSupplement.isChecked = true
-                        SolidFoodType.CATEGORY_SNACK -> binding.rbSolidSnack.isChecked = true
-                        SolidFoodType.CATEGORY_OTHER -> binding.rbSolidOther.isChecked = true
-                    }
-                    updateSolidSubtypes()
-                    if (selectedSolidCategory != SolidFoodType.CATEGORY_OTHER) {
-                        for (index in 0 until binding.rgSolidSubtype.childCount) {
-                            val radio = binding.rgSolidSubtype.getChildAt(index) as? android.widget.RadioButton
-                            if (radio?.tag == solidType) {
-                                radio.isChecked = true
-                                break
-                            }
-                        }
-                    }
-                    selectedSolidSubtype = solidType
-                }
-
-                binding.etSolidFoodName.setText(record.foodName.orEmpty())
-                binding.etSolidAmount.setText(
-                    record.feedingAmount?.let { String.format(Locale.getDefault(), "%d", it) }.orEmpty()
-                )
-                binding.cbFirstTime.isChecked = record.isFirstTime
-                updateSolidFoodNameVisibility()
-                updateSolidUnit()
-                updateAllergenTip()
-            }
-            FeedingType.OTHER -> {
-                binding.etOtherFoodName.setText(record.foodName.orEmpty())
-            }
-            else -> Unit
-        }
-
-        binding.etNote.setText(record.note)
-
-        hasUnsavedChanges = false
-        isProgrammaticChange = false
+        if (needsDiscardConfirm()) confirmDiscardChanges() else leave()
     }
 
     /**
-     * 保存记录
+     * 新建时填过东西、编辑时确实改了字段才提示放弃。计时中离开不提示：计时已落库，
+     * 页面上的奶量和备注在 [onStop] 写进计时草稿。
      */
-    private fun saveRecord() {
-        if (sessionCheckFailed) {
-            requestSessionRecovery(preserveDraft = true)
-            return
-        }
-        if (sessionChecking || sessionCommitting || timerBusy) return
-        if (vm.mutation.isPending) return
-        if (isEditMode && editingRecord == null) { loadEditRecord(); return }
-        val babyId = currentDraftBabyId()
-        if (babyId == null || babyId < 0) {
-            ToastUtils.showShort(getString(R.string.no_baby_selected))
-            return
-        }
-        if (isEditMode && editingRecord?.babyId != babyId) return
-        clearValidationErrors()
-        if (!binding.timerPanel.startInput.hasValidTime()) {
-            showFieldValidationError(binding.timerPanel.startInput,
-                if (binding.timerPanel.startInput.text.isNullOrBlank()) R.string.start_time_required else R.string.invalid_time)
-            return
-        }
-
-        // 尚未输入完整的时间不能被“保存时自动暂停”覆盖成当前时间。
-        if (!binding.timerPanel.endInput.text.isNullOrBlank() && !binding.timerPanel.endInput.hasValidTime()) {
-            showFieldValidationError(binding.timerPanel.endInput, R.string.invalid_time)
-            return
-        }
-
-        val startTime = binding.timerPanel.startInput.getTimestamp()
-        val endTime = binding.timerPanel.endInput.getTimestamp()
-        doSaveRecord(babyId, startTime, endTime, binding.timerPanel.timerView.getDuration())
+    private fun needsDiscardConfirm(): Boolean {
+        if (view == null || vm.mutation.isPending) return false
+        if (!isEdit) return dirty && snapshot() == null
+        val original = editingRecord ?: return false
+        val built = buildEdit(original, validate = false) ?: return true
+        return built.feedingType != original.feedingType || built.feedingStart != original.feedingStart ||
+            built.feedingEnd != original.feedingEnd ||
+            built.feedingDurationBreastLeft != original.feedingDurationBreastLeft ||
+            built.feedingDurationBreastRight != original.feedingDurationBreastRight ||
+            built.feedingAmount != original.feedingAmount || built.note != original.note ||
+            built.solidFoodType != original.solidFoodType || built.foodName.orEmpty() != original.foodName.orEmpty() ||
+            built.isFirstTime != original.isFirstTime
     }
 
-    /** 确认窗口只展示任务提供的冻结摘要，旋转后仍对应同一次保存。 */
-    private fun observeSaveConfirmation() {
-        launchInLifecycle {
-            var popup: com.zero.components.dialog.BabyCareDialogHandle? = null
-            try {
-                combine(vm.mutation.confirmation, mainVm.navTarget, mainVm.currentBaby) { confirmation, _, _ -> confirmation }.collect { confirmation ->
-                    popup?.dismiss()
-                    popup = null
-                    if (confirmation == null) return@collect
-                    if (!confirmation.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value) || isHidden) {
-                        vm.mutation.answerConfirmation(confirmation.id, false)
-                        return@collect
-                    }
-                    val message = if (confirmation.longDuration) getString(R.string.feeding_duration_too_long)
-                        else getString(R.string.feeding_summary, DateUtils.millisecondsToSmartMinutes(confirmation.duration),
-                            timestampToMMddHHmm(confirmation.start), timestampToMMddHHmm(confirmation.end))
-                    popup = BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.confirm_save), message,
-                        onConfirm = { vm.mutation.answerConfirmation(confirmation.id,
-                            confirmation.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value) && !isHidden) },
-                        onCancel = { vm.mutation.answerConfirmation(confirmation.id, false) },
-                        dismissOnTouchOutside = false, dismissOnBackPressed = false)
-                }
-            } finally { popup?.dismiss() }
+    /** 改了表单：新建时记下「填过东西」，并让 Activity 重新决定返回由谁处理（系统在手势开始前就要知道）。 */
+    private fun markDirty() {
+        dirty = true
+        syncBackInterception()
+    }
+
+    private fun syncBackInterception() {
+        val intercepts = view != null && interceptsSystemBack()
+        if (intercepts == lastInterceptsBack) return
+        lastInterceptsBack = intercepts
+        (activity as? MainActivity)?.onBackInterceptionChanged()
+    }
+
+    private fun confirmDiscardChanges() {
+        dialogs.show(DIALOG_DISCARD_CHANGES) {
+            BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(R.string.discard_changes_title),
+                content = getString(R.string.discard_changes_message),
+                confirmText = getString(R.string.action_discard),
+                onConfirm = { leave() },
+                isDestructive = true
+            )
         }
     }
 
-    /**
-     * 执行保存记录
-     */
-    private fun doSaveRecord(
-        babyId: Int,
-        startTime: Long,
-        endTime: Long,
-        duration: Long
-    ) {
-        if (vm.mutation.isPending || currentDraftBabyId() != babyId) return
-
-        // 获取左右乳房时长（仅母乳喂养时）
-        val leftBreastDuration = if (selectedFeedingType == FeedingType.BREAST) {
-            leftDurationInput.durationMillis(binding.etLeftBreastDuration.text.toString())
-        } else 0L
-
-        val rightBreastDuration = if (selectedFeedingType == FeedingType.BREAST) {
-            rightDurationInput.durationMillis(binding.etRightBreastDuration.text.toString())
-        } else 0L
-        
-        // 获取喂奶量（配方奶/混合喂养时）
-        val feedingAmount = when (selectedFeedingType) {
-            FeedingType.FORMULA, FeedingType.MIXED -> {
-                amountInput.feedingAmount(binding.etFeedingAmount.text.toString())
-            }
-            else -> null
-        }
-        
-        // 获取辅食相关数据
-        val solidFoodType = if (selectedFeedingType == FeedingType.SOLID_FOOD) {
-            selectedSolidSubtype
-        } else null
-        
-        val foodName = when (selectedFeedingType) {
-            FeedingType.SOLID_FOOD -> binding.etSolidFoodName.text.toString().trim().takeIf { it.isNotEmpty() }
-            FeedingType.OTHER -> binding.etOtherFoodName.text.toString().trim().takeIf { it.isNotEmpty() }
-            else -> null
-        }
-        
-        val isFirstTime = if (selectedFeedingType == FeedingType.SOLID_FOOD) {
-            binding.cbFirstTime.isChecked
-        } else false
-        
-        // 辅食的喂食量
-        val solidAmount = if (selectedFeedingType == FeedingType.SOLID_FOOD) {
-            binding.etSolidAmount.text.toString().toIntOrNull()
-        } else null
-
-        val feedingRecord = FeedingRecord().apply {
-            this.feedingId = editingRecord?.feedingId ?: 0
-            this.babyId = babyId
-            this.feedingType = selectedFeedingType.type
-            this.feedingStart = startTime
-            this.feedingEnd = endTime
-            this.feedingDuration = if (endTime == 0L) 0L else duration
-            this.feedingDurationBreastLeft = leftBreastDuration
-            this.feedingDurationBreastRight = rightBreastDuration
-            this.feedingAmount = feedingAmount ?: solidAmount
-            this.solidFoodType = solidFoodType
-            this.foodName = foodName
-            this.isFirstTime = isFirstTime
-            this.note = binding.etNote.text.toString().trim()
-            this.createdAt = editingRecord?.createdAt ?: System.currentTimeMillis()
-            if (endTime == 0L && selectedFeedingType != FeedingType.BREAST) {
-                this.timerData = com.zero.babydata.domain.TimerMetadataCodec.encode(
-                    com.zero.babydata.domain.TimerMetadata(basis = com.zero.babydata.domain.DurationBasis.UNMEASURED))
-            }
-        }
-
-        vm.save(feedingRecord, mutationTarget(babyId),
-            if (isEditMode) null else timerController?.ongoingSessionId,
-            originalRecord = editingRecord)
+    private fun leave() {
+        dirty = false
+        syncBackInterception()
+        dialogs.dismiss()
+        if (view != null) mainVm.navigateBack()
     }
 
-    /** 编辑态允许纠正误记录；删除完成后由变更总线统一刷新依赖数据。 */
-    private fun showDeleteConfirmDialog() {
-        val record = editingRecord ?: return
-        if (vm.mutation.isPending) return
-        val target = mutationTarget(record.babyId)
-        BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(R.string.delete_record),
-            content = getString(R.string.delete_record_confirm),
-            confirmText = getString(R.string.delete_record),
-            cancelText = getString(R.string.cancel),
-            onConfirm = {
-                if (target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value)) {
-                    vm.delete(record.feedingId, target)
-                }
-            }
-        )
-    }
+    // ---------------------------------------------------------------- 重建恢复
 
-    private fun setMutationInProgress(inProgress: Boolean) {
-        mutationInProgress = inProgress
-        renderInputFreeze()
-    }
-
-    private fun renderInputFreeze() {
-        if (view == null) return
-        val inProgress = mutationInProgress || sessionChecking || sessionCommitting || timerBusy
-        // 防重复点击与亮度分离，毫秒级的持久化不应让保存按钮反复变暗、恢复。
-        binding.tvSave.isEnabled = !inProgress
-        val frozen = inProgress || sessionCheckFailed
-        if (frozen) timerController?.dismissPendingUi()
-        formFreeze.render(frozen, binding.cardTimer, binding.cardFeedingContent)
-        if (!frozen) {
-            // 解冻会恢复写入前的 enabled，随后再应用片段汇总的只读约束。
-            val wasProgrammatic = isProgrammaticChange
-            isProgrammaticChange = true
-            renderTimerParts(vm.timer.state.value.takeIf { !isEditMode && it.babyId == currentDraftBabyId() }?.snapshot)
-            isProgrammaticChange = wasProgrammatic
-        }
-        applyTimerLockState()
-        updateToolbarAction()
-    }
-
-    /** 草稿恢复先核对同一会话的数据库结果；核验完成前不能继续计时或改写冻结输入。 */
-    private fun requestSessionRecovery(preserveDraft: Boolean) {
-        sessionChecking = false
-        sessionCheckFailed = false
-        sessionCommitting = false
-        renderedRecovery = null
-        val babyId = currentDraftBabyId()
-        val sessionId = timerController?.ongoingSessionId
-        if (isEditMode || babyId == null) {
-            renderInputFreeze()
-            return
-        }
-        preserveRecoveredDraft = preserveDraft
-        sessionChecking = true
-        renderInputFreeze()
-        vm.sessions.recover(mutationTarget(babyId), if (preserveDraft) sessionId else null)
-    }
-
-    private fun observeSessionRecovery() {
-        launchInLifecycle {
-            vm.sessions.committingSessions.collect { sessions ->
-                sessionCommitting = !isEditMode && timerController?.ongoingSessionId?.let { it in sessions } == true
-                renderInputFreeze()
-            }
-        }
-        launchInLifecycle {
-            vm.sessions.recovery.collect { state ->
-                if (state == null || state === renderedRecovery ||
-                    !state.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value) || isHidden) return@collect
-                renderedRecovery = state
-                sessionChecking = state.loading
-                sessionCheckFailed = state.errorRes != null
-                if (!state.loading) {
-                    when {
-                        state.errorRes != null -> {
-                            if (!preserveRecoveredDraft) state.session?.let(::restoreOngoingFeeding)
-                            ToastUtils.showShort(getString(state.errorRes))
-                        }
-                        state.committed -> {
-                            resetPage()
-                            ToastUtils.showShort(getString(R.string.save_success))
-                        }
-                        else -> state.session?.let(::restoreOngoingFeeding)
-                    }
-                }
-                renderInputFreeze()
-            }
-        }
-    }
-
-    private fun mutationTarget(babyId: Int) = RecordMutationController.Target(
-        draftId, babyId, editRecordId, mainVm.navTarget.value, getReturnTarget()
+    private fun captureDraft(): Bundle = bundleOf(
+        STATE_BABY to (babyId ?: 0),
+        STATE_DRAFT_ID to draftId,
+        STATE_TYPE to selectedType.type,
+        STATE_TYPE_CHOSEN to typeChosen,
+        STATE_BACKFILL_OPEN to backfillOpen,
+        STATE_BACKFILL_START to (backfillStart ?: 0L),
+        STATE_UNTIMED_TIME to (untimedTime ?: 0L),
+        STATE_EDIT_START to editStart,
+        STATE_EDIT_END to editEnd,
+        STATE_DIRTY to dirty,
+        STATE_PREFILLED to prefilledSession,
+        STATE_LEFT_INPUT to Gson().toJson(leftInput),
+        STATE_RIGHT_INPUT to Gson().toJson(rightInput),
+        STATE_EDITING to editingRecord?.let { Gson().toJson(it) },
+        STATE_TEXTS to bundleOf(*textRows().map { (key, row) -> key to row.value?.toString() }.toTypedArray()),
+        STATE_MIXED_ML to (binding.rowMixedAmount.amountMl() ?: 0),
+        STATE_FORMULA to binding.formulaForm.saveState(),
+        STATE_SOLID to binding.solidForm.saveState()
     )
 
-    private fun observeMutation() {
-        launchInLifecycle {
-            vm.mutation.state.collect { state ->
-                setMutationInProgress(state is RecordMutationController.State.Running)
-                if (state is RecordMutationController.State.Finished && vm.mutation.consume(state)) {
-                    val belongs = state.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value)
-                    if (state.target.draftId == draftId && state.errorRes == null) {
-                        hasUnsavedChanges = false
-                        resetPage()
-                    }
-                    if (belongs && !isHidden) {
-                        if (state.errorRes != null && state.field != null) {
-                            val field = when (state.field) {
-                                RecordMutationController.Field.START -> binding.timerPanel.startInput
-                                RecordMutationController.Field.END -> binding.timerPanel.endInput
-                                RecordMutationController.Field.LEFT_DURATION -> binding.etLeftBreastDuration
-                                RecordMutationController.Field.RIGHT_DURATION -> binding.etRightBreastDuration
-                            }
-                            showFieldValidationError(field, state.errorRes)
-                        }
+    private fun restoreDraft(draft: Bundle) {
+        programmatic = true
+        draftId = draft.getString(STATE_DRAFT_ID) ?: draftId
+        selectedType = FeedingType.fromType(draft.getInt(STATE_TYPE))
+        typeChosen = draft.getBoolean(STATE_TYPE_CHOSEN)
+        backfillOpen = draft.getBoolean(STATE_BACKFILL_OPEN)
+        backfillStart = draft.getLong(STATE_BACKFILL_START).takeIf { it > 0L }
+        untimedTime = draft.getLong(STATE_UNTIMED_TIME).takeIf { it > 0L }
+        editStart = draft.getLong(STATE_EDIT_START)
+        editEnd = draft.getLong(STATE_EDIT_END)
+        dirty = draft.getBoolean(STATE_DIRTY)
+        prefilledSession = draft.getString(STATE_PREFILLED)
+        draft.getString(STATE_LEFT_INPUT)?.let { leftInput = Gson().fromJson(it, RecordNumberInput::class.java) }
+        draft.getString(STATE_RIGHT_INPUT)?.let { rightInput = Gson().fromJson(it, RecordNumberInput::class.java) }
+        editingRecord = draft.getString(STATE_EDITING)?.let { Gson().fromJson(it, FeedingRecord::class.java) }
+            ?.takeIf { it.feedingId == editRecordId }
+        draft.getBundle(STATE_TEXTS)?.let { texts -> textRows().forEach { (key, row) -> row.value = texts.getString(key) } }
+        binding.rowMixedAmount.setAmountMl(draft.getInt(STATE_MIXED_ML).takeIf { it > 0 })
+        binding.formulaForm.restoreState(draft.getBundle(STATE_FORMULA))
+        binding.solidForm.restoreState(draft.getBundle(STATE_SOLID))
+        programmatic = false
+    }
 
-                        val message = state.errorRes ?: if (state.kind == RecordMutationController.Kind.DELETE)
-                            R.string.record_delete_success else R.string.save_success
-                        ToastUtils.showShort(getString(message))
-                        if (state.errorRes == null) mainVm.navigateTo(state.target.destination)
-                        else if (!isEditMode && timerController?.ongoingSessionId != null) {
-                            requestSessionRecovery(preserveDraft = true)
-                        }
-                    }
-                }
-            }
+    private fun textRows(): List<Pair<String, FormRowView>> = listOf(
+        "backfill_left" to binding.rowBackfillLeft, "backfill_right" to binding.rowBackfillRight,
+        "edit_left" to binding.rowEditLeft, "edit_right" to binding.rowEditRight,
+        "timed_note" to binding.rowTimedNote, "other_name" to binding.rowOtherName, "untimed_note" to binding.rowUntimedNote
+    )
+
+    // ---------------------------------------------------------------- 小工具
+
+    private fun checkTypeChip(type: FeedingType) {
+        programmatic = true
+        for (index in 0 until binding.typeChips.childCount) {
+            val chip = binding.typeChips.getChildAt(index) as Chip
+            if (chip.tag == type) binding.typeChips.check(chip.id)
         }
+        programmatic = false
     }
 
-    /** 校验失败后把错误留在字段上，并把辅助功能焦点带回可修正的位置。 */
-    @Suppress("DEPRECATION")
-    private fun showFieldValidationError(field: TextView, @StringRes messageRes: Int) {
-        val message = getString(messageRes)
-        field.error = message
-        field.requestFocus()
-        field.announceForAccessibility(message)
+    private fun FeedingType.isTimed() = this == FeedingType.BREAST || this == FeedingType.MIXED
+
+    /** 计时中只在母乳和混合之间切换；编辑时在同一类（计时类 / 瞬时类）里切换。 */
+    private fun typeOptions(current: FeedingType): List<FeedingType> = when {
+        current.isTimed() -> listOf(FeedingType.BREAST, FeedingType.MIXED)
+        isEdit -> listOf(FeedingType.FORMULA, FeedingType.SOLID_FOOD, FeedingType.OTHER)
+        else -> listOf(current)
     }
 
-    private fun clearValidationErrors() {
-        binding.timerPanel.startInput.error = null
-        binding.timerPanel.endInput.error = null
-        binding.etLeftBreastDuration.error = null
-        binding.etRightBreastDuration.error = null
+    private fun segmented(): Boolean = editingRecord?.timerData?.let {
+        runCatching { TimerMetadataCodec.decode(it)?.basis == DurationBasis.SEGMENTED }.getOrDefault(false)
+    } == true
+
+    private fun editPreview(): CompletedTimerDurationPreview.Value? =
+        if (!segmented()) null
+        else CompletedTimerDurationPreview.calculate(editingRecord?.timerData, editStart, editEnd)?.getOrNull()
+
+    private fun editDuration(): Long? = editPreview()?.durationMs ?: (editEnd - editStart).takeIf { it > 0L && !segmented() }
+
+    private fun backfillMinutes(): Int = minutesOf(binding.rowBackfillLeft) + minutesOf(binding.rowBackfillRight)
+
+    private fun minutesOf(row: FormRowView): Int = row.value?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+
+    private fun minutesText(millis: Long): String = if (millis > 0L) DateUtils.millisecondsToMinutes(millis).toString() else ""
+
+    private fun noteOf(row: FormRowView): String = row.value?.toString()?.trim().orEmpty()
+
+    private fun linkNext(from: FormRowView, to: FormRowView) {
+        from.editText.nextFocusForwardId = to.editText.id
+        from.editText.nextFocusDownId = to.editText.id
     }
 
-    /**
-     * 显示退出确认对话框
-     */
-    private fun showExitConfirmDialog() {
-        val expectedDraftId = draftId
-        val expectedBabyId = currentDraftBabyId()
-        val expectedSessionId = timerController?.ongoingSessionId
-        BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(R.string.tip),
-            content = getString(if (expectedSessionId != null) R.string.timer_leave_tip else R.string.unsaved_record_tip),
-            confirmText = getString(R.string.confirm),
-            cancelText = getString(R.string.cancel),
-            onConfirm = {
-                if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirm
-                hasUnsavedChanges = false
-                mainVm.navigateTo(getReturnTarget())
-            }
-        )
+    private fun showFieldError(row: FormRowView, messageRes: Int) {
+        row.setError(getString(messageRes))
+        row.requestFocus()
     }
 
-    private fun getReturnTarget(): NavTarget {
-        return (mainVm.navTarget.value as? NavTarget.FeedingRecord)?.returnTarget ?: NavTarget.Dashboard
+    private fun showMessage(messageRes: Int) {
+        val anchor = view ?: return
+        BabyCareSnackbar.show(anchor, getString(messageRes))
     }
 
-    /**
-     * 标记为有未保存的更改
-     */
-    private fun markAsUnsaved() {
-        if (!isProgrammaticChange) hasUnsavedChanges = true
-    }
+    private companion object {
+        val TYPES = listOf(FeedingType.BREAST, FeedingType.FORMULA, FeedingType.MIXED, FeedingType.SOLID_FOOD, FeedingType.OTHER)
+        const val MINUTE_UNIT = "min"
+        const val MINUTE_MS = 60_000L
+        /** 喂奶超过 2 小时提示「时间对吗？」，「结束并保存」先停在待保存态。 */
+        const val LONG_FEEDING_MS = 2L * 60L * 60L * 1000L
 
-    /**
-     * 重置页面数据
-     * 在保存成功后或页面初始化时调用
-     */
-    private fun feedingTypeRadioId(type: FeedingType): Int = when (type) {
-        FeedingType.FORMULA -> com.zero.babycare.R.id.rbFormula
-        FeedingType.MIXED -> com.zero.babycare.R.id.rbMixed
-        FeedingType.SOLID_FOOD -> com.zero.babycare.R.id.rbSolid
-        FeedingType.OTHER -> com.zero.babycare.R.id.rbOther
-        else -> com.zero.babycare.R.id.rbBreast
-    }
+        const val DIALOG_TIMES = "times"
+        const val DIALOG_TIMER_START = "timer_start"
+        const val DIALOG_TIMER_END = "timer_end"
+        const val DIALOG_TYPE = "type"
+        const val DIALOG_DISCARD_TIMER = "discard_timer"
+        const val DIALOG_DISCARD_CHANGES = "discard_changes"
+        const val DIALOG_BACKFILL_START = "backfill_start"
+        const val DIALOG_EDIT_START = "edit_start"
+        const val DIALOG_EDIT_END = "edit_end"
+        const val DIALOG_UNTIMED_TIME = "untimed_time"
+        const val DIALOG_FORMULA_TIME = "formula_time"
+        const val ARG_REVIEW = "review"
 
-    private fun resetPage() {
-        renderedTimerRef = null
-        pendingTimerRawDraft = null
-        timerBusy = false
-        discardPending = false
-        reviewRevision = -1L
-        isProgrammaticChange = true
-        amountInput = RecordNumberInput(UnitConfig.getFeedingUnit())
-        leftDurationInput = RecordNumberInput("min")
-        rightDurationInput = RecordNumberInput("min")
-        updateFeedingUnitDisplay()
-        
-        // 重置喂养类型：首页「+」带来上次的喂养方式，其余入口和编辑默认母乳（编辑稍后按记录回填）。
-        selectedFeedingType = (PageStackNavigator.targetOf(this) as? NavTarget.FeedingRecord)
-            ?.takeIf { it.editRecordId == null }?.preSelectedType?.let(FeedingType::fromType) ?: FeedingType.BREAST
-        binding.rgFeedingType.check(feedingTypeRadioId(selectedFeedingType))
-        updateFeedingTypeVisibility()
-        
-        // 重置辅食相关
-        selectedSolidCategory = null
-        selectedSolidSubtype = null
-        binding.rgSolidCategory.clearCheck()
-        binding.rgSolidSubtype.removeAllViews()
-        binding.hsvSolidSubtype.visibility = View.GONE
-        binding.llSolidFoodName.visibility = View.GONE
-        binding.etSolidFoodName.setText("")
-        binding.etSolidAmount.setText("")
-        binding.cbFirstTime.isChecked = false
-        binding.tvAllergenTip.visibility = View.GONE
-        
-        // 重置其他类型
-        binding.etOtherFoodName.setText("")
-        
-        // 清空时间输入与计时器
-        timerController?.reset()
-        
-        // 清空左右乳房时长
-        binding.etLeftBreastDuration.setText("")
-        binding.etRightBreastDuration.setText("")
-        
-        // 清空喂奶量
-        binding.etFeedingAmount.setText("")
-        
-        // 清空备注
-        binding.etNote.setText("")
-        
-        // 重置未保存标记
-        hasUnsavedChanges = false
-        
-        isProgrammaticChange = false
-    }
-
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        // View 未创建时不执行
-        if (view == null) return
-        
-        if (hidden) {
-            retainedDraft = null
-            timerController?.dismissPendingUi()
-            // 隐藏时不重置计时器（保留进行中状态）
-        } else {
-            openCurrentTarget()
-        }
-    }
-
-    /** 同页收到新宝宝或编辑目标时先清除旧表单，禁止旧草稿写入新目标。 */
-    private fun openCurrentTarget() {
-        sessionChecking = false
-        sessionCheckFailed = false
-        sessionCommitting = false
-        formFreeze.render(false)
-        draftId = UUID.randomUUID().toString()
-        draftBabyId = mainVm.getCurrentBabyInfo()?.babyId
-        updateFeedingUnitDisplay()
-        resolveEditMode()
-        resetPage()
-        if (isEditMode) {
-            loadEditRecord()
-        } else {
-            requestSessionRecovery(preserveDraft = false)
-            loadLastFeedingRecord()
-        }
-    }
-
-    private fun currentDraftBabyId(): Int? = mainVm.getCurrentBabyInfo()?.babyId
-        ?.takeIf { draftBabyId == null || draftBabyId == it }
-
-    /**
-     * 恢复进行中的喂养记录
-     */
-    private fun restoreOngoingFeeding(session: OngoingRecordManager.OngoingSession) {
-        if (!preserveRecoveredDraft) {
-            session.pendingFeeding?.let(::applyRecordToUi)
-            renderedTimerRef = null
-        }
-        isProgrammaticChange = true
-        session.snapshot?.let { renderPersistentSnapshot(it) }
-        hasUnsavedChanges = true
-        isProgrammaticChange = false
-    }
-
-    /**
-     * 加载上次喂奶记录
-     */
-    private fun loadLastFeedingRecord() {
-        currentDraftBabyId()?.let { babyId ->
-            vm.loadLastFeedingRecord(babyId)
-        }
-    }
-
-    override fun initData(view: View, savedInstanceState: Bundle?) {
-        super.initData(view, savedInstanceState)
-
-        // 加载上次喂奶记录
-        loadLastFeedingRecord()
-
-        // 读取状态绑定 View 生命周期，切换宝宝时清除上一份摘要。
-        observeRecordRead(vm.lastRecord, accepts = { it == currentDraftBabyId() }, clearWhileLoading = true) { _, lastRecord ->
-            val referenceTime = lastRecord?.let(com.zero.babydata.domain.RecordReferenceTime::feeding) ?: 0L
-            if (lastRecord != null && lastRecord.babyId == currentDraftBabyId() && referenceTime > 0L) {
-                val lastTimeStr = timestampToMMddHHmm(referenceTime)
-                binding.tvLastFeeding.text = getString(R.string.last_feeding_time, lastTimeStr)
-                binding.tvLastFeeding.visibility = View.VISIBLE
-            } else {
-                binding.tvLastFeeding.visibility = View.GONE
-            }
-        }
-
-        // 观察 UI 状态
-        launchInLifecycle {
-            vm.uiState.collect { state ->
-                when (state) {
-                    is UiState.Success -> {
-                        // 处理成功状态
-                    }
-                    else -> {
-                        // 处理其他状态
-                    }
-                }
-            }
-        }
+        const val STATE_DRAFT = "feeding_draft"
+        const val STATE_BABY = "baby"
+        const val STATE_DRAFT_ID = "draft_id"
+        const val STATE_TYPE = "type"
+        const val STATE_TYPE_CHOSEN = "type_chosen"
+        const val STATE_BACKFILL_OPEN = "backfill_open"
+        const val STATE_BACKFILL_START = "backfill_start"
+        const val STATE_UNTIMED_TIME = "untimed_time"
+        const val STATE_EDIT_START = "edit_start"
+        const val STATE_EDIT_END = "edit_end"
+        const val STATE_DIRTY = "dirty"
+        const val STATE_PREFILLED = "prefilled_session"
+        const val STATE_LEFT_INPUT = "left_input"
+        const val STATE_RIGHT_INPUT = "right_input"
+        const val STATE_EDITING = "editing_record"
+        const val STATE_TEXTS = "texts"
+        const val STATE_MIXED_ML = "mixed_ml"
+        const val STATE_FORMULA = "formula"
+        const val STATE_SOLID = "solid"
     }
 }

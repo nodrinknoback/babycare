@@ -16,6 +16,10 @@ internal object RecordTimeText {
     fun dayTime(context: Context, time: Long, now: Long = System.currentTimeMillis()): String =
         context.getString(R.string.day_time_format, day(context, time, now), clock(context, time))
 
+    /** 今天的只写「16:54」，别的日子写「昨天 23:10」：计时页的「开始于」和起止时间用它。 */
+    fun short(context: Context, time: Long, now: Long = System.currentTimeMillis()): String =
+        if (startOfDay(time) == startOfDay(now)) clock(context, time) else dayTime(context, time, now)
+
     /** 「今天」「昨天」「12月14日」「2025年12月14日」。 */
     fun day(context: Context, time: Long, now: Long = System.currentTimeMillis()): String {
         val today = startOfDay(now)

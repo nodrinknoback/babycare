@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 紧凑单行奶量步进（混合喂养）：「奶量」+ − 60 ml + -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="horizontal"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <TextView
+        android:id="@+id/tvStepperLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:text="@string/milk_amount"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+    <Button
+        android:id="@+id/btnStepperMinus"
+        style="@style/Widget.BabyCare.Button.Icon.Stepper"
+        app:icon="@drawable/ic_sym_minus" />
+
+    <TextView
+        android:id="@+id/tvStepperValue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:minWidth="@dimen/dp_96"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+        tools:text="60 ml" />
+
+    <Button
+        android:id="@+id/btnStepperPlus"
+        style="@style/Widget.BabyCare.Button.Icon.Stepper"
+        app:icon="@drawable/ic_sym_plus" />
+</merge>

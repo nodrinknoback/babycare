@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时区（喂奶、睡眠、活动计时页共用）：待核对提示条、60 秒周期环、「开始于 02:59 ›」、
+     左右两侧（只有母乳和混合）、超过 2 小时的「时间对吗？」提示。底部按钮由页面自己放。 -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <com.zero.components.widget.StatusBannerView
+        android:id="@+id/timerReviewBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/content_gap_large"
+        android:visibility="gone"
+        app:bannerActionText="@string/timer_review_action"
+        app:bannerText="@string/timer_review_title"
+        app:bannerTone="warning"
+        tools:visibility="visible" />
+
+    <com.zero.components.widget.TimerRingView
+        android:id="@+id/timerRing"
+        android:layout_width="@dimen/timer_ring_size"
+        android:layout_height="@dimen/timer_ring_size"
+        android:layout_gravity="center_horizontal" />
+
+    <!-- 「开始于 02:59 ›」：点开改开始时间；待保存时显示起止时间，点开调整 -->
+    <Button
+        android:id="@+id/btnTimerStartAt"
+        style="@style/Widget.BabyCare.Button.Plain"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone"
+        app:icon="@drawable/ic_sym_chevron_right"
+        app:iconGravity="end"
+        app:iconPadding="@dimen/dp_2"
+        app:iconSize="@dimen/icon_size_small"
+        tools:text="开始于 02:59"
+        tools:visibility="visible" />
+
+    <!-- 左右两侧：当前侧「正在计时」，另一侧「点一下换到右侧」 -->
+    <LinearLayout
+        android:id="@+id/timerSides"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <include
+            android:id="@+id/sideLeft"
+            layout="@layout/item_timer_side"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/content_gap_large"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/sideRight"
+            layout="@layout/item_timer_side"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- 喂奶超过 2 小时：「已计时 2小时10分，时间对吗？」+「调整结束时间」 -->
+    <LinearLayout
+        android:id="@+id/timerLongHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/tvTimerLongHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="@dimen/content_gap_small"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+            android:textColor="?attr/colorWarning"
+            app:drawableStartCompat="@drawable/ic_sym_triangle_exclamation_point"
+            app:drawableTint="?attr/colorWarning"
+            tools:text="已计时 2小时10分，时间对吗？" />
+
+        <Button
+            android:id="@+id/btnTimerAdjustEnd"
+            style="@style/Widget.BabyCare.Button.Plain"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/timer_adjust_end" />
+    </LinearLayout>
+</merge>

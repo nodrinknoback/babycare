@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时页的一侧（左 / 右）：侧别、这一侧的时长、一句说明；正在计时的一侧用选中底 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_timer_side"
+    android:gravity="center_horizontal"
+    android:minHeight="@dimen/dp_96"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/content_gap_medium"
+    android:paddingTop="@dimen/content_gap_large"
+    android:paddingEnd="@dimen/content_gap_medium"
+    android:paddingBottom="@dimen/content_gap_large">
+
+    <TextView
+        android:id="@+id/tvSideLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        tools:text="左侧" />
+
+    <TextView
+        android:id="@+id/tvSideDuration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:fontFeatureSettings="tnum"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.BabyCare.Display2"
+        tools:text="08:53" />
+
+    <TextView
+        android:id="@+id/tvSideCaption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.BabyCare.Caption"
+        tools:text="正在计时" />
+</LinearLayout>

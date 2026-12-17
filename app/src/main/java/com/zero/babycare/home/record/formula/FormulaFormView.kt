@@ -43,6 +43,10 @@ class FormulaFormView @JvmOverloads constructor(
     private var amount: Double = FormulaAmountPolicy.initial(null, unit)
     private var presets: List<Double> = FormulaAmountPolicy.presets(null, unit)
     private var bound = false
+    private var filling = false
+
+    /** 编辑历史时的原奶量（ml）：没动过步进就原样保存，oz 换算的舍入不会悄悄改掉旧值。 */
+    private var originalMl: Int? = null
 
     /** 快捷时间：0 为「现在」，5 / 15 / 30 为几分钟前；用滚轮选了精确时间时为 null。 */
     private var quickMinutes: Int? = 0
@@ -55,6 +59,9 @@ class FormulaFormView @JvmOverloads constructor(
     var onTimeClick: (() -> Unit)? = null
 
     var onSave: ((Input) -> Unit)? = null
+
+    /** 用户改了奶量、时间或备注（喂奶页据此判断返回时要不要提示放弃）。 */
+    var onChanged: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
@@ -69,6 +76,11 @@ class FormulaFormView @JvmOverloads constructor(
         // 步进后读屏念出新的奶量，不必再把焦点移回数字上。
         ViewCompat.setAccessibilityLiveRegion(binding.formulaAmountValue, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
         binding.rowFormulaTime.setOnClickListener { onTimeClick?.invoke() }
+        binding.rowFormulaNote.editText.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) { if (!filling) onChanged?.invoke() }
+        })
         binding.btnFormulaSave.setOnGuardedClickListener { submit() }
         buildTimeChips()
         renderPresets()
@@ -110,6 +122,32 @@ class FormulaFormView @JvmOverloads constructor(
         quickMinutes = null
         binding.formulaTimeChips.clearCheck()
         renderTime()
+        onChanged?.invoke()
+    }
+
+    /** 喂奶页底部有统一的「保存」时隐藏表单自带的按钮，改用 [currentInput] 取值。 */
+    fun setSaveButtonVisible(visible: Boolean) {
+        binding.btnFormulaSave.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    /** 当前填写的内容；「现在」取调用这一刻的时间。 */
+    fun currentInput(): Input = Input(originalMl ?: FormulaAmountPolicy.toStorage(amount, unit),
+        time ?: System.currentTimeMillis(), binding.rowFormulaNote.value?.toString()?.trim().orEmpty())
+
+    /** 编辑历史时按记录回填：奶量、精确时间（快捷 chip 不选）、备注。 */
+    fun fill(amountMl: Int?, time: Long, note: String?) {
+        filling = true
+        amountMl?.takeIf { it > 0 }?.let { amount = FormulaAmountPolicy.fromStorage(it, unit) }
+        originalMl = amountMl?.takeIf { it > 0 }
+        bound = true
+        this.time = time
+        quickMinutes = null
+        binding.formulaTimeChips.clearCheck()
+        binding.rowFormulaNote.value = note.orEmpty()
+        renderAmount()
+        renderPresets()
+        renderTime()
+        filling = false
     }
 
     /** 当前要显示在滚轮上的时间：「现在」取当前时间。 */
@@ -120,6 +158,7 @@ class FormulaFormView @JvmOverloads constructor(
     }
 
     fun saveState(): Bundle = bundleOf(
+        STATE_ORIGINAL_ML to (originalMl ?: 0),
         STATE_AMOUNT to amount,
         STATE_QUICK to (quickMinutes ?: -1),
         STATE_TIME to (time ?: 0L),
@@ -129,7 +168,9 @@ class FormulaFormView @JvmOverloads constructor(
 
     fun restoreState(state: Bundle?) {
         state ?: return
+        filling = true
         amount = state.getDouble(STATE_AMOUNT, amount)
+        originalMl = state.getInt(STATE_ORIGINAL_ML).takeIf { it > 0 }
         bound = state.getBoolean(STATE_BOUND, bound)
         quickMinutes = state.getInt(STATE_QUICK, 0).takeIf { it >= 0 }
         time = state.getLong(STATE_TIME).takeIf { it > 0L }
@@ -138,18 +179,19 @@ class FormulaFormView @JvmOverloads constructor(
         renderAmount()
         renderPresets()
         renderTime()
+        filling = false
     }
 
     private fun submit() {
-        val at = time ?: System.currentTimeMillis()
-        onSave?.invoke(Input(FormulaAmountPolicy.toStorage(amount, unit), at,
-            binding.rowFormulaNote.value?.toString()?.trim().orEmpty()))
+        onSave?.invoke(currentInput())
     }
 
     private fun setAmount(value: Double) {
         amount = value
+        originalMl = null
         renderAmount()
         renderPresets()
+        onChanged?.invoke()
     }
 
     private fun renderAmount() {
@@ -214,6 +256,7 @@ class FormulaFormView @JvmOverloads constructor(
         time = if (minutes == 0) null else System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(minutes.toLong())
         checkQuickChip()
         renderTime()
+        onChanged?.invoke()
     }
 
     private fun checkQuickChip() {
@@ -236,6 +279,7 @@ class FormulaFormView @JvmOverloads constructor(
     private companion object {
         val QUICK_MINUTES = listOf(0, 5, 15, 30)
         const val STATE_AMOUNT = "formula_amount"
+        const val STATE_ORIGINAL_ML = "formula_original_ml"
         const val STATE_QUICK = "formula_quick_minutes"
         const val STATE_TIME = "formula_time"
         const val STATE_NOTE = "formula_note"

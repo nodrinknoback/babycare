@@ -12,8 +12,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 完整计时记录编辑任务：冻结输入、停止、校验、确认与完成均由同一生命周期协调。
- * 停止是独立持久化事实；取消确认或写入失败均保留草稿，正式写入仍保持幂等。 */
+/** 完整计时记录编辑任务：冻结输入、停止、校验与完成均由同一生命周期协调。
+ * 停止是独立持久化事实；写入失败保留草稿，正式写入仍保持幂等。
+ * 常规保存不弹确认框，结果以 [RecordMutationController.Outcome] 交给页面给出可撤销的胶囊提示。 */
 internal class SessionCommitCoordinator(
     private val scope: CoroutineScope,
     private val repository: () -> BabyRepository,
@@ -23,10 +24,15 @@ internal class SessionCommitCoordinator(
 ) {
     val mutation = RecordMutationController(scope)
 
-    /** View 提交一次输入快照，此后停止与确认不会再次读取 View 或修改草稿归属。 */
-    fun submitFeeding(record: FeedingRecord, target: RecordMutationController.Target, sessionId: String?) {
+    /**
+     * View 提交一次输入快照，此后停止与保存不会再次读取 View 或修改草稿归属。
+     * 计时超过 2 小时且 [allowLong] 为 false 时只停下不保存（[RecordMutationController.Outcome.HeldForCheck]），
+     * 页面在待保存态提示「时间对吗？」，用户看过再点「保存」时传 true。
+     */
+    fun submitFeeding(record: FeedingRecord, target: RecordMutationController.Target, sessionId: String?,
+        allowLong: Boolean = false) {
         val frozen = record.copy()
-        mutation.submit(target, RecordMutationController.Kind.SAVE, R.string.save_failed) {
+        mutation.submitWithOutcome(target, RecordMutationController.Kind.SAVE, R.string.save_failed) {
             require(frozen.babyId == target.babyId && (target.recordId == null || frozen.feedingId == target.recordId))
             val stopped = if (sessionId != null) requireNotNull(timer.stopForSave(sessionId)) else null
             if (stopped?.metadata?.requiresReview == true) throw TimerOperationException(TimerFailure.NEEDS_REVIEW)
@@ -52,25 +58,32 @@ internal class SessionCommitCoordinator(
                     prepared.feedingDurationBreastRight = preview.rightMs
                 }
             }
-            if (prepared.feedingType == com.zero.babydata.entity.FeedingType.BREAST.type &&
+            // 母乳和混合都记左右两侧：两侧之和不能超过总时长。
+            if ((prepared.feedingType == com.zero.babydata.entity.FeedingType.BREAST.type ||
+                    prepared.feedingType == com.zero.babydata.entity.FeedingType.MIXED.type) &&
                 prepared.feedingDurationBreastLeft + prepared.feedingDurationBreastRight > prepared.feedingDuration) {
                 throw RecordMutationController.ValidationFailure(R.string.breast_duration_exceed,
                     if (prepared.feedingDurationBreastRight > 0L) RecordMutationController.Field.RIGHT_DURATION else RecordMutationController.Field.LEFT_DURATION)
             }
-            if (!unmeasured) {
-                if (prepared.feedingDuration > MAX_FEEDING_DURATION_MS)
-                    mutation.confirm(target, prepared.feedingStart, prepared.feedingEnd, prepared.feedingDuration, true)
-                mutation.confirm(target, prepared.feedingStart, prepared.feedingEnd, prepared.feedingDuration, false)
+            if (stopped != null && !allowLong && prepared.feedingDuration > MAX_FEEDING_DURATION_MS) {
+                com.zero.babycare.home.BabyRecordChangeBus.notifyChanged(target.babyId)
+                return@submitWithOutcome RecordMutationController.Outcome.HeldForCheck
             }
-            if (target.recordId != null) repository().updateFeedingRecord(prepared)
-            else saveFeeding(prepared, target.draftId, sessionId)
+            val outcome = if (target.recordId != null) {
+                RecordMutationController.Outcome.Edited(StoredRecord.Feeding(repository().updateFeedingRecord(prepared)))
+            } else {
+                val saved = saveFeeding(prepared, target.draftId, sessionId)
+                if (sessionId != null) RecordMutationController.Outcome.TimerSaved(StoredRecord.Feeding(saved), saved.feedingDuration)
+                else RecordMutationController.Outcome.Added(StoredRecord.Feeding(saved))
+            }
             com.zero.babycare.home.BabyRecordChangeBus.notifyChanged(target.babyId)
+            outcome
         }
     }
 
     fun submitSleep(record: SleepRecord, target: RecordMutationController.Target, sessionId: String?) {
         val frozen = record.copy()
-        mutation.submit(target, RecordMutationController.Kind.SAVE, R.string.save_failed) {
+        mutation.submitWithOutcome(target, RecordMutationController.Kind.SAVE, R.string.save_failed) {
             require(frozen.babyId == target.babyId && (target.recordId == null || frozen.sleepId == target.recordId))
             val stopped = if (sessionId != null) requireNotNull(timer.stopForSave(sessionId)) else null
             if (stopped?.metadata?.requiresReview == true) throw TimerOperationException(TimerFailure.NEEDS_REVIEW)
@@ -83,9 +96,15 @@ internal class SessionCommitCoordinator(
                 prepared.sleepStart, prepared.sleepEnd)?.getOrThrow()?.durationMs
                 ?: TimerSessionPolicy.calculateSavedDuration(TimerMode.SLEEP, prepared.sleepStart,
                     prepared.sleepEnd, prepared.sleepDuration).valueMs
-            if (target.recordId != null) repository().updateSleepRecord(prepared)
-            else saveSleep(prepared, target.draftId, sessionId)
+            val outcome = if (target.recordId != null) {
+                RecordMutationController.Outcome.Edited(StoredRecord.Sleep(repository().updateSleepRecord(prepared)))
+            } else {
+                val saved = saveSleep(prepared, target.draftId, sessionId)
+                if (sessionId != null) RecordMutationController.Outcome.TimerSaved(StoredRecord.Sleep(saved), saved.sleepDuration)
+                else RecordMutationController.Outcome.Added(StoredRecord.Sleep(saved))
+            }
             com.zero.babycare.home.BabyRecordChangeBus.notifyChanged(target.babyId)
+            outcome
         }
     }
 
@@ -131,22 +150,29 @@ internal class SessionCommitCoordinator(
         }
     }
 
-    suspend fun saveFeeding(record: FeedingRecord, draftId: String, sessionId: String?) {
-        if (sessionId == null) { repository().insertFeedingRecordOnce(record, draftId); return }
-        committing(sessionId) {
+    /** 返回入库后的整行（含 ID 和规整后的时长），撤销与胶囊提示都用它。 */
+    suspend fun saveFeeding(record: FeedingRecord, draftId: String, sessionId: String?): FeedingRecord {
+        if (sessionId == null) {
+            val id = repository().insertFeedingRecordOnce(record, draftId)
+            return repository().getFeedingRecordById(id) ?: record.copy(feedingId = id)
+        }
+        return committing(sessionId) {
             timer.stopForSave(sessionId)
-            timer.finishFeeding(record, draftId, sessionId)
+            requireNotNull(timer.finishFeeding(record, draftId, sessionId).feeding)
         }
     }
-    suspend fun saveSleep(record: SleepRecord, draftId: String, sessionId: String?) {
-        if (sessionId == null) { repository().insertSleepRecordOnce(record, draftId); return }
-        committing(sessionId) {
+    suspend fun saveSleep(record: SleepRecord, draftId: String, sessionId: String?): SleepRecord {
+        if (sessionId == null) {
+            val id = repository().insertSleepRecordOnce(record, draftId)
+            return repository().getSleepRecordById(id) ?: record.copy(sleepId = id)
+        }
+        return committing(sessionId) {
             timer.stopForSave(sessionId)
-            timer.finishSleep(record, draftId, sessionId)
+            requireNotNull(timer.finishSleep(record, draftId, sessionId).sleep)
         }
     }
-    private suspend fun committing(sessionId: String, action: suspend () -> Unit) {
+    private suspend fun <T> committing(sessionId: String, action: suspend () -> T): T {
         mutableCommitting.value = mutableCommitting.value + sessionId
-        try { action() } finally { mutableCommitting.value = mutableCommitting.value - sessionId }
+        try { return action() } finally { mutableCommitting.value = mutableCommitting.value - sessionId }
     }
 }

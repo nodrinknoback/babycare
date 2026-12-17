@@ -1,8 +1,10 @@
 package com.zero.babycare.home.record
 
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babydata.domain.DeletedRecord
 import com.zero.babydata.domain.RecordWriteException
 import com.zero.babydata.domain.RecordWriteFailure
+import com.zero.babydata.domain.StoredRecord
 import com.zero.common.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,36 +30,31 @@ internal class RecordMutationController(private val scope: CoroutineScope) {
 
     enum class Kind { SAVE, DELETE }
 
-    enum class Field { START, END, LEFT_DURATION, RIGHT_DURATION }
+    enum class Field { START, END, LEFT_DURATION, RIGHT_DURATION, AMOUNT }
     class ValidationFailure(val messageRes: Int, val field: Field) : IllegalArgumentException()
-    data class Confirmation(val id: Long, val target: Target, val start: Long, val end: Long,
-        val duration: Long, val longDuration: Boolean)
-    private val mutableConfirmation = MutableStateFlow<Confirmation?>(null)
-    val confirmation = mutableConfirmation.asStateFlow()
-    private var confirmationAnswer: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
 
-    /** 确认期间保留冻结输入和写入占用；重建后的 View 只回答同一次确认，不重新读控件。 */
-    suspend fun confirm(target: Target, start: Long, end: Long, duration: Long, longDuration: Boolean) {
-        val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
-        confirmationAnswer = answer
-        mutableConfirmation.value = Confirmation(sequence.incrementAndGet(), target, start, end, duration, longDuration)
-        try {
-            if (!answer.await()) throw CancellationException("用户取消保存")
-        } finally {
-            mutableConfirmation.value = null
-            confirmationAnswer = null
-        }
-    }
-
-    fun answerConfirmation(id: Long, accepted: Boolean) {
-        if (mutableConfirmation.value?.id == id) confirmationAnswer?.complete(accepted)
+    /**
+     * 写入成功后的结果，页面出栈时据此给胶囊提示（docs/ui-guidelines.md「确认与撤销」）。
+     * 常规保存不再弹确认框：新增、编辑、删除都可以在提示里撤销，计时保存可以「继续计时」。
+     */
+    sealed interface Outcome {
+        /** 新增：「已记录 … · 撤销」。 */
+        data class Added(val record: StoredRecord) : Outcome
+        /** 编辑：「已修改 … · 撤销」，撤销时写回 [before]。 */
+        data class Edited(val before: StoredRecord) : Outcome
+        /** 删除：「已删除 … · 撤销」。 */
+        data class Deleted(val deleted: DeletedRecord) : Outcome
+        /** 计时保存：「已保存 母乳 12分08秒 · 继续计时」。 */
+        data class TimerSaved(val record: StoredRecord, val durationMs: Long) : Outcome
+        /** 喂奶计时超过 2 小时：只停下、不保存，页面留在待保存态提示「时间对吗？」，用户再点「保存」才入库。 */
+        data object HeldForCheck : Outcome
     }
 
     sealed interface State {
         data object Idle : State
         data class Running(val target: Target, val kind: Kind, val operationId: Long) : State
         data class Finished(val target: Target, val kind: Kind, val operationId: Long, val errorRes: Int? = null,
-            val field: Field? = null) : State
+            val field: Field? = null, val outcome: Outcome? = null) : State
     }
 
     private val mutableState = MutableStateFlow<State>(State.Idle)
@@ -65,15 +62,19 @@ internal class RecordMutationController(private val scope: CoroutineScope) {
     val state: StateFlow<State> = mutableState.asStateFlow()
     val isPending: Boolean get() = mutableState.value != State.Idle
 
+    /** 没有撤销信息的写入（旧页面）：结果里不带 [Outcome]。 */
+    fun submit(target: Target, kind: Kind, errorRes: Int, operation: suspend () -> Unit): Boolean =
+        submitWithOutcome(target, kind, errorRes) { operation(); null }
+
     /** 原子占用一直保持到结果被消费，同一 ViewModel 的重复点击/重建无法插入第二次写入。 */
-    fun submit(target: Target, kind: Kind, errorRes: Int, operation: suspend () -> Unit): Boolean {
+    fun submitWithOutcome(target: Target, kind: Kind, errorRes: Int, operation: suspend () -> Outcome?): Boolean {
         val operationId = sequence.incrementAndGet()
         val running = State.Running(target, kind, operationId)
         if (!mutableState.compareAndSet(State.Idle, running)) return false
         scope.launch {
             try {
-                operation()
-                mutableState.value = State.Finished(target, kind, operationId)
+                val outcome = operation()
+                mutableState.value = State.Finished(target, kind, operationId, outcome = outcome)
             } catch (cancelled: CancellationException) {
                 mutableState.compareAndSet(running, State.Idle)
                 throw cancelled

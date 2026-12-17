@@ -50,18 +50,23 @@ object FormulaAmountPolicy {
         return (frequent + defaults.filter { it !in frequent }).take(PRESET_COUNT).sorted()
     }
 
-    fun increase(value: Double, unit: String): Double = clamp(alignToStep(value, unit) + step(unit), unit)
+    /** [floor] 是能减到的最小值：配方奶最少一步；混合喂养的奶量可以是 0（还没喂瓶）。 */
+    fun increase(value: Double, unit: String, floor: Double = min(unit)): Double =
+        clamp(alignToStep(value, unit) + step(unit), unit, floor)
 
-    fun decrease(value: Double, unit: String): Double {
+    fun decrease(value: Double, unit: String, floor: Double = min(unit)): Double {
         val aligned = alignToStep(value, unit)
         // 不在步长上的值（如上次记了 125 ml）先落到下面最近的一格，再继续按步长减。
         val next = if (aligned < value) aligned else aligned - step(unit)
-        return clamp(next, unit)
+        return clamp(next, unit, floor)
     }
 
     fun canIncrease(value: Double, unit: String): Boolean = value < max(unit)
 
-    fun canDecrease(value: Double, unit: String): Boolean = value > min(unit)
+    fun canDecrease(value: Double, unit: String, floor: Double = min(unit)): Boolean = value > floor
+
+    /** 存储的 ml 换成显示单位（编辑历史回填用）；oz 下对齐到 0.5。 */
+    fun fromStorage(ml: Int, unit: String): Double = toDisplay(ml, unit)
 
     fun toStorage(value: Double, unit: String): Int = UnitConverter.feedingToStorage(value, unit)
 
@@ -80,5 +85,5 @@ object FormulaAmountPolicy {
         return kotlin.math.floor(value / step + 1e-9) * step
     }
 
-    private fun clamp(value: Double, unit: String): Double = value.coerceIn(min(unit), max(unit))
+    private fun clamp(value: Double, unit: String, floor: Double = min(unit)): Double = value.coerceIn(floor, max(unit))
 }

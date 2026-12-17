@@ -74,6 +74,12 @@ internal class PersistentTimerEditor(
     fun updateFeedingType(type: Int) = change { snapshot ->
         repository().timers.updateDraft(snapshot.ref, feeding = requireNotNull(snapshot.feeding).copy(feedingType = type))
     }
+
+    /** 计时中填的混合奶量和备注写进计时草稿：离开页面不丢，通知上「结束」时也带上。 */
+    fun updateFeedingInputs(amountMl: Int?, note: String) = change { snapshot ->
+        repository().timers.updateDraft(snapshot.ref,
+            feeding = requireNotNull(snapshot.feeding).copy(feedingAmount = amountMl, note = note))
+    }
     fun discard() {
         val snapshot = state.value.snapshot ?: return
         command { repository().timers.discard(snapshot.ref); null }
@@ -150,21 +156,24 @@ internal class PersistentTimerEditor(
         stopped
     }
 
-    suspend fun finishFeeding(record: FeedingRecord, requestId: String, expectedSessionId: String?) = mutex.withLock {
+    /** 返回入库后的已完成快照（含记录 ID 与最终时长）。 */
+    suspend fun finishFeeding(record: FeedingRecord, requestId: String, expectedSessionId: String?): TimerRecordSnapshot = mutex.withLock {
         val token = generation
         val snapshot = requireSnapshot(expectedSessionId, record.babyId)
         val draft = withContext(Dispatchers.IO) { repository().timers.updateDraft(snapshot.ref, feeding = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = draft)
-        withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, feeding = record) }
+        val completed = withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, feeding = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = null)
+        completed
     }
-    suspend fun finishSleep(record: SleepRecord, requestId: String, expectedSessionId: String?) = mutex.withLock {
+    suspend fun finishSleep(record: SleepRecord, requestId: String, expectedSessionId: String?): TimerRecordSnapshot = mutex.withLock {
         val token = generation
         val snapshot = requireSnapshot(expectedSessionId, record.babyId)
         val draft = withContext(Dispatchers.IO) { repository().timers.updateDraft(snapshot.ref, sleep = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = draft)
-        withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, sleep = record) }
+        val completed = withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, sleep = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = null)
+        completed
     }
     suspend fun finishEvent(record: EventRecord, requestId: String, expectedSessionId: String? = state.value.snapshot?.ref?.sessionId) = mutex.withLock {
         val token = generation

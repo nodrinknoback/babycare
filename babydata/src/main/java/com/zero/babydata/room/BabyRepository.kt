@@ -209,6 +209,10 @@ class BabyRepository(private val database: BabyDatabase) {
     suspend fun getRecentFeedings(babyId: Int, limit: Int): List<FeedingRecord> =
         feedingRecordDao.getRecentFeedings(babyId, limit)
 
+    /** 最近一次已完成的母乳 / 混合喂养：喂奶页据此给上次那一侧标「上次」。 */
+    suspend fun getLastBreastFeeding(babyId: Int): FeedingRecord? = feedingRecordDao.getRecentCompletedMilkFeedings(
+        babyId, 1, listOf(FeedingType.BREAST.type, FeedingType.MIXED.type)).firstOrNull()
+
     /** 预测只使用最近已完成的奶类记录，限制在数据库筛选之后生效。 */
     suspend fun getRecentCompletedMilkFeedings(babyId: Int, limit: Int): List<FeedingRecord> {
         if (limit <= 0) return emptyList()

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 辅食表单：9 大类横滑 chip → 选中后展开子类 chip → 食物名称、食用量（自动单位）、「首次尝试」开关 → 过敏提示 -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/solid_food_type"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label" />
+
+    <com.zero.components.touch.DirectionLockHorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/solidCategoryChips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="@dimen/content_gap_medium"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </com.zero.components.touch.DirectionLockHorizontalScrollView>
+
+    <com.zero.components.touch.DirectionLockHorizontalScrollView
+        android:id="@+id/solidSubtypeScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/solidSubtypeChips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="@dimen/content_gap_medium"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </com.zero.components.touch.DirectionLockHorizontalScrollView>
+
+    <com.zero.components.widget.GroupLayout
+        android:id="@+id/solidRows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowSolidName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionNext"
+            android:inputType="textCapSentences"
+            android:maxLength="50"
+            app:formHint="@string/solid_food_name_hint"
+            app:formLabel="@string/solid_food_name"
+            app:formMode="input" />
+
+        <com.zero.components.widget.FormRowView
+            android:id="@+id/rowSolidAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone"
+            android:inputType="number"
+            android:maxLength="4"
+            app:formHint="@string/field_optional"
+            app:formLabel="@string/solid_food_amount"
+            app:formMode="input" />
+
+        <com.zero.components.widget.ListRowView
+            android:id="@+id/rowSolidFirstTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:rowAccessory="toggle"
+            app:rowTitle="@string/solid_food_first_time" />
+    </com.zero.components.widget.GroupLayout>
+
+    <!-- 三项都满足才出现：选了具体食物、打开了「首次尝试」、这种食物有过敏风险 -->
+    <TextView
+        android:id="@+id/tvSolidAllergen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium"
+        android:drawablePadding="@dimen/content_gap_small"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:text="@string/solid_food_allergen_tip"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+        android:textColor="?attr/colorWarning"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_sym_triangle_exclamation_point"
+        app:drawableTint="?attr/colorWarning"
+        tools:visibility="visible" />
+</merge>
