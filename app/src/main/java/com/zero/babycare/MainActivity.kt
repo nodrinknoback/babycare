@@ -213,6 +213,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         when (destination) {
             DrawerDestination.TODAY -> vm.navigateTo(NavTarget.Dashboard)
             DrawerDestination.STATISTICS -> vm.navigateTo(NavTarget.Statistics())
+            DrawerDestination.GROWTH -> vm.navigateTo(NavTarget.Growth)
             DrawerDestination.BACKUP -> vm.navigateTo(NavTarget.Backup())
             DrawerDestination.SETTINGS -> vm.navigateTo(NavTarget.Settings())
         }

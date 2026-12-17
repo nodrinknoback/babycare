@@ -652,6 +652,24 @@ class BabyRepository(private val database: BabyDatabase) {
         val lastVaccineTime: Long?
     )
 
+    /**
+     * 成长页的一次快照：宝宝资料（性别、生日决定能否画 WHO 百分位带）和全部已完成的体重、身高、头围记录。
+     */
+    data class GrowthSnapshot(
+        val baby: BabyInfo?,
+        val records: List<EventRecord>
+    )
+
+    /** 资料和测量记录在同一个事务里读，补填生日与新增测量同时发生时页面不会拼出前后不一致的内容。 */
+    suspend fun getGrowthSnapshot(babyId: Int): GrowthSnapshot =
+        database.withTransaction {
+            GrowthSnapshot(
+                baby = getBabyInfo(babyId),
+                records = listOf(EventType.GROWTH_WEIGHT, EventType.GROWTH_HEIGHT, EventType.GROWTH_HEAD)
+                    .flatMap { eventRecordDao.getAllEventRecordByType(babyId, it) }
+            )
+        }
+
     /** 一次读取日视图需要的数据库事实，避免保存发生在两次查询之间造成作息条与时间线不一致。 */
     suspend fun getStatisticsDay(babyId: Int, date: LocalDate, zone: ZoneId): StatisticsDaySnapshot =
         database.withTransaction {

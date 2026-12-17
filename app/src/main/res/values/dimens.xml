@@ -58,4 +58,15 @@
     <!-- 抽屉宽度（平板常驻侧栏同宽）与列表上下留白 -->
     <dimen name="drawer_width">280dp</dimen>
     <dimen name="drawer_content_vertical_padding">12dp</dimen>
+
+    <!-- 成长页曲线：绘图区高度、测量折线与点、P50 中线、图例色块 -->
+    <dimen name="growth_chart_plot_height">200dp</dimen>
+    <dimen name="growth_line_width">2dp</dimen>
+    <dimen name="growth_point_radius">4dp</dimen>
+    <dimen name="growth_point_ring">2dp</dimen>
+    <dimen name="growth_median_width">1.5dp</dimen>
+    <dimen name="growth_legend_swatch_width">14dp</dimen>
+    <dimen name="growth_legend_swatch_height">8dp</dimen>
+    <dimen name="growth_legend_line_height">2dp</dimen>
+    <dimen name="growth_legend_radius">2dp</dimen>
 </resources>

@@ -347,7 +347,6 @@
     <string name="event_growth_head">頭囲</string>
     <string name="weight_unit">kg</string>
     <string name="height_unit">cm</string>
-    <string name="growth_change">変化</string>
     <string name="event_milestone_roll">寝返り</string>
     <string name="event_milestone_sit">ひとり座り</string>
     <string name="event_milestone_crawl">はいはい</string>
@@ -378,14 +377,6 @@
     <string name="custom_event_description">イベントの説明</string>
     <string name="custom_event_required">イベント名または説明を入力してください</string>
     <string name="statistics">統計</string>
-    <string name="statistics_growth_title">成長傾向</string>
-    <string name="statistics_growth_weight">重量</string>
-    <string name="statistics_growth_height">身長</string>
-    <string name="statistics_growth_head">頭囲</string>
-    <string name="statistics_growth_no_record">まだ記録がありません</string>
-    <string name="statistics_growth_no_change">前回から変化なし</string>
-    <string name="statistics_growth_diff_format">前回との比較 %1$s</string>
-    <string name="statistics_growth_placeholder">--</string>
     <string name="statistics_value_with_unit_format">%1$s%2$s</string>
     <string name="statistics_trend_range_format">%1$s – %2$s</string>
     <string name="statistics_trend_metric_feeding">授乳</string>
@@ -428,12 +419,6 @@
     <string name="statistics_period_empty">この期間の記録はまだありません</string>
     <string name="statistics_calendar_expand">1か月表示にする</string>
     <string name="statistics_calendar_collapse">1週間表示にする</string>
-    <string name="statistics_growth_percentile_title">成長曲線のパーセンタイル</string>
-    <string name="statistics_growth_percentile_note">現在の赤ちゃんの病歴に基づいて計算されます</string>
-    <string name="statistics_growth_percentile_note_who">0～5歳を対象としたWHO基準に基づいて算出</string>
-    <string name="statistics_growth_percentile_note_missing_info">赤ちゃんの性別と誕生日を入力すると、WHOのパーセンタイルが表示されます。</string>
-    <string name="statistics_growth_percentile_empty">まだパーセンタイルがありません</string>
-    <string name="statistics_growth_percentile_rank_format">P%1$d</string>
     <string name="statistics_day_record_count_format">当日 %1$d 件の記録</string>
     <string name="no_records_today">この日の記録はまだありません</string>
     <string name="add_record">レコードの追加</string>
@@ -504,10 +489,6 @@
     <string name="backup_export_limit_exceeded">バックアップのサイズまたは記録数が上限を超えたため、書き出せませんでした。記録はこの端末に保存されています。</string>
     <string name="backup_export_invalid_data">一部の記録から復元可能なバックアップを作成できないため、書き出せませんでした。記録はこの端末に保存されています。</string>
     <string name="backup_import_ambiguous_baby">一部のお子さまの対応関係を特定できないため、バックアップを統合しませんでした。既存の記録は変更されていません。</string>
-    <string name="statistics_growth_percentile_chart_note">各点は測定順に等間隔で並び、間隔は時間を表しません。基準線：P10、P50、P90。</string>
-    <string name="statistics_growth_percentile_period_format">直近の有効な測定：%1$d 回\n%2$s～%3$s</string>
-    <string name="statistics_growth_percentile_point_accessibility_format">%1$s、P%2$d</string>
-    <string name="statistics_growth_percentile_chart_accessibility_format">%1$s。%2$s。%3$s</string>
     <string name="timer_sleep_awake">夜中に起きた</string>
     <string name="timer_sleep_again">また眠った</string>
     <string name="timer_sleep_finish">起床して保存</string>

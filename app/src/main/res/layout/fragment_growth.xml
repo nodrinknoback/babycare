@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  成长：大标题 + 月龄 + 体重 / 身高 / 头围分段；WHO 百分位曲线卡（缺性别 / 生日时只画测量折线，标题下给补填入口）、
+  测量记录列表、数据来源与「不是医疗建议」的说明。右上角「+」添加当前指标的测量。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorBackground"
+    android:orientation="vertical">
+
+    <com.zero.components.widget.BaseToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollGrowth"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:id="@+id/contentColumn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/page_horizontal_padding"
+                    android:paddingEnd="@dimen/page_horizontal_padding"
+                    android:paddingBottom="@dimen/group_spacing"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintWidth_max="@dimen/statistics_content_max_width">
+
+                    <!-- 大标题必须是滚动内容的第一项（BaseToolbar.bindLargeTitle 按它的高度算收起进度） -->
+                    <TextView
+                        android:id="@+id/tvLargeTitle"
+                        style="@style/Widget.BabyCare.LargeTitle"
+                        android:paddingStart="0dp"
+                        android:paddingEnd="0dp"
+                        android:text="@string/event_category_growth" />
+
+                    <!-- 「4个月8天」，加载中在后面转小圈；没填生日时整行收起，由下面的补填入口接上 -->
+                    <LinearLayout
+                        android:id="@+id/subtitleRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                            tools:text="4个月8天" />
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/progressLocal"
+                            style="@style/Widget.BabyCare.Progress.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/content_gap_medium"
+                            android:indeterminate="true"
+                            android:visibility="invisible" />
+                    </LinearLayout>
+
+                    <!-- 缺性别或生日：一键去资料页补填，保存后退回这里画出百分位带 -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCompleteProfile"
+                        style="@style/Widget.BabyCare.Button.Plain"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/statistics_inline_button_offset"
+                        android:visibility="gone"
+                        tools:text="@string/growth_guide_missing_both"
+                        tools:visibility="visible" />
+
+                    <com.zero.components.widget.SegmentedControlView
+                        android:id="@+id/segMetric"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/segmented_height"
+                        android:layout_marginTop="@dimen/content_gap_large" />
+
+                    <!-- 曲线卡：百分位带 + 测量折线，下面是图例和超出 5 岁的说明 -->
+                    <LinearLayout
+                        android:id="@+id/chartCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/group_spacing"
+                        android:background="@drawable/bg_surface_group"
+                        android:orientation="vertical"
+                        android:padding="@dimen/card_padding">
+
+                        <com.zero.babycare.growth.widget.GrowthChartView
+                            android:id="@+id/growthChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <LinearLayout
+                            android:id="@+id/llLegend"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingTop="@dimen/content_gap_medium">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:drawablePadding="@dimen/content_gap_small"
+                                android:gravity="center_vertical"
+                                android:text="@string/growth_legend_outer"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                                app:drawableStartCompat="@drawable/bg_growth_legend_outer" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/content_gap_large"
+                                android:drawablePadding="@dimen/content_gap_small"
+                                android:gravity="center_vertical"
+                                android:text="@string/growth_legend_inner"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                                app:drawableStartCompat="@drawable/bg_growth_legend_inner" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/content_gap_large"
+                                android:drawablePadding="@dimen/content_gap_small"
+                                android:gravity="center_vertical"
+                                android:text="@string/growth_legend_median"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                                app:drawableStartCompat="@drawable/bg_growth_legend_median" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvBeyondWho"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/content_gap_medium"
+                            android:text="@string/growth_beyond_who_note"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                            android:visibility="gone"
+                            tools:visibility="visible" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/Widget.BabyCare.GroupTitle"
+                        android:layout_marginTop="@dimen/group_spacing"
+                        android:text="@string/growth_records_title" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvRecords"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never" />
+
+                    <TextView
+                        android:id="@+id/tvRecordsEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_surface_group"
+                        android:padding="@dimen/card_padding"
+                        android:text="@string/growth_records_empty"
+                        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvSourceNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:breakStrategy="balanced"
+                        android:layout_marginTop="@dimen/content_gap_large"
+                        android:paddingStart="@dimen/page_horizontal_padding"
+                        android:paddingEnd="@dimen/page_horizontal_padding"
+                        android:text="@string/growth_source_note"
+                        android:textAppearance="@style/TextAppearance.BabyCare.Label" />
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <com.zero.components.widget.PageStateView
+            android:id="@+id/pageState"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

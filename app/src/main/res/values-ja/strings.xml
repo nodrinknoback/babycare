@@ -82,4 +82,18 @@
     <string name="baby_field_unset">未入力</string>
     <string name="delete_baby_named">%1$s を削除</string>
     <string name="delete_baby_confirm_all">%1$s の記録がすべて削除され、元に戻せません。</string>
+    <string name="growth_guide_missing_both">性別と誕生日を入力すると WHO パーセンタイルを表示できます</string>
+    <string name="growth_guide_missing_birthday">誕生日を入力すると WHO パーセンタイルを表示できます</string>
+    <string name="growth_guide_missing_gender">性別を入力すると WHO パーセンタイルを表示できます</string>
+    <string name="growth_percentile_format">約 P%1$d</string>
+    <string name="growth_change_none">変化なし</string>
+    <string name="growth_records_title">測定記録</string>
+    <string name="growth_records_empty">まだ測定記録がありません</string>
+    <string name="growth_source_note">パーセンタイルは WHO 子どもの成長基準に基づき、傾向を見るためのものです。医療アドバイスではありません。</string>
+    <string name="growth_beyond_who_note">5 歳以降は WHO の 0〜5 歳の参照範囲外のため、パーセンタイルは表示されません。</string>
+    <string name="growth_axis_months">月齢</string>
+    <string name="growth_legend_outer">P3–P97</string>
+    <string name="growth_legend_inner">P15–P85</string>
+    <string name="growth_legend_median">P50</string>
+    <string name="growth_chart_accessibility_format">%1$sのグラフ、測定 %2$d 回</string>
 </resources>

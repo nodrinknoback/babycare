@@ -3474,16 +3474,6 @@
         }
       },
       {
-        "codeKey": "growth_change",
-        "language": {
-          "zh-Hans": "变化",
-          "en": "Change",
-          "zh-Hant": "變化",
-          "ja": "変化",
-          "ko": "변화"
-        }
-      },
-      {
         "codeKey": "event_milestone_roll",
         "language": {
           "zh-Hans": "翻身",
@@ -3781,86 +3771,6 @@
           "zh-Hant": "統計",
           "ja": "統計",
           "ko": "통계"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_title",
-        "language": {
-          "zh-Hans": "成长趋势",
-          "en": "Growth trends",
-          "zh-Hant": "成長趨勢",
-          "ja": "成長傾向",
-          "ko": "성장 추세"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_weight",
-        "language": {
-          "zh-Hans": "体重",
-          "en": "Weight",
-          "zh-Hant": "體重",
-          "ja": "重量",
-          "ko": "무게"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_height",
-        "language": {
-          "zh-Hans": "身高",
-          "en": "Height",
-          "zh-Hant": "身高",
-          "ja": "身長",
-          "ko": "신장"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_head",
-        "language": {
-          "zh-Hans": "头围",
-          "en": "Head",
-          "zh-Hant": "頭圍",
-          "ja": "頭囲",
-          "ko": "머리 둘레"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_no_record",
-        "language": {
-          "zh-Hans": "暂无记录",
-          "en": "No record",
-          "zh-Hant": "暫無紀錄",
-          "ja": "まだ記録がありません",
-          "ko": "아직 기록이 없습니다"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_no_change",
-        "language": {
-          "zh-Hans": "较上次 无变化",
-          "en": "No change vs last",
-          "zh-Hant": "較上次 無變化",
-          "ja": "前回から変化なし",
-          "ko": "지난번과 변함이 없네요"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_diff_format",
-        "language": {
-          "zh-Hans": "较上次 %1$s",
-          "en": "Vs last %1$s",
-          "zh-Hant": "較上次 %1$s",
-          "ja": "前回との比較 %1$s",
-          "ko": "지난번과 비교하면 %1$s"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_placeholder",
-        "language": {
-          "zh-Hans": "--",
-          "en": "--",
-          "zh-Hant": "--",
-          "ja": "--",
-          "ko": "--"
         }
       },
       {
@@ -4281,66 +4191,6 @@
           "zh-Hant": "收起到一週",
           "ja": "1週間表示にする",
           "ko": "한 주만 보기"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_title",
-        "language": {
-          "zh-Hans": "成长曲线百分位",
-          "en": "Growth percentiles",
-          "zh-Hant": "成長曲線百分位",
-          "ja": "成長曲線のパーセンタイル",
-          "ko": "성장 곡선 백분위수"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_note",
-        "language": {
-          "zh-Hans": "基于当前宝宝历史记录计算",
-          "en": "Based on this baby's history",
-          "zh-Hant": "基於當前寶寶歷史記錄計算",
-          "ja": "現在の赤ちゃんの病歴に基づいて計算されます",
-          "ko": "현재 아기 이력을 기준으로 계산됨"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_note_who",
-        "language": {
-          "zh-Hans": "基于 WHO 0-5 岁标准计算",
-          "en": "Based on WHO 0-5 years standards",
-          "zh-Hant": "基於 WHO 0-5 歲標準計算",
-          "ja": "0～5歳を対象としたWHO基準に基づいて算出",
-          "ko": "0~5세에 대한 WHO 기준에 따라 계산됨"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_note_missing_info",
-        "language": {
-          "zh-Hans": "填写宝宝性别与生日后显示 WHO 百分位",
-          "en": "Set gender and birthday to show WHO percentiles",
-          "zh-Hant": "填寫寶寶性別與生日後顯示 WHO 百分位",
-          "ja": "赤ちゃんの性別と誕生日を入力すると、WHOのパーセンタイルが表示されます。",
-          "ko": "아기의 성별과 생일을 입력하면 WHO 백분위수가 표시됩니다."
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_empty",
-        "language": {
-          "zh-Hans": "暂无百分位",
-          "en": "No percentile",
-          "zh-Hant": "暫無百分位",
-          "ja": "まだパーセンタイルがありません",
-          "ko": "아직 백분위수 없음"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_rank_format",
-        "language": {
-          "zh-Hans": "P%1$d",
-          "en": "P%1$d",
-          "zh-Hant": "P%1$d",
-          "ja": "P%1$d",
-          "ko": "P%1$d"
         }
       },
       {
@@ -5041,46 +4891,6 @@
           "zh-Hant": "部分寶寶的對應關係不明確，未合併。現有記錄未變更。",
           "ja": "一部のお子さまの対応関係を特定できないため、バックアップを統合しませんでした。既存の記録は変更されていません。",
           "ko": "일부 아기의 일치 여부를 명확히 확인할 수 없어 백업을 병합하지 않았습니다. 기존 기록은 변경되지 않았습니다."
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_chart_note",
-        "language": {
-          "zh-Hans": "各点按测量次序等距排列，间距不代表时间。参考线：P10、P50、P90。",
-          "en": "Points are equally spaced in measurement order, not by time. Reference lines: P10, P50, P90.",
-          "zh-Hant": "各點按測量次序等距排列，間距不代表時間。參考線：P10、P50、P90。",
-          "ja": "各点は測定順に等間隔で並び、間隔は時間を表しません。基準線：P10、P50、P90。",
-          "ko": "점은 측정 순서대로 같은 간격으로 표시되며, 간격은 시간을 나타내지 않아요. 기준선: P10, P50, P90."
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_period_format",
-        "language": {
-          "zh-Hans": "最近 %1$d 次有效测量\\n%2$s—%3$s",
-          "en": "Recent valid measurements: %1$d\\n%2$s–%3$s",
-          "zh-Hant": "最近 %1$d 次有效測量\\n%2$s—%3$s",
-          "ja": "直近の有効な測定：%1$d 回\\n%2$s～%3$s",
-          "ko": "최근 유효 측정: %1$d회\\n%2$s–%3$s"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_point_accessibility_format",
-        "language": {
-          "zh-Hans": "%1$s，P%2$d",
-          "en": "%1$s, P%2$d",
-          "zh-Hant": "%1$s，P%2$d",
-          "ja": "%1$s、P%2$d",
-          "ko": "%1$s, P%2$d"
-        }
-      },
-      {
-        "codeKey": "statistics_growth_percentile_chart_accessibility_format",
-        "language": {
-          "zh-Hans": "%1$s。%2$s。%3$s",
-          "en": "%1$s. %2$s. %3$s",
-          "zh-Hant": "%1$s。%2$s。%3$s",
-          "ja": "%1$s。%2$s。%3$s",
-          "ko": "%1$s. %2$s. %3$s"
         }
       },
       {
@@ -6423,6 +6233,146 @@
           "zh-Hant": "會刪除 %1$s 的全部記錄，無法復原。",
           "ja": "%1$s の記録がすべて削除され、元に戻せません。",
           "ko": "%1$s의 모든 기록이 삭제되며 되돌릴 수 없어요."
+        }
+      },
+      {
+        "codeKey": "growth_guide_missing_both",
+        "language": {
+          "zh-Hans": "填写性别和生日，查看 WHO 百分位",
+          "en": "Add gender and birthday to see WHO percentiles",
+          "zh-Hant": "填寫性別和生日，查看 WHO 百分位",
+          "ja": "性別と誕生日を入力すると WHO パーセンタイルを表示できます",
+          "ko": "성별과 생일을 입력하면 WHO 백분위를 볼 수 있어요"
+        }
+      },
+      {
+        "codeKey": "growth_guide_missing_birthday",
+        "language": {
+          "zh-Hans": "填写生日，查看 WHO 百分位",
+          "en": "Add a birthday to see WHO percentiles",
+          "zh-Hant": "填寫生日，查看 WHO 百分位",
+          "ja": "誕生日を入力すると WHO パーセンタイルを表示できます",
+          "ko": "생일을 입력하면 WHO 백분위를 볼 수 있어요"
+        }
+      },
+      {
+        "codeKey": "growth_guide_missing_gender",
+        "language": {
+          "zh-Hans": "填写性别，查看 WHO 百分位",
+          "en": "Add gender to see WHO percentiles",
+          "zh-Hant": "填寫性別，查看 WHO 百分位",
+          "ja": "性別を入力すると WHO パーセンタイルを表示できます",
+          "ko": "성별을 입력하면 WHO 백분위를 볼 수 있어요"
+        }
+      },
+      {
+        "codeKey": "growth_percentile_format",
+        "language": {
+          "zh-Hans": "约 P%1$d",
+          "en": "~P%1$d",
+          "zh-Hant": "約 P%1$d",
+          "ja": "約 P%1$d",
+          "ko": "약 P%1$d"
+        }
+      },
+      {
+        "codeKey": "growth_change_none",
+        "language": {
+          "zh-Hans": "无变化",
+          "en": "No change",
+          "zh-Hant": "無變化",
+          "ja": "変化なし",
+          "ko": "변화 없음"
+        }
+      },
+      {
+        "codeKey": "growth_records_title",
+        "language": {
+          "zh-Hans": "测量记录",
+          "en": "Measurements",
+          "zh-Hant": "測量記錄",
+          "ja": "測定記録",
+          "ko": "측정 기록"
+        }
+      },
+      {
+        "codeKey": "growth_records_empty",
+        "language": {
+          "zh-Hans": "还没有测量记录",
+          "en": "No measurements yet",
+          "zh-Hant": "還沒有測量記錄",
+          "ja": "まだ測定記録がありません",
+          "ko": "아직 측정 기록이 없어요"
+        }
+      },
+      {
+        "codeKey": "growth_source_note",
+        "language": {
+          "zh-Hans": "百分位参考 WHO 儿童生长标准，只用来看趋势，不是医疗建议。",
+          "en": "Percentiles follow the WHO Child Growth Standards. They show trends only and are not medical advice.",
+          "zh-Hant": "百分位參考 WHO 兒童生長標準，只用來看趨勢，不是醫療建議。",
+          "ja": "パーセンタイルは WHO 子どもの成長基準に基づき、傾向を見るためのものです。医療アドバイスではありません。",
+          "ko": "백분위는 WHO 아동 성장 기준을 따르며 추세를 보기 위한 것이에요. 의료 조언이 아니에요."
+        }
+      },
+      {
+        "codeKey": "growth_beyond_who_note",
+        "language": {
+          "zh-Hans": "5 岁以后超出 WHO 0–5 岁参考范围，不再计算百分位。",
+          "en": "After age 5, measurements are beyond the WHO 0–5 reference range, so no percentile is shown.",
+          "zh-Hant": "5 歲以後超出 WHO 0–5 歲參考範圍，不再計算百分位。",
+          "ja": "5 歳以降は WHO の 0〜5 歳の参照範囲外のため、パーセンタイルは表示されません。",
+          "ko": "5세 이후는 WHO 0~5세 참고 범위를 벗어나 백분위를 계산하지 않아요."
+        }
+      },
+      {
+        "codeKey": "growth_axis_months",
+        "language": {
+          "zh-Hans": "月龄",
+          "en": "Months",
+          "zh-Hant": "月齡",
+          "ja": "月齢",
+          "ko": "개월"
+        }
+      },
+      {
+        "codeKey": "growth_legend_outer",
+        "language": {
+          "zh-Hans": "P3–P97",
+          "en": "P3–P97",
+          "zh-Hant": "P3–P97",
+          "ja": "P3–P97",
+          "ko": "P3–P97"
+        }
+      },
+      {
+        "codeKey": "growth_legend_inner",
+        "language": {
+          "zh-Hans": "P15–P85",
+          "en": "P15–P85",
+          "zh-Hant": "P15–P85",
+          "ja": "P15–P85",
+          "ko": "P15–P85"
+        }
+      },
+      {
+        "codeKey": "growth_legend_median",
+        "language": {
+          "zh-Hans": "P50",
+          "en": "P50",
+          "zh-Hant": "P50",
+          "ja": "P50",
+          "ko": "P50"
+        }
+      },
+      {
+        "codeKey": "growth_chart_accessibility_format",
+        "language": {
+          "zh-Hans": "%1$s曲线，%2$d 次测量",
+          "en": "%1$s chart, measurements: %2$d",
+          "zh-Hant": "%1$s曲線，%2$d 次測量",
+          "ja": "%1$sのグラフ、測定 %2$d 回",
+          "ko": "%1$s 그래프, 측정 %2$d회"
         }
       }
     ],

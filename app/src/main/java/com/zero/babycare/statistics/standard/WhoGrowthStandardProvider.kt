@@ -55,6 +55,28 @@ class WhoGrowthStandardProvider(private val context: Context) {
         return percentile.coerceIn(1, 99)
     }
 
+    /**
+     * 某月龄下 z 分数对应的测量值，用来画百分位带：LMS 反解 X = M·(1 + L·S·z)^(1/L)，L 接近 0 时 X = M·e^(S·z)。
+     * 月龄按 WHO 的约定换算（1 个月 = 30.4375 天）；超出表的范围返回 null。
+     */
+    fun valueAt(indicator: WhoIndicator, sex: WhoSex, ageMonths: Double, z: Double): Double? {
+        val table = getTable(indicator, sex) ?: return null
+        val age = when (table.unit) {
+            AgeUnit.DAY -> ageMonths * DAYS_PER_MONTH
+            AgeUnit.MONTH -> ageMonths
+        }
+        val minAge = table.rows.firstOrNull()?.age ?: return null
+        val maxAge = table.rows.lastOrNull()?.age ?: return null
+        if (age < minAge || age > maxAge) return null
+        val lms = interpolateLms(table.rows, age) ?: return null
+        val value = if (abs(lms.l) < 1e-6) {
+            lms.m * exp(lms.s * z)
+        } else {
+            lms.m * (1 + lms.l * lms.s * z).pow(1 / lms.l)
+        }
+        return value.takeIf { it.isFinite() && it > 0 }
+    }
+
     private fun getAssetName(indicator: WhoIndicator, sex: WhoSex): String {
         val prefix = when (indicator) {
             WhoIndicator.WEIGHT -> "wfa"
@@ -134,6 +156,9 @@ class WhoGrowthStandardProvider(private val context: Context) {
         return if (z > 0) 1 - prob else prob
     }
 }
+
+/** WHO 标准里「月」的长度：365.25 / 12 天。 */
+const val DAYS_PER_MONTH = 30.4375
 
 /**
  * WHO 指标类型

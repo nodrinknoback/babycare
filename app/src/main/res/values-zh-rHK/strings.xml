@@ -82,4 +82,18 @@
     <string name="baby_field_unset">未填寫</string>
     <string name="delete_baby_named">刪除 %1$s</string>
     <string name="delete_baby_confirm_all">會刪除 %1$s 的全部記錄，無法復原。</string>
+    <string name="growth_guide_missing_both">填寫性別和生日，查看 WHO 百分位</string>
+    <string name="growth_guide_missing_birthday">填寫生日，查看 WHO 百分位</string>
+    <string name="growth_guide_missing_gender">填寫性別，查看 WHO 百分位</string>
+    <string name="growth_percentile_format">約 P%1$d</string>
+    <string name="growth_change_none">無變化</string>
+    <string name="growth_records_title">測量記錄</string>
+    <string name="growth_records_empty">還沒有測量記錄</string>
+    <string name="growth_source_note">百分位參考 WHO 兒童生長標準，只用來看趨勢，不是醫療建議。</string>
+    <string name="growth_beyond_who_note">5 歲以後超出 WHO 0–5 歲參考範圍，不再計算百分位。</string>
+    <string name="growth_axis_months">月齡</string>
+    <string name="growth_legend_outer">P3–P97</string>
+    <string name="growth_legend_inner">P15–P85</string>
+    <string name="growth_legend_median">P50</string>
+    <string name="growth_chart_accessibility_format">%1$s曲線，%2$d 次測量</string>
 </resources>

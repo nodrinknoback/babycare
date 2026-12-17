@@ -347,7 +347,6 @@
     <string name="event_growth_head">头围</string>
     <string name="weight_unit">kg</string>
     <string name="height_unit">cm</string>
-    <string name="growth_change">变化</string>
     <string name="event_milestone_roll">翻身</string>
     <string name="event_milestone_sit">独坐</string>
     <string name="event_milestone_crawl">爬行</string>
@@ -378,14 +377,6 @@
     <string name="custom_event_description">事件描述</string>
     <string name="custom_event_required">请输入事件名称或描述</string>
     <string name="statistics">统计</string>
-    <string name="statistics_growth_title">成长趋势</string>
-    <string name="statistics_growth_weight">体重</string>
-    <string name="statistics_growth_height">身高</string>
-    <string name="statistics_growth_head">头围</string>
-    <string name="statistics_growth_no_record">暂无记录</string>
-    <string name="statistics_growth_no_change">较上次 无变化</string>
-    <string name="statistics_growth_diff_format">较上次 %1$s</string>
-    <string name="statistics_growth_placeholder">--</string>
     <string name="statistics_value_with_unit_format">%1$s%2$s</string>
     <string name="statistics_trend_range_format">%1$s – %2$s</string>
     <string name="statistics_trend_metric_feeding">喂养</string>
@@ -428,12 +419,6 @@
     <string name="statistics_period_empty">这段时间还没有记录</string>
     <string name="statistics_calendar_expand">展开整月</string>
     <string name="statistics_calendar_collapse">收起到一周</string>
-    <string name="statistics_growth_percentile_title">成长曲线百分位</string>
-    <string name="statistics_growth_percentile_note">基于当前宝宝历史记录计算</string>
-    <string name="statistics_growth_percentile_note_who">基于 WHO 0-5 岁标准计算</string>
-    <string name="statistics_growth_percentile_note_missing_info">填写宝宝性别与生日后显示 WHO 百分位</string>
-    <string name="statistics_growth_percentile_empty">暂无百分位</string>
-    <string name="statistics_growth_percentile_rank_format">P%1$d</string>
     <string name="statistics_day_record_count_format">当天 %1$d 条记录</string>
     <string name="no_records_today">这一天还没有记录</string>
     <string name="add_record">添加记录</string>
@@ -504,10 +489,6 @@
     <string name="backup_export_limit_exceeded">备份内容超出当前支持范围，未导出。现有记录仍保存在此设备上。</string>
     <string name="backup_export_invalid_data">部分记录无法生成可恢复的备份，未导出。现有记录仍保存在此设备上。</string>
     <string name="backup_import_ambiguous_baby">部分宝宝的对应关系不明确，未合并。现有记录未改变。</string>
-    <string name="statistics_growth_percentile_chart_note">各点按测量次序等距排列，间距不代表时间。参考线：P10、P50、P90。</string>
-    <string name="statistics_growth_percentile_period_format">最近 %1$d 次有效测量\n%2$s—%3$s</string>
-    <string name="statistics_growth_percentile_point_accessibility_format">%1$s，P%2$d</string>
-    <string name="statistics_growth_percentile_chart_accessibility_format">%1$s。%2$s。%3$s</string>
     <string name="timer_sleep_awake">夜间醒了</string>
     <string name="timer_sleep_again">再次入睡</string>
     <string name="timer_sleep_finish">醒了并保存</string>

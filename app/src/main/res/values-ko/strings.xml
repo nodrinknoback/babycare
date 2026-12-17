@@ -82,4 +82,18 @@
     <string name="baby_field_unset">미입력</string>
     <string name="delete_baby_named">%1$s 삭제</string>
     <string name="delete_baby_confirm_all">%1$s의 모든 기록이 삭제되며 되돌릴 수 없어요.</string>
+    <string name="growth_guide_missing_both">성별과 생일을 입력하면 WHO 백분위를 볼 수 있어요</string>
+    <string name="growth_guide_missing_birthday">생일을 입력하면 WHO 백분위를 볼 수 있어요</string>
+    <string name="growth_guide_missing_gender">성별을 입력하면 WHO 백분위를 볼 수 있어요</string>
+    <string name="growth_percentile_format">약 P%1$d</string>
+    <string name="growth_change_none">변화 없음</string>
+    <string name="growth_records_title">측정 기록</string>
+    <string name="growth_records_empty">아직 측정 기록이 없어요</string>
+    <string name="growth_source_note">백분위는 WHO 아동 성장 기준을 따르며 추세를 보기 위한 것이에요. 의료 조언이 아니에요.</string>
+    <string name="growth_beyond_who_note">5세 이후는 WHO 0~5세 참고 범위를 벗어나 백분위를 계산하지 않아요.</string>
+    <string name="growth_axis_months">개월</string>
+    <string name="growth_legend_outer">P3–P97</string>
+    <string name="growth_legend_inner">P15–P85</string>
+    <string name="growth_legend_median">P50</string>
+    <string name="growth_chart_accessibility_format">%1$s 그래프, 측정 %2$d회</string>
 </resources>

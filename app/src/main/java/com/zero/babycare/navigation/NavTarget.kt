@@ -2,6 +2,7 @@ package com.zero.babycare.navigation
 
 import androidx.fragment.app.Fragment
 import com.zero.babycare.babyinfo.UpdateInfoFragment
+import com.zero.babycare.growth.GrowthFragment
 import com.zero.babycare.home.DashboardFragment
 import com.zero.babycare.home.record.FeedingRecordFragment
 import com.zero.babycare.home.record.SleepRecordFragment
@@ -42,6 +43,14 @@ sealed class NavTarget : Serializable {
         val returnTarget: NavTarget? = null
     ) : NavTarget() {
         override val fragmentClass = StatisticsFragment::class.java
+    }
+
+    /**
+     * 成长页（抽屉「成长」）：WHO 百分位曲线和测量记录。
+     * 补填性别 / 生日时从这里进资料页，保存后退回这里刷新百分位带。
+     */
+    data object Growth : NavTarget() {
+        override val fragmentClass = GrowthFragment::class.java
     }
 
     /**

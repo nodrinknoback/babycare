@@ -347,7 +347,6 @@
     <string name="event_growth_head">Head circumference</string>
     <string name="weight_unit">kg</string>
     <string name="height_unit">cm</string>
-    <string name="growth_change">Change</string>
     <string name="event_milestone_roll">Roll over</string>
     <string name="event_milestone_sit">Sit independently</string>
     <string name="event_milestone_crawl">Crawl</string>
@@ -378,14 +377,6 @@
     <string name="custom_event_description">Description</string>
     <string name="custom_event_required">Enter a name or description</string>
     <string name="statistics">Statistics</string>
-    <string name="statistics_growth_title">Growth trends</string>
-    <string name="statistics_growth_weight">Weight</string>
-    <string name="statistics_growth_height">Height</string>
-    <string name="statistics_growth_head">Head</string>
-    <string name="statistics_growth_no_record">No record</string>
-    <string name="statistics_growth_no_change">No change vs last</string>
-    <string name="statistics_growth_diff_format">Vs last %1$s</string>
-    <string name="statistics_growth_placeholder">--</string>
     <string name="statistics_value_with_unit_format">%1$s%2$s</string>
     <string name="statistics_trend_range_format">%1$s – %2$s</string>
     <string name="statistics_trend_metric_feeding">Feeding</string>
@@ -428,12 +419,6 @@
     <string name="statistics_period_empty">No records in this period yet</string>
     <string name="statistics_calendar_expand">Show whole month</string>
     <string name="statistics_calendar_collapse">Show one week</string>
-    <string name="statistics_growth_percentile_title">Growth percentiles</string>
-    <string name="statistics_growth_percentile_note">Based on this baby\'s history</string>
-    <string name="statistics_growth_percentile_note_who">Based on WHO 0-5 years standards</string>
-    <string name="statistics_growth_percentile_note_missing_info">Set gender and birthday to show WHO percentiles</string>
-    <string name="statistics_growth_percentile_empty">No percentile</string>
-    <string name="statistics_growth_percentile_rank_format">P%1$d</string>
     <string name="statistics_day_record_count_format">Records: %1$d</string>
     <string name="no_records_today">There are no records for this day yet</string>
     <string name="add_record">Add record</string>
@@ -504,10 +489,6 @@
     <string name="backup_export_limit_exceeded">This backup exceeds the supported size or record limit and was not exported. Your records are still saved on this device.</string>
     <string name="backup_export_invalid_data">Some records cannot be included in a restorable backup, so nothing was exported. Your records are still saved on this device.</string>
     <string name="backup_import_ambiguous_baby">Some babies could not be matched safely. The backup was not merged, and your records are unchanged.</string>
-    <string name="statistics_growth_percentile_chart_note">Points are equally spaced in measurement order, not by time. Reference lines: P10, P50, P90.</string>
-    <string name="statistics_growth_percentile_period_format">Recent valid measurements: %1$d\n%2$s–%3$s</string>
-    <string name="statistics_growth_percentile_point_accessibility_format">%1$s, P%2$d</string>
-    <string name="statistics_growth_percentile_chart_accessibility_format">%1$s. %2$s. %3$s</string>
     <string name="timer_sleep_awake">Night waking</string>
     <string name="timer_sleep_again">Back to sleep</string>
     <string name="timer_sleep_finish">Wake up and save</string>

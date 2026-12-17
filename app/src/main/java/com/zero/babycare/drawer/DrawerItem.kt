@@ -8,10 +8,11 @@ import com.zero.babycare.babies.BabyCardUiModel
 import com.zero.babycare.navigation.NavTarget
 import com.zero.common.theme.ThemeManager
 
-/** 抽屉里的固定入口。「成长」随成长页一起加入。 */
+/** 抽屉里的固定入口；图标是中性灰的线条图标，选中靠行底色表达。 */
 enum class DrawerDestination(@DrawableRes val iconRes: Int, @StringRes val titleRes: Int, val group: DrawerGroup) {
     TODAY(com.zero.common.R.drawable.ic_sym_house, com.zero.common.R.string.today, DrawerGroup.RECORDS),
     STATISTICS(com.zero.common.R.drawable.ic_sym_chart_column, com.zero.common.R.string.statistics, DrawerGroup.RECORDS),
+    GROWTH(com.zero.common.R.drawable.ic_cat_growth, com.zero.common.R.string.event_category_growth, DrawerGroup.RECORDS),
     BACKUP(com.zero.common.R.drawable.ic_sym_archive, com.zero.common.R.string.settings_backup, DrawerGroup.MANAGE),
     SETTINGS(com.zero.common.R.drawable.ic_sym_settings, com.zero.common.R.string.settings, DrawerGroup.MANAGE);
 
@@ -19,6 +20,7 @@ enum class DrawerDestination(@DrawableRes val iconRes: Int, @StringRes val title
     fun matches(top: NavTarget): Boolean = when (this) {
         TODAY -> top is NavTarget.Dashboard
         STATISTICS -> top is NavTarget.Statistics
+        GROWTH -> top is NavTarget.Growth
         BACKUP -> top is NavTarget.Backup
         SETTINGS -> top is NavTarget.Settings
     }

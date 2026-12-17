@@ -82,4 +82,18 @@
     <string name="baby_field_unset">Not set</string>
     <string name="delete_baby_named">Delete %1$s</string>
     <string name="delete_baby_confirm_all">All of %1$s\'s records will be deleted. This can\'t be undone.</string>
+    <string name="growth_guide_missing_both">Add gender and birthday to see WHO percentiles</string>
+    <string name="growth_guide_missing_birthday">Add a birthday to see WHO percentiles</string>
+    <string name="growth_guide_missing_gender">Add gender to see WHO percentiles</string>
+    <string name="growth_percentile_format">~P%1$d</string>
+    <string name="growth_change_none">No change</string>
+    <string name="growth_records_title">Measurements</string>
+    <string name="growth_records_empty">No measurements yet</string>
+    <string name="growth_source_note">Percentiles follow the WHO Child Growth Standards. They show trends only and are not medical advice.</string>
+    <string name="growth_beyond_who_note">After age 5, measurements are beyond the WHO 0–5 reference range, so no percentile is shown.</string>
+    <string name="growth_axis_months">Months</string>
+    <string name="growth_legend_outer">P3–P97</string>
+    <string name="growth_legend_inner">P15–P85</string>
+    <string name="growth_legend_median">P50</string>
+    <string name="growth_chart_accessibility_format">%1$s chart, measurements: %2$d</string>
 </resources>

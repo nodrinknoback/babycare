@@ -347,7 +347,6 @@
     <string name="event_growth_head">머리 둘레</string>
     <string name="weight_unit">kg</string>
     <string name="height_unit">cm</string>
-    <string name="growth_change">변화</string>
     <string name="event_milestone_roll">뒤집기</string>
     <string name="event_milestone_sit">혼자 앉기</string>
     <string name="event_milestone_crawl">기기</string>
@@ -378,14 +377,6 @@
     <string name="custom_event_description">이벤트 설명</string>
     <string name="custom_event_required">이벤트 이름이나 설명을 입력하세요.</string>
     <string name="statistics">통계</string>
-    <string name="statistics_growth_title">성장 추세</string>
-    <string name="statistics_growth_weight">무게</string>
-    <string name="statistics_growth_height">신장</string>
-    <string name="statistics_growth_head">머리 둘레</string>
-    <string name="statistics_growth_no_record">아직 기록이 없습니다</string>
-    <string name="statistics_growth_no_change">지난번과 변함이 없네요</string>
-    <string name="statistics_growth_diff_format">지난번과 비교하면 %1$s</string>
-    <string name="statistics_growth_placeholder">--</string>
     <string name="statistics_value_with_unit_format">%1$s%2$s</string>
     <string name="statistics_trend_range_format">%1$s – %2$s</string>
     <string name="statistics_trend_metric_feeding">수유</string>
@@ -428,12 +419,6 @@
     <string name="statistics_period_empty">이 기간의 기록이 아직 없습니다</string>
     <string name="statistics_calendar_expand">한 달 전체 보기</string>
     <string name="statistics_calendar_collapse">한 주만 보기</string>
-    <string name="statistics_growth_percentile_title">성장 곡선 백분위수</string>
-    <string name="statistics_growth_percentile_note">현재 아기 이력을 기준으로 계산됨</string>
-    <string name="statistics_growth_percentile_note_who">0~5세에 대한 WHO 기준에 따라 계산됨</string>
-    <string name="statistics_growth_percentile_note_missing_info">아기의 성별과 생일을 입력하면 WHO 백분위수가 표시됩니다.</string>
-    <string name="statistics_growth_percentile_empty">아직 백분위수 없음</string>
-    <string name="statistics_growth_percentile_rank_format">P%1$d</string>
     <string name="statistics_day_record_count_format">해당 날짜 기록 %1$d개</string>
     <string name="no_records_today">아직 이 날의 기록이 없습니다.</string>
     <string name="add_record">레코드 추가</string>
@@ -504,10 +489,6 @@
     <string name="backup_export_limit_exceeded">백업 크기 또는 기록 수가 지원 한도를 초과하여 내보내지 못했습니다. 기록은 이 기기에 보관되어 있습니다.</string>
     <string name="backup_export_invalid_data">일부 기록을 복원 가능한 백업에 포함할 수 없어 내보내지 못했습니다. 기록은 이 기기에 보관되어 있습니다.</string>
     <string name="backup_import_ambiguous_baby">일부 아기의 일치 여부를 명확히 확인할 수 없어 백업을 병합하지 않았습니다. 기존 기록은 변경되지 않았습니다.</string>
-    <string name="statistics_growth_percentile_chart_note">점은 측정 순서대로 같은 간격으로 표시되며, 간격은 시간을 나타내지 않아요. 기준선: P10, P50, P90.</string>
-    <string name="statistics_growth_percentile_period_format">최근 유효 측정: %1$d회\n%2$s–%3$s</string>
-    <string name="statistics_growth_percentile_point_accessibility_format">%1$s, P%2$d</string>
-    <string name="statistics_growth_percentile_chart_accessibility_format">%1$s. %2$s. %3$s</string>
     <string name="timer_sleep_awake">밤중에 깼어요</string>
     <string name="timer_sleep_again">다시 잠들었어요</string>
     <string name="timer_sleep_finish">일어났어요 · 저장</string>
