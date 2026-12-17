@@ -97,6 +97,11 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "16px"
+  tag:
+    fontFamily: "sans-serif-medium"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: "18px"
   action:
     fontFamily: "sans-serif-medium"
     fontSize: "17px"
@@ -145,9 +150,24 @@ components:
     typography: "{typography.body1}"
     height: "48px"
     padding: "16px"
+  list-row-current:
+    backgroundColor: "{colors.primary-container}"
+    textColor: "{colors.primary-foreground}"
+    typography: "{typography.body1}"
   list-separator:
     backgroundColor: "{colors.separator}"
     height: "0.5px"
+  status-tag:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.text-secondary}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.full}"
+    padding: "8px"
+  avatar:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+    size: "32px"
   form-row-value:
     backgroundColor: "{colors.card}"
     textColor: "{colors.text-secondary}"
@@ -396,6 +416,7 @@ BabyCare 的产品理念是不可改变且具有最高优先级的基础：记�
 | Body2 | 15 / 21 | 400 | 二级文字 | 二级信息、chip 文字 |
 | Label | 13 / 18 | 400 | 二级文字 | 组标题、辅助说明、时间 |
 | Caption | 12 / 16 | 400 | 三级文字 | 只用于图表刻度 |
+| Tag | 13 / 18 | 600 | 二级文字 | 状态标签（如抽屉里的「计时中」） |
 | Action | 17 / 22 | 600 | 强调字 | 按钮文字、面板「确定」 |
 | ActionSecondary | 17 / 22 | 400 | 二级文字 | 面板「取消」等次要动作 |
 
@@ -480,6 +501,9 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 加载指示器 | 主题色圆形进度环；超过 300ms 才出现 | `Widget.BabyCare.Progress` |
 | 分组列表 | 圆角组、从文字处开始的分隔线、首尾行圆角裁切水波纹 | `GroupedInsetDecoration` |
 | 表单行 | 左标签右数值，点开编辑；错误写在行下；大字号可纵排 | `FormRowView` |
+| 列表行 | 线条图标 + 标题 / 副标题 + 数值 + 行尾箭头、对勾或开关；当前页面的入口用选中底 + 强调字 | `ListRowView` |
+| 状态标签 | 填充色胶囊 + 二级文字，只写状态（如「计时中」），不用主题色或类别色 | `Widget.BabyCare.Tag` |
+| 头像 | 圆底一个字：中日韩名字取最后一个字，其他取首字母；底色按宝宝性别取主题色 | `AvatarView` |
 | 底部面板 | 抓手、「取消 · 标题 · 确定」顶栏、顶部 28dp 圆角、底色铺到导航栏后面；两档高度；手指在滚轮或列表上时不响应下拉 | `BabyCareSheet` |
 | 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾 | `BabyCareChoiceSheet` |
 | 日期时间面板 | 日期 chip + 时、分两列滚轮；另有只选时间等模式 | `BabyCareDateTimeSheet` |

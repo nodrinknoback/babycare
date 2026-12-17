@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.StyleRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseMultiItemAdapter
@@ -24,6 +25,7 @@ import com.google.android.material.chip.Chip
 import com.zero.babycare.R
 import com.zero.babycare.databinding.ActivityComponentShowcaseBinding
 import com.zero.babycare.databinding.ItemDashboardRecordRowBinding
+import com.zero.babycare.databinding.ItemDrawerBabyBinding
 import com.zero.common.ext.getThemeColor
 import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseActivity
@@ -37,6 +39,7 @@ import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.CategoryIconView
 import com.zero.components.widget.FormRowView
 import com.zero.components.widget.GroupedInsetDecoration
+import com.zero.components.widget.ListRowView
 import com.zero.components.widget.StatusBannerView
 import com.zero.components.widget.TimerRingView
 import com.zero.common.R as CommonR
@@ -72,6 +75,16 @@ class ComponentShowcaseActivity : BaseActivity<ActivityComponentShowcaseBinding>
             val since: String,
             val summary: String
         ) : Row("records")
+        class ListItem(
+            group: String,
+            val title: String,
+            val iconRes: Int? = null,
+            val subtitle: String? = null,
+            val value: String? = null,
+            val accessory: ListRowView.Accessory = ListRowView.Accessory.NONE,
+            val current: Boolean = false
+        ) : Row(group)
+        class Baby(val name: String, val age: String, val color: ThemeManager.ThemeColor, val current: Boolean, val timing: Boolean) : Row("babies")
     }
 
     override fun applyThemeIfNeeded() {
@@ -108,7 +121,7 @@ class ComponentShowcaseActivity : BaseActivity<ActivityComponentShowcaseBinding>
     private fun currentOverlay(): Overlay {
         val key = intent.getStringExtra(EXTRA_OVERLAY)
         return overlays.firstOrNull { it.key == key }
-            ?: if (ThemeManager.getSavedTheme() == ThemeManager.BabyTheme.GIRL) overlays[1] else overlays[0]
+            ?: overlays.first { it.key == ThemeManager.getAppliedColor().storeValue }
     }
 
     private fun bindThemeSwitchers() {
@@ -219,6 +232,14 @@ class ComponentShowcaseActivity : BaseActivity<ActivityComponentShowcaseBinding>
             Row.Form("form", "宝宝名字", "", FormRowView.Mode.INPUT),
             Row.Form("form", "性别", "女孩", FormRowView.Mode.SELECT),
             Row.Form("form", "出生日期", "2026年3月8日", FormRowView.Mode.SELECT),
+            Row.Title("列表行 · 头像 · 状态标签"),
+            Row.Baby("Leo", "3个月12天", ThemeManager.ThemeColor.OCEAN, current = true, timing = false),
+            Row.Baby("安安", "2岁1个月", ThemeManager.ThemeColor.ROSE, current = false, timing = true),
+            Row.ListItem("nav", "今天", iconRes = CommonR.drawable.ic_sym_house, current = true),
+            Row.ListItem("nav", "统计", iconRes = CommonR.drawable.ic_sym_chart_column, accessory = ListRowView.Accessory.CHEVRON),
+            Row.ListItem("settings", "记录提醒", subtitle = "开启后可接收喂养与睡眠提醒", accessory = ListRowView.Accessory.TOGGLE),
+            Row.ListItem("settings", "主题色", value = "跟随宝宝", accessory = ListRowView.Accessory.CHEVRON),
+            Row.ListItem("settings", "海蓝", accessory = ListRowView.Accessory.CHECK),
             Row.Title("首页记录行"),
             Row.Record(CategoryIconView.Tone.FEEDING, CommonR.drawable.ic_cat_feeding, "喂养", "2小时前", "母乳 · 左侧 15分钟"),
             Row.Record(CategoryIconView.Tone.SLEEP, CommonR.drawable.ic_cat_sleep, "睡眠", "45分钟前", "睡了 1小时20分"),
@@ -268,19 +289,71 @@ class ComponentShowcaseActivity : BaseActivity<ActivityComponentShowcaseBinding>
                     holder.binding.tvRecordSummary.visibility = if (row.summary.isEmpty()) View.INVISIBLE else View.VISIBLE
                 }
             })
+            .addItemType(TYPE_LIST_ROW, object : BaseMultiItemAdapter.OnMultiItemAdapterListener<Row, RecyclerView.ViewHolder> {
+                override fun onCreate(context: Context, parent: ViewGroup, viewType: Int) =
+                    object : RecyclerView.ViewHolder(
+                        ListRowView(context).apply {
+                            layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        }
+                    ) {}
+
+                override fun onBind(holder: RecyclerView.ViewHolder, position: Int, item: Row?) {
+                    val row = item as Row.ListItem
+                    (holder.itemView as ListRowView).apply {
+                        row.iconRes?.let(::setIcon)
+                        title = row.title
+                        subtitle = row.subtitle
+                        value = row.value
+                        accessory = row.accessory
+                        isCurrent = row.current
+                        if (row.accessory == ListRowView.Accessory.CHECK) isChecked = true
+                        setOnClickListener { if (row.accessory != ListRowView.Accessory.TOGGLE) showChoice() }
+                    }
+                }
+            })
+            .addItemType(TYPE_BABY, object : BaseMultiItemAdapter.OnMultiItemAdapterListener<Row, BabyHolder> {
+                override fun onCreate(context: Context, parent: ViewGroup, viewType: Int) =
+                    BabyHolder(ItemDrawerBabyBinding.inflate(LayoutInflater.from(context), parent, false))
+
+                override fun onBind(holder: BabyHolder, position: Int, item: Row?) {
+                    val row = item as Row.Baby
+                    holder.binding.avatar.setName(row.name)
+                    holder.binding.avatar.setCircleColor(ContextCompat.getColor(this@ComponentShowcaseActivity, row.color.brandColorRes))
+                    holder.binding.tvName.text = row.name
+                    holder.binding.tvAge.text = row.age
+                    holder.binding.ivCurrent.visibility = if (row.current) View.VISIBLE else View.GONE
+                    holder.binding.tvTiming.visibility = if (row.timing) View.VISIBLE else View.GONE
+                }
+            })
             .onItemViewType { position, list ->
                 when (list[position]) {
                     is Row.Title -> TYPE_TITLE
                     is Row.Form -> TYPE_FORM
                     is Row.Record -> TYPE_RECORD
+                    is Row.ListItem -> TYPE_LIST_ROW
+                    is Row.Baby -> TYPE_BABY
                 }
             }
         binding.groupedList.layoutManager = LinearLayoutManager(this)
         binding.groupedList.adapter = adapter
-        binding.groupedList.addItemDecoration(GroupedInsetDecoration(this, groupKeyOf = { rows[it].group }))
+        // 分隔线从文字处开始：头像行让开 32dp 头像，图标行让开 24dp 图标，与抽屉一致。
+        val rowPadding = resources.getDimensionPixelSize(CommonR.dimen.page_horizontal_padding)
+        val iconGap = resources.getDimensionPixelSize(CommonR.dimen.icon_text_gap)
+        binding.groupedList.addItemDecoration(GroupedInsetDecoration(
+            this,
+            groupKeyOf = { rows[it].group },
+            separatorInsetOf = { position ->
+                when (rows[position].group) {
+                    "babies" -> rowPadding + resources.getDimensionPixelSize(CommonR.dimen.avatar_size_list) + iconGap
+                    "nav" -> rowPadding + resources.getDimensionPixelSize(CommonR.dimen.icon_size_standard) + iconGap
+                    else -> rowPadding
+                }
+            }
+        ))
     }
 
     private class RecordHolder(val binding: ItemDashboardRecordRowBinding) : RecyclerView.ViewHolder(binding.root)
+    private class BabyHolder(val binding: ItemDrawerBabyBinding) : RecyclerView.ViewHolder(binding.root)
 
     private fun bindCategories() {
         val tones = listOf(
@@ -468,6 +541,8 @@ class ComponentShowcaseActivity : BaseActivity<ActivityComponentShowcaseBinding>
         const val TYPE_TITLE = 0
         const val TYPE_FORM = 1
         const val TYPE_RECORD = 2
+        const val TYPE_LIST_ROW = 3
+        const val TYPE_BABY = 4
         const val SWATCHES_PER_ROW = 4
         const val SECOND = 1000L
         const val MINUTE = 60 * SECOND

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉宝宝行：头像 · 名字和月龄 · 当前打勾 / 其他宝宝「计时中」 · 铅笔进资料页 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/record_row_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingEnd="@dimen/content_gap_small">
+
+    <com.zero.components.widget.AvatarView
+        android:id="@+id/avatar"
+        android:layout_width="@dimen/avatar_size_list"
+        android:layout_height="@dimen/avatar_size_list" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/icon_text_gap"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/content_gap_medium"
+        android:paddingBottom="@dimen/content_gap_medium">
+
+        <TextView
+            android:id="@+id/tvName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+            tools:text="Momo" />
+
+        <TextView
+            android:id="@+id/tvAge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+            tools:text="4个月5天" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/ivCurrent"
+        android:layout_width="@dimen/list_row_check_size"
+        android:layout_height="@dimen/list_row_check_size"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_sym_check"
+        android:visibility="gone"
+        app:tint="?attr/colorBrandForeground"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/tvTiming"
+        style="@style/Widget.BabyCare.Tag"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:text="@string/status_timing"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <ImageButton
+        android:id="@+id/btnEdit"
+        android:layout_width="@dimen/min_touch_target"
+        android:layout_height="@dimen/min_touch_target"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:padding="@dimen/icon_button_plain_padding"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_sym_pencil"
+        app:tint="?attr/colorTextHint"
+        tools:ignore="ContentDescription" />
+</LinearLayout>

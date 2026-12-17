@@ -2694,6 +2694,26 @@
         }
       },
       {
+        "codeKey": "status_timing",
+        "language": {
+          "zh-Hans": "计时中",
+          "en": "Timing",
+          "zh-Hant": "計時中",
+          "ja": "計測中",
+          "ko": "측정 중"
+        }
+      },
+      {
+        "codeKey": "data_local_only_note",
+        "language": {
+          "zh-Hans": "数据只保存在这台手机上",
+          "en": "Your data stays on this phone",
+          "zh-Hant": "資料只保存在這支手機上",
+          "ja": "データはこのスマートフォンにだけ保存されます",
+          "ko": "데이터는 이 휴대폰에만 저장됩니다"
+        }
+      },
+      {
         "codeKey": "baby_detail",
         "language": {
           "zh-Hans": "宝宝详情",
@@ -4984,6 +5004,46 @@
         }
       },
       {
+        "codeKey": "baby_age_months_days_format",
+        "language": {
+          "zh-Hans": "%1$d个月%2$d天",
+          "en": "%1$d mo %2$d d",
+          "zh-Hant": "%1$d個月%2$d天",
+          "ja": "%1$dか月%2$d日",
+          "ko": "%1$d개월 %2$d일"
+        }
+      },
+      {
+        "codeKey": "baby_age_months_format",
+        "language": {
+          "zh-Hans": "%1$d个月",
+          "en": "%1$d mo",
+          "zh-Hant": "%1$d個月",
+          "ja": "%1$dか月",
+          "ko": "%1$d개월"
+        }
+      },
+      {
+        "codeKey": "baby_age_years_months_format",
+        "language": {
+          "zh-Hans": "%1$d岁%2$d个月",
+          "en": "%1$d yr %2$d mo",
+          "zh-Hant": "%1$d歲%2$d個月",
+          "ja": "%1$d歳%2$dか月",
+          "ko": "%1$d세 %2$d개월"
+        }
+      },
+      {
+        "codeKey": "baby_age_years_format",
+        "language": {
+          "zh-Hans": "%1$d岁",
+          "en": "%1$d yr",
+          "zh-Hant": "%1$d歲",
+          "ja": "%1$d歳",
+          "ko": "%1$d세"
+        }
+      },
+      {
         "codeKey": "baby_info_gender_age_format",
         "language": {
           "zh-Hans": "%1$s · %2$s",
@@ -6063,6 +6123,46 @@
           "zh-Hant": "BabyCare",
           "ja": "BabyCare",
           "ko": "BabyCare"
+        }
+      },
+      {
+        "codeKey": "drawer_group_babies",
+        "language": {
+          "zh-Hans": "宝宝",
+          "en": "Babies",
+          "zh-Hant": "寶寶",
+          "ja": "赤ちゃん",
+          "ko": "아기"
+        }
+      },
+      {
+        "codeKey": "drawer_group_records",
+        "language": {
+          "zh-Hans": "记录",
+          "en": "Records",
+          "zh-Hant": "記錄",
+          "ja": "記録",
+          "ko": "기록"
+        }
+      },
+      {
+        "codeKey": "drawer_group_manage",
+        "language": {
+          "zh-Hans": "管理",
+          "en": "Manage",
+          "zh-Hant": "管理",
+          "ja": "管理",
+          "ko": "관리"
+        }
+      },
+      {
+        "codeKey": "drawer_edit_baby_format",
+        "language": {
+          "zh-Hans": "编辑%1$s的资料",
+          "en": "Edit %1$s's profile",
+          "zh-Hant": "編輯%1$s的資料",
+          "ja": "%1$sのプロフィールを編集",
+          "ko": "%1$s 프로필 편집"
         }
       }
     ],

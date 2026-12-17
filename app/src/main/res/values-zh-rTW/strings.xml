@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BabyCare</string>
+    <string name="drawer_group_babies">寶寶</string>
+    <string name="drawer_group_records">記錄</string>
+    <string name="drawer_group_manage">管理</string>
+    <string name="drawer_edit_baby_format">編輯%1$s的資料</string>
 </resources>

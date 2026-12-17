@@ -49,15 +49,7 @@
     <dimen name="settings_switch_thumb_size">22dp</dimen>
     <dimen name="settings_switch_corner_radius">999dp</dimen>
 
-    <!-- 侧边栏复用设置页列表语言，保留独立尺寸以便控制抽屉里的视觉密度。 -->
+    <!-- 抽屉宽度（平板常驻侧栏同宽）与列表上下留白 -->
     <dimen name="drawer_width">280dp</dimen>
-    <dimen name="drawer_content_horizontal_padding">16dp</dimen>
     <dimen name="drawer_content_vertical_padding">12dp</dimen>
-    <dimen name="drawer_profile_row_min_height">88dp</dimen>
-    <dimen name="drawer_profile_avatar_size">48dp</dimen>
-    <dimen name="drawer_profile_avatar_padding">10dp</dimen>
-    <dimen name="drawer_profile_text_gap">12dp</dimen>
-    <dimen name="drawer_profile_subtitle_gap">4dp</dimen>
-    <dimen name="drawer_menu_icon_size">20dp</dimen>
-    <dimen name="drawer_menu_divider_start">56dp</dimen>
 </resources>

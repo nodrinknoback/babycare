@@ -64,6 +64,16 @@
     <dimen name="group_spacing">24dp</dimen>
     <dimen name="group_title_gap">6dp</dimen>
     <dimen name="list_row_min_height">48dp</dimen>
+    <!-- 无底色的行尾图标按钮（如抽屉里的铅笔）：48dp 触控区里画 18dp 图形 -->
+    <dimen name="icon_button_plain_padding">15dp</dimen>
+    <!-- 状态小标签的内边距 -->
+    <dimen name="tag_horizontal_padding">8dp</dimen>
+    <dimen name="tag_vertical_padding">2dp</dimen>
+    <!-- 列表行尾表示「已选」的对勾，比 16dp 的箭头醒目一档 -->
+    <dimen name="list_row_check_size">20dp</dimen>
+    <!-- 宝宝头像：列表行里与类别图标同大，首页左上角稍大一档 -->
+    <dimen name="avatar_size_list">32dp</dimen>
+    <dimen name="avatar_size_header">40dp</dimen>
     <dimen name="record_row_min_height">56dp</dimen>
     <dimen name="icon_text_gap">12dp</dimen>
     <dimen name="category_icon_list">32dp</dimen>

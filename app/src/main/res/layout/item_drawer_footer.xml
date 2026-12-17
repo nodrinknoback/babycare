@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉底部说明：数据只在本机 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:drawablePadding="@dimen/content_gap_small"
+    android:gravity="center_vertical"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingTop="@dimen/group_spacing"
+    android:paddingEnd="@dimen/page_horizontal_padding"
+    android:text="@string/data_local_only_note"
+    android:textAppearance="@style/TextAppearance.BabyCare.Label"
+    app:drawableStartCompat="@drawable/ic_drawer_footer_lock"
+    app:drawableTint="?attr/colorTextSecondary" />

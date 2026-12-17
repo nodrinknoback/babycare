@@ -80,6 +80,10 @@ interface SleepRecordDao {
     @Query("SELECT * FROM Sleep_Records WHERE babyId = :babyId AND timerStatus != 0 ORDER BY sleepId")
     suspend fun getUnfinished(babyId: Int): List<SleepRecord>
 
+    /** 有计时在进行（运行或暂停，会话还没停止）的宝宝，抽屉据此给其他宝宝标「计时中」。 */
+    @Query("SELECT DISTINCT babyId FROM Sleep_Records WHERE timerStatus IN (1, 2)")
+    fun observeTimingBabyIds(): Flow<List<Int>>
+
     @Query("SELECT * FROM Sleep_Records WHERE timerSessionId = :sessionId")
     suspend fun getByTimerSession(sessionId: String): SleepRecord?
 }

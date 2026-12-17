@@ -269,6 +269,8 @@
     <string name="delete_success">Delete successfully</string>
     <string name="current_baby">Current baby</string>
     <string name="switch_baby">Switch baby</string>
+    <string name="status_timing">Timing</string>
+    <string name="data_local_only_note">Your data stays on this phone</string>
     <string name="baby_detail">Baby details</string>
     <string name="edit">Edit</string>
     <string name="save">Save</string>
@@ -498,6 +500,10 @@
     <string name="baby_gender_boy_label">Boy</string>
     <string name="baby_gender_girl_label">Girl</string>
     <string name="baby_age_days_format">%1$d days</string>
+    <string name="baby_age_months_days_format">%1$d mo %2$d d</string>
+    <string name="baby_age_months_format">%1$d mo</string>
+    <string name="baby_age_years_months_format">%1$d yr %2$d mo</string>
+    <string name="baby_age_years_format">%1$d yr</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="accessibility_pair_format">%1$s, %2$s</string>
     <string name="baby_birth_date_format">Born: %1$s</string>

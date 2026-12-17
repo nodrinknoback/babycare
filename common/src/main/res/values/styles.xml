@@ -329,6 +329,19 @@
     </style>
 
     <!-- 分组列表的组标题：二级文字，组标题到组 6dp -->
+    <!-- 状态小标签：中性灰填充色胶囊，不用类别色或主题色（喂奶、睡眠都可能在计时） -->
+    <style name="Widget.BabyCare.Tag" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_status_tag</item>
+        <item name="android:paddingStart">@dimen/tag_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/tag_horizontal_padding</item>
+        <item name="android:paddingTop">@dimen/tag_vertical_padding</item>
+        <item name="android:paddingBottom">@dimen/tag_vertical_padding</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Tag</item>
+    </style>
+
     <style name="Widget.BabyCare.GroupTitle" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -513,6 +526,16 @@
         <item name="android:lineHeight" tools:targetApi="28">18sp</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textFontWeight" tools:targetApi="28">400</item>
+        <item name="android:textColor">?attr/colorTextSecondary</item>
+    </style>
+
+    <!-- 状态小标签（如抽屉里的「计时中」）：字小但加粗，放在填充色胶囊里 -->
+    <style name="TextAppearance.BabyCare.Tag">
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
         <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
 

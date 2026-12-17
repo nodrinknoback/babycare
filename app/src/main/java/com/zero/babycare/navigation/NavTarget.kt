@@ -1,7 +1,6 @@
 package com.zero.babycare.navigation
 
 import androidx.fragment.app.Fragment
-import com.zero.babycare.babies.AllChildrenFragment
 import com.zero.babycare.babyinfo.UpdateInfoFragment
 import com.zero.babycare.home.DashboardFragment
 import com.zero.babycare.home.record.FeedingRecordFragment
@@ -24,11 +23,6 @@ sealed class NavTarget : Serializable {
     /** 概况页 */
     data object Dashboard : NavTarget() {
         override val fragmentClass = DashboardFragment::class.java
-    }
-
-    /** 所有宝宝列表 */
-    data object AllChildren : NavTarget() {
-        override val fragmentClass = AllChildrenFragment::class.java
     }
 
     /** 数据统计页 */

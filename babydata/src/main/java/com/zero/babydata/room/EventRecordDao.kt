@@ -63,6 +63,10 @@ interface EventRecordDao {
     @Query("SELECT * FROM Event_Records WHERE babyId = :babyId AND timerStatus != 0 ORDER BY eventId")
     suspend fun getUnfinished(babyId: Int): List<EventRecord>
 
+    /** 有计时在进行（运行或暂停，会话还没停止）的宝宝，抽屉据此给其他宝宝标「计时中」。 */
+    @Query("SELECT DISTINCT babyId FROM Event_Records WHERE timerStatus IN (1, 2)")
+    fun observeTimingBabyIds(): Flow<List<Int>>
+
     @Query("SELECT * FROM Event_Records WHERE timerSessionId = :sessionId")
     suspend fun getByTimerSession(sessionId: String): EventRecord?
 }

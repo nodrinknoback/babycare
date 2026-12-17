@@ -269,6 +269,8 @@
     <string name="delete_success">正常に削除されました</string>
     <string name="current_baby">現在の赤ちゃん</string>
     <string name="switch_baby">赤ちゃんを切り替え</string>
+    <string name="status_timing">計測中</string>
+    <string name="data_local_only_note">データはこのスマートフォンにだけ保存されます</string>
     <string name="baby_detail">赤ちゃんの詳細</string>
     <string name="edit">編集</string>
     <string name="save">保存</string>
@@ -498,6 +500,10 @@
     <string name="baby_gender_boy_label">男の子</string>
     <string name="baby_gender_girl_label">女の子</string>
     <string name="baby_age_days_format">%1$d日</string>
+    <string name="baby_age_months_days_format">%1$dか月%2$d日</string>
+    <string name="baby_age_months_format">%1$dか月</string>
+    <string name="baby_age_years_months_format">%1$d歳%2$dか月</string>
+    <string name="baby_age_years_format">%1$d歳</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="accessibility_pair_format">%1$s、%2$s</string>
     <string name="baby_birth_date_format">誕生日: %1$s</string>

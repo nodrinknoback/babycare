@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉「添加宝宝」：加号占头像同宽的位置，文字与宝宝名字对齐；动作行用强调字色 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/list_row_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingEnd="@dimen/page_horizontal_padding">
+
+    <ImageView
+        android:layout_width="@dimen/avatar_size_list"
+        android:layout_height="@dimen/icon_size_standard"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_sym_plus"
+        app:tint="?attr/colorBrandForeground" />
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/icon_text_gap"
+        android:layout_weight="1"
+        android:paddingTop="@dimen/content_gap_large"
+        android:paddingBottom="@dimen/content_gap_large"
+        android:text="@string/add_baby"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+        android:textColor="?attr/colorBrandForeground" />
+</LinearLayout>

@@ -1,34 +1,45 @@
 package com.zero.babycare
 
-import android.content.Intent
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.blankj.utilcode.util.ToastUtils
-import com.zero.babycare.babies.BabyCardUiModel
 import com.zero.babycare.databinding.ActivityMainBinding
-import com.zero.babycare.databinding.LayoutNavDrawerBinding
+import com.zero.babycare.drawer.DrawerAdapter
+import com.zero.babycare.drawer.DrawerDestination
+import com.zero.babycare.drawer.DrawerGroup
+import com.zero.babycare.drawer.DrawerItem
+import com.zero.babycare.drawer.DrawerPredictiveBack
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.reminder.ReminderType
-import com.zero.babydata.entity.BabyInfo
+import com.zero.babycare.theme.ThemeSwitchTransition
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseActivity
 import com.zero.components.base.applyHorizontalSystemBarPadding
+import com.zero.components.widget.GroupedInsetDecoration
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlin.getValue
 
+/**
+ * 唯一的 Activity：页面栈（首页常驻为根）、侧滑抽屉、主题色和系统返回的宿主。
+ */
 class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private val vm by viewModels<MainViewModel>()
@@ -38,20 +49,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             handleSystemBack()
         }
     }
-    
-    /** 侧边栏绑定 */
-    private val drawerBinding: LayoutNavDrawerBinding by lazy {
-        LayoutNavDrawerBinding.bind(binding.navDrawer.root)
-    }
+
+    private lateinit var drawerAdapter: DrawerAdapter
+    private var drawerPredictiveBack: DrawerPredictiveBack? = null
+    /** 主题色要变时抽屉还开着：等它关上再截图重建，截图里不留半开的抽屉。 */
+    private var themeRecreatePending = false
     private var shouldChooseInitialDestination = false
     private val ageClockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             vm.refreshBabyAges()
         }
-    }
-    
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -81,65 +88,40 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     /**
-     * 覆写主题应用逻辑
-     * 根据当前选中的宝宝性别设置主题
+     * 此入口在 super.onCreate 前调用，SavedStateRegistry 尚未恢复，不能创建带 SavedStateHandle 的 ViewModel。
+     * 先用缓存的主题色，宝宝数据就绪后由 [observeCurrentBaby] 校正。
      */
     override fun applyThemeIfNeeded() {
-        // 此入口在 super.onCreate 前调用，SavedStateRegistry 尚未恢复，不能创建带
-        // SavedStateHandle 的 ViewModel。先用缓存主题，Room 就绪后由观察者校正宝宝主题。
         ThemeManager.applyTheme(this)
-    }
-
-    /**
-     * 切换宝宝并更新主题
-     * @param babyInfo 新选中的宝宝信息
-     */
-    fun switchBabyAndUpdateTheme(babyInfo: BabyInfo) {
-        // 保存当前宝宝
-        vm.setCurrentBaby(babyInfo)
-        // 更新侧边栏显示
-        updateDrawerBabyInfo(babyInfo)
-        // 检查是否需要切换主题
-        if (ThemeManager.switchBabyTheme(babyInfo.gender)) {
-            // 主题发生变化，需要重建 Activity
-            recreate()
-        }
     }
 
     override fun initView(savedInstanceState: Bundle?) {
         shouldChooseInitialDestination = savedInstanceState == null
+        ThemeSwitchTransition.playIfPending(this)
         // 横屏时三键导航与挖孔在两侧，由页面容器让开；顶部和底部由各页面的顶栏、滚动容器自己处理。
         binding.flContainer.applyHorizontalSystemBarPadding()
         // 页面栈：首帧前先把根页面放好，之后随 ViewModel 的栈增减页面
         navigator = PageStackNavigator(this, R.id.flContainer, vm::onPagesPopped)
         navigator.render(vm.navStack.value)
-        // 初始化侧边栏
         setupDrawer()
-        // 统一系统返回
-        setupBackPressDispatcher()
-        // 监听页面栈变化
+        onBackPressedDispatcher.addCallback(this, backPressCallback)
         observeNavStack()
         observeCurrentBaby()
-        launchInLifecycle {
-            vm.currentBabyCard.collectLatest { card ->
-                if (card != null && card.baby.babyId == vm.currentBaby.value?.babyId) {
-                    renderDrawerBabyInfo(card)
-                } else if (vm.babyDataLoaded.value && vm.currentBaby.value == null) {
-                    showNoBabyState()
-                }
-            }
-        }
         observeBabyDeletionResults()
     }
 
     /**
-     * 初始化侧边栏
+     * 抽屉：宝宝（切换、编辑、添加）、记录（今天、统计）、管理（数据备份、设置）三组分组列表。
+     * 只在首页从左上角头像打开；二级页面锁住抽屉，屏幕左缘只留给系统返回手势。
      */
     private fun setupDrawer() {
-        // 首页去掉显式菜单按钮后，确保 DrawerLayout 自身的 start 侧边缘手势不被状态恢复锁住。
-        binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
-        binding.drawerLayout.setScrimColor(ContextCompat.getColor(this, com.zero.common.R.color.drawer_scrim))
-        binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+        val drawerLayout = binding.drawerLayout
+        drawerLayout.setScrimColor(ContextCompat.getColor(this, com.zero.common.R.color.drawer_scrim))
+        val drawerPanel = binding.navDrawer.root
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            drawerPredictiveBack = DrawerPredictiveBack(this, drawerLayout, drawerPanel)
+        }
+        drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                 updateBackPressAvailability(drawerVisible = slideOffset > 0f)
             }
@@ -147,50 +129,88 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             override fun onDrawerOpened(drawerView: View) {
                 vm.refreshBabyAges()
                 updateBackPressAvailability()
+                // drawerlayout 在这之后才注册它自己的返回回调，跟手回调要排在它后面。
+                drawerView.post { if (drawerLayout.isDrawerOpen(GravityCompat.START)) drawerPredictiveBack?.register() }
             }
 
             override fun onDrawerClosed(drawerView: View) {
+                drawerPredictiveBack?.unregister()
                 updateBackPressAvailability()
+                if (themeRecreatePending) {
+                    themeRecreatePending = false
+                    ThemeSwitchTransition.recreateWithFade(this@MainActivity)
+                }
             }
         })
-        
-        // 更新当前宝宝信息
-        val currentBaby = vm.getCurrentBabyInfo()
-        if (currentBaby != null) {
-            updateDrawerBabyInfo(currentBaby)
-        } else {
-            showNoBabyState()
-        }
-        
-        // 点击宝宝信息区域 -> 进入宝宝详情
-        drawerBinding.clBabyInfo.setOnClickListener {
-            closeDrawer()
-            val currentBabyInfo = vm.getCurrentBabyInfo()
-            if (currentBabyInfo != null) {
-                // 进入宝宝详情/编辑页面
-                vm.navigateTo(NavTarget.BabyInfo.edit(currentBabyInfo.babyId))
-            } else {
-                // 没有宝宝，进入创建页面
-                vm.navigateTo(NavTarget.BabyInfo.create())
-            }
-        }
 
-        // 所有宝宝
-        drawerBinding.llAllBabies.setOnClickListener {
-            closeDrawer()
-            vm.navigateTo(NavTarget.AllChildren)
-        }
-        
-        // 设置
-        drawerBinding.llSettings.setOnClickListener {
-            closeDrawer()
-            vm.navigateTo(NavTarget.Settings())
+        drawerAdapter = DrawerAdapter(
+            onBabyClick = ::onDrawerBabyClick,
+            onEditBaby = { baby ->
+                closeDrawer()
+                vm.navigateTo(NavTarget.BabyInfo.edit(baby.babyId))
+            },
+            onAddBaby = {
+                closeDrawer()
+                vm.navigateTo(NavTarget.BabyInfo.create())
+            },
+            onDestination = ::onDrawerDestination
+        )
+        val list = binding.navDrawer.rvDrawer
+        list.layoutManager = LinearLayoutManager(this)
+        list.adapter = drawerAdapter
+        // 分隔线从文字处开始：宝宝组前面是 32dp 头像，其余组是 24dp 图标。
+        val rowPadding = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
+        val iconGap = resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_text_gap)
+        val babyInset = rowPadding + resources.getDimensionPixelSize(com.zero.common.R.dimen.avatar_size_list) + iconGap
+        val iconInset = rowPadding + resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_size_standard) + iconGap
+        list.addItemDecoration(GroupedInsetDecoration(
+            this,
+            groupKeyOf = { position -> drawerAdapter.items.getOrNull(position)?.group },
+            separatorInsetOf = { position ->
+                if (drawerAdapter.items.getOrNull(position)?.group == DrawerGroup.BABIES) babyInset else iconInset
+            }
+        ))
+        applyDrawerInsets(drawerPanel)
+        launchInLifecycle {
+            vm.drawerItems.collect { items ->
+                drawerAdapter.submitList(items) { list.invalidateItemDecorations() }
+            }
         }
     }
 
-    private fun setupBackPressDispatcher() {
-        onBackPressedDispatcher.addCallback(this, backPressCallback)
-        updateBackPressAvailability()
+    /** 抽屉面板只有一个 inset 监听：顶部让开状态栏，朝屏幕边的一侧让开横屏导航栏与挖孔，列表底部让开导航栏。 */
+    private fun applyDrawerInsets(panel: View) {
+        val list = binding.navDrawer.rvDrawer
+        val listBottom = list.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            view.updatePadding(
+                left = if (rtl) 0 else bars.left,
+                top = bars.top,
+                right = if (rtl) bars.right else 0
+            )
+            list.updatePadding(bottom = listBottom + bars.bottom)
+            insets
+        }
+    }
+
+    private fun onDrawerBabyClick(baby: DrawerItem.Baby) {
+        closeDrawer()
+        if (baby.isCurrent) return
+        // 主题色若随之变化，由 observeCurrentBaby 在抽屉关上后截图重建。
+        vm.getBabyById(baby.babyId)?.let(vm::setCurrentBaby)
+        if (vm.navStack.value.entries.isNotEmpty()) vm.navigateTo(NavTarget.Dashboard)
+    }
+
+    private fun onDrawerDestination(destination: DrawerDestination) {
+        closeDrawer()
+        when (destination) {
+            DrawerDestination.TODAY -> vm.navigateTo(NavTarget.Dashboard)
+            DrawerDestination.STATISTICS -> vm.navigateTo(NavTarget.Statistics())
+            DrawerDestination.BACKUP -> vm.navigateTo(NavTarget.Backup())
+            DrawerDestination.SETTINGS -> vm.navigateTo(NavTarget.Settings())
+        }
     }
 
     /**
@@ -204,43 +224,22 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         backPressCallback.isEnabled = drawerVisible || (top as? BackPressHandler)?.interceptsSystemBack() == true
     }
 
-    /**
-     * 更新侧边栏宝宝信息
-     */
-    private fun updateDrawerBabyInfo(babyInfo: BabyInfo) {
-        drawerBinding.tvBabyName.text = babyInfo.name
-        // 年龄由 VM 的完整 UI 状态更新；切换宝宝时不短暂展示上一个宝宝的年龄。
-        vm.currentBabyCard.value?.takeIf { it.baby.babyId == babyInfo.babyId }?.let(::renderDrawerBabyInfo)
-            ?: run { drawerBinding.tvBabyDays.visibility = View.GONE }
-    }
-
-    private fun renderDrawerBabyInfo(card: BabyCardUiModel) {
-        drawerBinding.tvBabyName.text = card.baby.name
-        drawerBinding.tvBabyDays.visibility = View.VISIBLE
-        drawerBinding.tvBabyDays.text = card.ageDays?.let { getString(card.ageFullTextRes, it) }
-            ?: getString(card.ageFullTextRes)
-    }
-
-    /**
-     * 显示无宝宝状态
-     */
-    private fun showNoBabyState() {
-        drawerBinding.tvBabyName.text = getString(com.zero.common.R.string.no_baby_yet)
-        drawerBinding.tvBabyDays.visibility = View.VISIBLE
-        drawerBinding.tvBabyDays.text = getString(com.zero.common.R.string.add_baby)
-    }
-
     /** 页面栈变化时增减页面；回到前台时重新收集，补上在后台期间没能提交的变化。 */
     private fun observeNavStack() {
         launchInLifecycle {
             vm.navStack.collect { stack ->
                 navigator.render(stack)
+                // 二级页面锁住抽屉：屏幕左缘只留给系统返回手势，抽屉也不会盖在编辑中的页面上。
+                binding.drawerLayout.setDrawerLockMode(
+                    if (stack.entries.isEmpty()) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
+                    GravityCompat.START
+                )
                 updateBackPressAvailability()
             }
         }
     }
 
-    /** 全局删除结果仅在宿主显示，避免旧页面闭包或多个常驻页面重复消费。 */
+    /** 全局删除结果仅在宿主显示，避免旧页面闭包或多个页面重复消费。 */
     private fun observeBabyDeletionResults() {
         launchInLifecycle {
             vm.babyDeletionEffects.collect { result ->
@@ -253,7 +252,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
-    /** 当前宝宝变化时同步侧栏与主题，包括备份覆盖导入后的数据域切换。 */
+    /** 当前宝宝变化时校正主题色（切换宝宝、备份覆盖导入、删除宝宝都会走到这里）。 */
     private fun observeCurrentBaby() {
         launchInLifecycle {
             var popup: com.zero.components.dialog.BabyCareDialogHandle? = null
@@ -281,47 +280,32 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
                     if (shouldChooseInitialDestination) {
                         shouldChooseInitialDestination = false
-                        vm.navigateTo(if (baby == null) NavTarget.BabyInfo.create() else NavTarget.Dashboard)
+                        if (baby == null) vm.navigateTo(NavTarget.BabyInfo.create())
                     }
-
-                    if (baby == null) {
-                        if (ThemeManager.getSavedTheme() != ThemeManager.BabyTheme.BOY) {
-                            ThemeManager.resetToDefaultTheme()
-                            recreate()
-                            return@collectLatest
-                        }
-                        showNoBabyState()
-                        return@collectLatest
-                    }
-                    updateDrawerBabyInfo(baby)
-                    if (ThemeManager.switchBabyTheme(baby.gender)) {
-                        recreate()
-                    }
+                    if (ThemeManager.updateAppliedColor(baby?.gender)) recreateForTheme()
                 }
         }
     }
 
-    /**
-     * 打开侧边栏
-     */
+    /** 主题色变了：抽屉开着就等它关上，再截图淡出重建。 */
+    private fun recreateForTheme() {
+        if (binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
+            themeRecreatePending = true
+            closeDrawer()
+        } else {
+            ThemeSwitchTransition.recreateWithFade(this)
+        }
+    }
+
+    /** 首页左上角头像打开抽屉。 */
     fun openDrawer() {
         // 打开动画的首帧之前也应先关闭抽屉，不能让快速返回直接退出首页。
         backPressCallback.isEnabled = true
         binding.drawerLayout.openDrawer(GravityCompat.START)
     }
 
-    /**
-     * 关闭侧边栏
-     */
     fun closeDrawer() {
         binding.drawerLayout.closeDrawer(GravityCompat.START)
-    }
-
-    /**
-     * 侧边栏是否打开
-     */
-    fun isDrawerOpen(): Boolean {
-        return binding.drawerLayout.isDrawerOpen(GravityCompat.START)
     }
 
     override fun initData(savedInstanceState: Bundle?) {
@@ -364,17 +348,5 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
 
         updateBackPressAvailability()
-    }
-
-    /**
-     * 刷新侧边栏宝宝信息
-     */
-    fun refreshDrawerBabyInfo() {
-        val currentBaby = vm.getCurrentBabyInfo()
-        if (currentBaby != null) {
-            updateDrawerBabyInfo(currentBaby)
-        } else {
-            showNoBabyState()
-        }
     }
 }

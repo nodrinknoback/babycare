@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ListRowView 的内容：图标 · 标题（副标题）· 值 · 行尾（箭头 / 对勾 / 开关） -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:gravity="center_vertical"
+    tools:orientation="horizontal"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <ImageView
+        android:id="@+id/list_row_icon"
+        android:layout_width="@dimen/icon_size_standard"
+        android:layout_height="@dimen/icon_size_standard"
+        android:layout_marginEnd="@dimen/icon_text_gap"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:tint="?attr/colorTextSecondary"
+        tools:src="@drawable/ic_sym_settings"
+        tools:visibility="visible" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/content_gap_large"
+        android:paddingBottom="@dimen/content_gap_large">
+
+        <TextView
+            android:id="@+id/list_row_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+            tools:text="设置" />
+
+        <TextView
+            android:id="@+id/list_row_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+            android:visibility="gone"
+            tools:text="说明文字"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/list_row_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:gravity="end"
+        android:maxWidth="@dimen/adaptive_trailing_content_min_width"
+        android:textAlignment="viewEnd"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+        android:textColor="?attr/colorTextSecondary"
+        android:visibility="gone"
+        tools:text="跟随系统"
+        tools:visibility="visible" />
+
+    <ImageView
+        android:id="@+id/list_row_chevron"
+        android:layout_width="@dimen/icon_size_small"
+        android:layout_height="@dimen/icon_size_small"
+        android:layout_marginStart="@dimen/content_gap_small"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_sym_chevron_right"
+        android:visibility="gone"
+        app:tint="?attr/colorTextHint" />
+
+    <ImageView
+        android:id="@+id/list_row_check"
+        android:layout_width="@dimen/list_row_check_size"
+        android:layout_height="@dimen/list_row_check_size"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_sym_check"
+        android:visibility="gone"
+        app:tint="?attr/colorBrandForeground" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/list_row_switch"
+        style="@style/Widget.BabyCare.Switch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+</merge>

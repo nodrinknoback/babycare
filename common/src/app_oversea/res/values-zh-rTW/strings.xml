@@ -269,6 +269,8 @@
     <string name="delete_success">刪除成功</string>
     <string name="current_baby">目前寶寶</string>
     <string name="switch_baby">切換寶寶</string>
+    <string name="status_timing">計時中</string>
+    <string name="data_local_only_note">資料只保存在這支手機上</string>
     <string name="baby_detail">寶寶詳情</string>
     <string name="edit">編輯</string>
     <string name="save">儲存</string>
@@ -498,6 +500,10 @@
     <string name="baby_gender_boy_label">男孩</string>
     <string name="baby_gender_girl_label">女孩</string>
     <string name="baby_age_days_format">%1$d天</string>
+    <string name="baby_age_months_days_format">%1$d個月%2$d天</string>
+    <string name="baby_age_months_format">%1$d個月</string>
+    <string name="baby_age_years_months_format">%1$d歲%2$d個月</string>
+    <string name="baby_age_years_format">%1$d歲</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
     <string name="accessibility_pair_format">%1$s，%2$s</string>
     <string name="baby_birth_date_format">出生：%1$s</string>

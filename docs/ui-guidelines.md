@@ -17,7 +17,10 @@ UI 修改的目标是整屏舒适、协调，信息清楚，操作自然。每�
 
 ## 主题与颜色
 
-`ThemeManager.applyTheme` 在 Activity 创建前先 `setTheme(AppTheme)`，再把主题色 overlay（`ThemeOverlay.BabyCare.Ocean` / `Rose` / `Sage` / `Graphite`）叠上去。主题色全局一个，默认跟随宝宝性别（男孩和性别未知用海蓝，女孩用玫瑰）；设置里的主题色选项在 P2 接入，鼠尾草、石墨两个 overlay 已就位。不新增主题、不开动态取色。
+`ThemeManager.applyTheme` 在 Activity 创建前先 `setTheme(AppTheme)`，再把主题色 overlay（`ThemeOverlay.BabyCare.Ocean` / `Rose` / `Sage` / `Graphite`）叠上去。主题色全局一个，默认跟随当前宝宝性别（男孩和性别未知用海蓝，女孩用玫瑰）；用户在设置里固定一种后（`setFixedColor`）不再跟随。不新增主题、不开动态取色。
+
+- 宝宝切换或设置改动后调用 `ThemeManager.updateAppliedColor(gender)`，返回 true 才需要重建；重建用 `ThemeSwitchTransition.recreateWithFade(activity)`：把当前画面截图盖在新 Activity 上 200ms 淡出，系统关闭动画或窗口尺寸变化时直接重建。抽屉打开时等它关上再重建。
+- 只需要某个宝宝的颜色（头像底色）用 `ThemeManager.colorFor(gender)`，不读当前主题。
 
 布局只用语义属性取色：
 
@@ -74,6 +77,8 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 
 - 设置、资料、抽屉、备份等列表用 RecyclerView（`baby_recyclerview`）+ `GroupedInsetDecoration(context, groupKeyOf)`：同一 key 的连续行画成一组，首尾圆角、组间 24dp、分隔线从文字处开始。行背景透明，按压用 `?attr/selectableItemBackground`；数据变化导致首尾行改变时调用 `invalidateItemDecorations()`。
 - 组标题是独立的行，用 `Widget.BabyCare.GroupTitle`。
+- 导航和设置行用 `ListRowView`：`rowIcon`（24dp 线条图标）、`rowTitle`、`rowSubtitle`、`rowValue` 与行尾 `rowAccessory`（`NONE` / `CHEVRON` 进入下一页 / `CHECK` 单选已选 / `TOGGLE` 开关）。开关行整行可点，开关本身不单独接收点击，读屏按开关朗读状态；`isCurrent = true` 表示「就是当前页面」（抽屉里的当前入口），用选中底 + 强调字，不再放箭头。禁用用 `isEnabled = false`（38% 透明）。
+- 状态标签用 `Widget.BabyCare.Tag`（中性填充胶囊 + `TextAppearance.BabyCare.Tag`），只写状态文字（如「计时中」），不用主题色或类别色，也不单靠颜色表达。
 - 表单字段用 `FormRowView`：`SELECT` 模式左标签右数值、点开面板编辑；`INPUT` 模式直接输入（`editText` 暴露给页面）。空值显示提示色的 `hint`，错误用 `setError` 写在行下，大字号时标签和值可以纵排。不用假输入框 EditText 或原生 Spinner。
 
 ### 底部面板与提示框
@@ -95,6 +100,10 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 - Toolbar 用 `BaseToolbar`。二级页面开大标题模式：布局里放 `Widget.BabyCare.LargeTitle` 的标题和副标题，调用 `bindLargeTitle(largeTitle, scrollingView)`，滚动后收成顶栏居中小标题；页面销毁时由 BaseToolbar 自己解绑。
 - 页面级加载、错误和可恢复空态用 `PageStateView`：`showLoading`、`showMessage`（一个线性图标 + 一句说明 + 一个浅色按钮）、`hide`；页面只按 `UiState` 切换并转发重试事件。
 - 局部失败或需要用户处理的状态用 `StatusBannerView`：`tone` 选 `WARNING` / `DANGER`，`setIcon`、`text`、`setAction`（最多一个动作，如待核对的「核对」）。
+
+### 头像
+
+`AvatarView`：圆底 + 一个字。中日韩名字取最后一个字，其他取首个字母或数字并大写；名字为空时只画圆底。底色用 `ThemeManager.colorFor(gender)`，字用 `?attr/colorOnBrand`。尺寸用 `avatar_size_list`（列表，32dp）、`avatar_size_header`（首页顶栏，40dp）。头像只是装饰，读屏读旁边的名字。
 
 ### 类别图标、记录行与计时环
 
@@ -176,6 +185,13 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 状态卡时长、总时长与预测剩余量保留小时、分钟精度（首页按分钟刷新，不显示秒），格式见 `DESIGN.md`「Voice & Content Strategy」；「距上次」超过一天时可以显示整天数。
 - 暂停、待保存、待核对必须有文字说明（「已暂停 8:20」「等待保存」「需核对时间」），不能只靠计时图标。
 - 首页没有打开抽屉时不拦截系统返回，让系统预览真实的返回目的地。
+
+### 抽屉
+
+- 只从首页顶栏的宝宝头像打开；二级页面锁住抽屉（`LOCK_MODE_LOCKED_CLOSED`），屏幕左缘只留给系统返回手势。
+- 三组分组列表：宝宝（切换、行尾铅笔编辑、添加宝宝）、记录（今天、统计）、管理（数据备份、设置），底部一行「数据只保存在这台手机上」。当前宝宝行尾打勾；其他宝宝有计时在进行时显示灰色「计时中」标签，切换前就能看到。当前页面的入口用 `ListRowView.isCurrent`。
+- 点宝宝先关抽屉再切换数据，主题色变化时等抽屉关上后截图淡出重建；切到同一个宝宝只关抽屉。
+- 抽屉打开时系统返回先关抽屉；API 34+ 由 `DrawerPredictiveBack` 让抽屉跟手位移，取消回弹。
 
 ### 记录与计时
 

@@ -3,6 +3,8 @@ package com.zero.babycare
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.blankj.utilcode.util.Utils
+import com.zero.babycare.drawer.DrawerItem
+import com.zero.babycare.drawer.DrawerItemsMapper
 import com.zero.babycare.navigation.NavStack
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.reminder.ReminderScheduler
@@ -33,11 +35,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
 
 
 class MainViewModel @JvmOverloads constructor(
     private val savedStateHandle: SavedStateHandle,
-    private val babySnapshots: Flow<List<BabyInfo>> = repository.observeAllBabyInfo()
+    private val babySnapshots: Flow<List<BabyInfo>> = repository.observeAllBabyInfo(),
+    timingBabyIdsSource: Flow<Set<Int>> = repository.timers.observeTimingBabyIds()
 ) : BaseViewModel() {
     // 只在主线程变更；新通知、手动导航或切宝宝都会使等待首帧的旧点击失效。
     private var reminderRequestVersion = 0L
@@ -81,6 +85,19 @@ class MainViewModel @JvmOverloads constructor(
     val currentBabyCard: StateFlow<BabyCardUiModel?> = combine(currentBaby, ageReference) { baby, reference ->
         baby?.let { BabyCardUiMapper.map(it, it.babyId, reference) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** 有计时在进行的宝宝；读取失败只影响抽屉的「计时中」标签，按没有处理。 */
+    private val timingBabyIds: StateFlow<Set<Int>> = timingBabyIdsSource
+        .catch { failure ->
+            com.zero.common.util.FailureLog.warning(com.zero.common.util.FailureLog.RECORD_LOAD) { failure.javaClass.simpleName }
+            emit(emptySet())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptySet())
+
+    /** 抽屉的分组列表：宝宝（含其他宝宝的计时状态）、记录与管理入口，当前页面的入口带选中底。 */
+    val drawerItems: StateFlow<List<DrawerItem>> = combine(babyCards, timingBabyIds, navStack) { cards, timing, stack ->
+        DrawerItemsMapper.map(cards, timing, stack.top)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     enum class BabyDeletionResult { SUCCESS, FAILED }
 
@@ -332,5 +349,7 @@ class MainViewModel @JvmOverloads constructor(
 
     private companion object {
         const val NAV_STACK_KEY = "main_nav_stack"
+        /** 旋转重建时不断开 Room 订阅 */
+        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

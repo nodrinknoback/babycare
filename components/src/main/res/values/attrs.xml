@@ -44,6 +44,20 @@
         <attr name="android:maxLength" />
     </declare-styleable>
 
+    <!-- 分组列表行：图标、标题、副标题、值和行尾（箭头 / 对勾 / 开关） -->
+    <declare-styleable name="ListRowView">
+        <attr name="rowIcon" format="reference" />
+        <attr name="rowTitle" format="string" />
+        <attr name="rowSubtitle" format="string" />
+        <attr name="rowValue" format="string" />
+        <attr name="rowAccessory" format="enum">
+            <enum name="none" value="0" />
+            <enum name="chevron" value="1" />
+            <enum name="check" value="2" />
+            <enum name="toggle" value="3" />
+        </attr>
+    </declare-styleable>
+
     <!-- 类别图标：浅底圆形 + 类别色线条图形；圆的大小由布局宽高决定（列表 32dp、面板 44dp） -->
     <declare-styleable name="CategoryIconView">
         <attr name="categoryTone" format="enum">

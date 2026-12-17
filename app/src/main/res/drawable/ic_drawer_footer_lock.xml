@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉底部说明前的小锁：把 24dp 的 Lucide 图形缩到与 13sp 说明文字相配的 16dp -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="@dimen/icon_size_small"
+        android:height="@dimen/icon_size_small"
+        android:drawable="@drawable/ic_sym_lock" />
+</layer-list>

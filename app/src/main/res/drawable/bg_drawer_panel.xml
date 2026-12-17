@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抽屉面板：页面底色，贴屏幕的一侧直角、朝内容的一侧圆角（RTL 见 drawable-ldrtl） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorBackground" />
+    <corners
+        android:bottomRightRadius="@dimen/radius_sheet"
+        android:topRightRadius="@dimen/radius_sheet" />
+</shape>

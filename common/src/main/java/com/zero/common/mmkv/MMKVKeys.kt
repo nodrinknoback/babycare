@@ -7,7 +7,10 @@ package com.zero.common.mmkv
 object MMKVKeys {
 
     // --- 应用配置 ---
-    const val APP_THEME = "app_theme"
+    // 主题色设置：不存在表示跟随宝宝性别，否则是 ThemeManager.ThemeColor 的 storeValue
+    const val THEME_COLOR_SETTING = "theme_color_setting"
+    // 上次解析出的主题色：Activity 创建时 Room 还没就绪，先按它上色
+    const val THEME_COLOR_APPLIED = "theme_color_applied"
     const val LANGUAGE = "language"
     const val GUIDE_SHOWN = "guide_shown"
     const val SETTINGS_REMINDER_ENABLED = "settings_reminder_enabled"
