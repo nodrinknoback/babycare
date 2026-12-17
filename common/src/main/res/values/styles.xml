@@ -1,47 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+    <!--
+        主题底座：Material3 只作组件引擎，颜色、形状和组件默认样式都映射到项目自己的语义值。
+        浅色 / 深色共用的映射写在 Base.AppTheme；AppTheme（values 与 values-night）只放随深浅色变化的值，
+        宝宝主题（AppTheme.Boy / AppTheme.Girl）再覆盖品牌色。
+    -->
+    <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
-        <!-- Customize your theme here. -->
-        <!--  tag 的 text 颜色 -->
-        <!-- System theme override. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-<!--        <item name="colorSurface">@color/colorPopupBg</item>-->
-        <!--  状态栏 -->
-        <item name="colorPrimaryDark">@color/colorPrimary</item>
-        <item name="android:statusBarColor">@color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <!--  seak bar 颜色覆盖不上来直接现这样来-->
-        <item name="colorAccent">@color/colorPrimary</item>
 
-        <!-- ==================== UI TOKENS MAPPING (BASE) ==================== -->
-        <!-- Brand (Defaulting to Blue/Boy if not overridden) -->
+        <!-- 系统栏透明，内容自己处理 inset -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <!-- 语义色 -->
         <item name="colorBrand">@color/boy_brand</item>
-        <item name="colorBrandForeground">@color/boy_brand_dark</item>
         <item name="colorBrandLight">@color/boy_brand_light</item>
         <item name="colorBrandDark">@color/boy_brand_dark</item>
         <item name="colorOnBrand">@color/White100</item>
-
-        <!-- Surface/Background -->
         <item name="colorSurface">@color/surface_default</item>
         <item name="colorSurfaceVariant">@color/surface_variant_default</item>
         <item name="colorBackground">@color/bg_app_default</item>
-
-        <!-- Functional -->
         <item name="colorError">@color/semantic_error</item>
-
-        <!-- Text -->
         <item name="colorTextPrimary">@color/text_primary_default</item>
         <item name="colorTextSecondary">@color/text_secondary_default</item>
         <item name="colorTextHint">@color/text_hint_default</item>
         <item name="colorStatusTextPrimary">@color/status_text_primary</item>
         <item name="colorStatusTextSecondary">@color/status_text_secondary</item>
-
-        <!-- Icon Colors (Semantic Defaults) -->
         <item name="iconColorPrimary">?attr/colorTextPrimary</item>
         <item name="iconColorSecondary">?attr/colorTextSecondary</item>
-        <item name="iconColorBrand">?attr/colorBrand</item>
 
         <!-- 四种排泄子类卡独立取色，两套宝宝主题共同继承。 -->
         <item name="colorDiaperSubtypeIcon">@color/diaper_subtype_icon</item>
@@ -51,171 +38,121 @@
         <item name="colorDiaperSubtypeSelectedBorder">@color/diaper_subtype_selected_border</item>
         <item name="colorDiaperSubtypeSelectedText">@color/diaper_subtype_selected_text</item>
 
-        <!-- Shapes (2026 Layered Depth Standards) -->
+        <!-- M3 颜色角色映射到语义色：组件默认取色跟随品牌色与表面色，不用 M3 自带的紫色系 -->
+        <item name="colorPrimary">?attr/colorBrand</item>
+        <item name="colorOnPrimary">?attr/colorOnBrand</item>
+        <item name="colorPrimaryContainer">?attr/colorSurfaceVariant</item>
+        <item name="colorOnPrimaryContainer">?attr/colorBrandForeground</item>
+        <item name="colorPrimaryInverse">?attr/colorBrandLight</item>
+        <item name="colorSecondary">?attr/colorBrand</item>
+        <item name="colorOnSecondary">?attr/colorOnBrand</item>
+        <item name="colorSecondaryContainer">?attr/colorSurfaceVariant</item>
+        <item name="colorOnSecondaryContainer">?attr/colorBrandForeground</item>
+        <item name="colorTertiary">?attr/colorBrand</item>
+        <item name="colorOnTertiary">?attr/colorOnBrand</item>
+        <item name="colorTertiaryContainer">?attr/colorSurfaceVariant</item>
+        <item name="colorOnTertiaryContainer">?attr/colorBrandForeground</item>
+        <item name="colorOnError">@color/White100</item>
+        <!-- AppCompat 弹出层（如 Spinner 下拉）用 android:colorBackground 着色，取卡片表面色；页面底色用 ?attr/colorBackground -->
+        <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="colorOnBackground">?attr/colorTextPrimary</item>
+        <item name="colorOnSurface">?attr/colorTextPrimary</item>
+        <item name="colorOnSurfaceVariant">?attr/colorTextSecondary</item>
+        <item name="colorSurfaceBright">?attr/colorSurface</item>
+        <item name="colorSurfaceDim">?attr/colorBackground</item>
+        <item name="colorSurfaceContainerLowest">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLow">?attr/colorSurface</item>
+        <item name="colorSurfaceContainer">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerHighest">@color/control_surface_default</item>
+        <item name="colorSurfaceInverse">?attr/colorTextPrimary</item>
+        <item name="colorOnSurfaceInverse">?attr/colorSurface</item>
+        <item name="colorOutline">?attr/divider_secondary</item>
+        <item name="colorOutlineVariant">?attr/line10</item>
+        <!-- 深色模式不给抬高的表面叠品牌色，层级靠明度差和边框表达 -->
+        <item name="elevationOverlayEnabled">false</item>
+
+        <!-- AppCompat 旧属性：仍被系统控件读取 -->
+        <item name="colorPrimaryDark">@color/colorPrimary</item>
+        <item name="colorAccent">@color/colorPrimary</item>
+
+        <!-- 默认文字色走语义 token -->
+        <item name="android:textColorPrimary">?attr/colorTextPrimary</item>
+        <item name="android:textColorSecondary">?attr/colorTextSecondary</item>
+        <item name="android:textColorTertiary">?attr/colorTextHint</item>
+        <item name="android:textColorHint">?attr/colorTextHint</item>
+
+        <!-- 圆角 -->
         <item name="shapeCornerSmall">8dp</item>
         <item name="shapeCornerMedium">16dp</item>
-        <item name="shapeCornerLarge">24dp</item> <!-- Soft Minimalism Standard -->
+        <item name="shapeCornerLarge">24dp</item>
 
-        <!-- 普通 View 默认不产生阴影，页面层级通过背景、边框和留白表达。 -->
+        <!-- 组件默认样式统一指向 Widget.BabyCare.*，换父主题不改变现有外观 -->
+        <item name="materialButtonStyle">@style/Widget.BabyCare.Button</item>
+        <item name="radioButtonStyle">@style/Widget.BabyCare.RadioButton</item>
+        <item name="checkboxStyle">@style/Widget.BabyCare.CheckBox</item>
+        <item name="switchStyle">@style/Widget.BabyCare.Switch</item>
+        <item name="materialCardViewStyle">@style/Widget.BabyCare.CardView</item>
+        <item name="drawerLayoutStyle">@style/Widget.BabyCare.DrawerLayout</item>
+        <item name="chipStyle">@style/Widget.BabyCare.Chip</item>
+        <item name="snackbarStyle">@style/Widget.BabyCare.Snackbar</item>
+        <item name="circularProgressIndicatorStyle">@style/Widget.BabyCare.CircularProgressIndicator</item>
 
-        <!-- The most prominent text color.  -->
-        <item name="android:textColorPrimary">?attr/colorTextPrimary</item>
-        <!-- Secondary text color. -->
-        <item name="android:textColorSecondary">?attr/colorTextSecondary</item>
-        <!-- Tertiary text color. -->
-        <item name="android:textColorTertiary">?attr/colorTextHint</item>
-
-        <!-- A drawable to use as the background.  This can be either a reference
-             to a full drawable resource (such as a PNG image, 9-patch,
-             XML state list description, etc), or a solid color such as "#ff000000"
-            (black). -->
-        <!--        <item name="android:background">@color/background</item>-->
-
-
-        <!-- Drawable to use for generic vertical dividers. -->
-        <item name="android:dividerVertical">@color/dividerVertical</item>
-
-        <!-- Drawable to use for generic horizontal dividers. -->
-        <item name="android:dividerHorizontal">@color/dividerHorizontal</item>
-
-        <!-- Drawable to use as the overall window background. -->
-        <item name="android:windowBackground">@color/windowBackground</item>
-
-        <item name="android:navigationBarColor">@color/transparent</item>
-
-        <!-- scrollbar 不要删除 -->
+        <!-- 滚动条：不要删除 -->
         <item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb_vertical</item>
         <item name="android:scrollbarSize">3dp</item>
 
-
-        <item name="primary_bg_default">@color/bg_app_default</item>
+        <!-- 旧版属性：P1 颜色体系重建时并入语义色 -->
+        <item name="primary_bg_default">?attr/colorBackground</item>
         <item name="secondary_bg_default">?attr/colorSurface</item>
-        <item name="primary_bg_brand">@color/surface_variant_default</item>
-
-
+        <item name="primary_bg_brand">?attr/colorSurfaceVariant</item>
         <item name="block_gridview">@color/control_surface_default</item>
-
         <item name="primary90">?attr/colorTextPrimary</item>
         <item name="tertiary60">?attr/colorTextHint</item>
         <item name="semantics_blue">@color/darkblue</item>
-        <item name="semantics_warning_red">@color/Red60</item>
-
-        <item name="divider_secondary">@color/opacity_CCCCCC</item>
-
-        <item name="icon_primary">@color/opacity90</item>
-        <item name="icon_brand">@color/darkblue</item>
-
-        <!--自定义的-->
-
-
-        <item name="line10">@color/Black10</item>
-
-
-        <!--自定义-->
-
-
-
-
-
-
-
-
-
-
-        <!--图标-->
-
-
-
-
-
-
-
-
-
-
-        <!--RTToolbar-->
-
-
-
-
-
-        <!-- 大纲拖拽排序 -->
-
-
-        <!--secondary_bg_default-->
         <item name="bg_r12_secondary_bg_default">@drawable/bg_r12_secondary_bg_default</item>
         <item name="bg_r999_secondary_bg_default">@drawable/bg_r999_secondary_bg_default</item>
-
-
-        <!--primary_bg_default-->
-
-
-        <!--block_gridview-->
         <item name="bg_r6_block_gridview">@drawable/bg_r6_block_gridview</item>
         <item name="bg_r999_block_gridview">@drawable/bg_r999_block_gridview</item>
-
-        <!--semantics_blue-->
-
-        <!--text_color_gray-->
-
-        <!--brand_color-->
         <item name="bg_r999_brand_color">@drawable/bg_r999_brand_color</item>
-
-        <!--line_brand-->
-
-        <!--primary_btn_normal-->
-
-        <!--primary_bg_brand-->
-
-        <!--icon_brand_background-->
-
-        <!--line1-->
-
-        <!-- shape_bg_e9e9e9_white6 -->
-
-
     </style>
 
+    <!-- 浅色模式专属值；深色模式见 values-night/styles.xml -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/windowBackground</item>
+        <item name="android:dividerVertical">@color/dividerVertical</item>
+        <item name="android:dividerHorizontal">@color/dividerHorizontal</item>
+        <item name="colorBrandForeground">@color/boy_brand_dark</item>
+        <item name="iconColorBrand">?attr/colorBrand</item>
+        <item name="semantics_warning_red">@color/Red60</item>
+        <item name="divider_secondary">@color/opacity_CCCCCC</item>
+        <item name="icon_primary">@color/opacity90</item>
+        <item name="icon_brand">@color/darkblue</item>
+        <item name="line10">@color/Black10</item>
+    </style>
 
-
-
-
-
-
-
-
-
-
-
-
-    <!-- 默认dialog样式 -->
-
-    <!-- 底部弹出dialog样式 -->
-
-
-
-
-    <!--画笔-->
-
-
-    <!--笔刷栏滑动条文本-->
-
-
-
-
-
+    <!-- ===================== 组件默认样式 ===================== -->
+    <!-- 现有页面在用的组件先沿用 MaterialComponents 外观，P1 再按新规范重做 -->
+    <style name="Widget.BabyCare.Button" parent="Widget.MaterialComponents.Button" />
+    <style name="Widget.BabyCare.RadioButton" parent="Widget.MaterialComponents.CompoundButton.RadioButton" />
+    <style name="Widget.BabyCare.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox" />
+    <style name="Widget.BabyCare.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch" />
+    <style name="Widget.BabyCare.CardView" parent="Widget.MaterialComponents.CardView" />
+    <!-- DrawerLayout 不设样式时阴影高度是 10dp；M3 样式会降到 1dp，这里保持原样 -->
+    <style name="Widget.BabyCare.DrawerLayout" parent="android:Widget">
+        <item name="elevation">10dp</item>
+    </style>
+    <!-- 现有页面还没用到的组件直接以 M3 为底 -->
+    <style name="Widget.BabyCare.Chip" parent="Widget.Material3.Chip.Filter" />
+    <style name="Widget.BabyCare.Snackbar" parent="Widget.Material3.Snackbar" />
+    <style name="Widget.BabyCare.CircularProgressIndicator" parent="Widget.Material3.CircularProgressIndicator" />
 
     <style name="divide_horizontal_line">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">0.5dp</item>
         <item name="android:background">?attr/divider_secondary</item>
     </style>
-
-
-
-
-
-
 
     <!-- 辅食分类选择按钮样式 -->
     <style name="SolidCategoryRadioButton">
@@ -269,7 +206,6 @@
     <style name="EventDetailFieldLabel" parent="TextAppearance.BabyCare.Label">
         <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
-
 
     <!-- ========================================================================================= -->
     <!-- TYPOGRAPHY SYSTEM (2026 Semantic Framework) -->

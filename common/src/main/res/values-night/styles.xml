@@ -1,147 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- 深色主题：补齐所有 Token，避免 Night 模式缺失 -->
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
-
-        <!-- System theme override. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimary</item>
-        <item name="colorAccent">@color/colorPrimary</item>
-
-        <!-- ==================== UI TOKENS MAPPING (DARK) ==================== -->
-        <!-- Brand -->
-        <item name="colorBrand">@color/boy_brand</item>
-        <item name="colorBrandForeground">@color/boy_accent</item>
-        <item name="colorBrandLight">@color/boy_brand_light</item>
-        <item name="colorBrandDark">@color/boy_brand_dark</item>
-        <item name="colorOnBrand">@color/White100</item>
-
-        <!-- Surface/Background -->
-        <item name="colorSurface">@color/surface_default</item>
-        <item name="colorSurfaceVariant">@color/surface_variant_default</item>
-        <item name="colorBackground">@color/bg_app_default</item>
-
-        <!-- Functional -->
-        <item name="colorError">@color/semantic_error</item>
-
-        <!-- Text -->
-        <item name="colorTextPrimary">@color/text_primary_default</item>
-        <item name="colorTextSecondary">@color/text_secondary_default</item>
-        <item name="colorTextHint">@color/text_hint_default</item>
-        <item name="colorStatusTextPrimary">@color/status_text_primary</item>
-        <item name="colorStatusTextSecondary">@color/status_text_secondary</item>
-
-        <!-- Icon Colors (Semantic Defaults) -->
-        <item name="iconColorPrimary">?attr/colorTextPrimary</item>
-        <item name="iconColorSecondary">?attr/colorTextSecondary</item>
-        <item name="iconColorBrand">?attr/colorBrandLight</item>
-
-        <!-- 四种排泄子类卡独立取色，两套宝宝主题共同继承。 -->
-        <item name="colorDiaperSubtypeIcon">@color/diaper_subtype_icon</item>
-        <item name="colorDiaperSubtypeSurface">@color/diaper_subtype_surface</item>
-        <item name="colorDiaperSubtypeSelectedSurface">@color/diaper_subtype_selected_surface</item>
-        <item name="colorDiaperSubtypeBorder">@color/diaper_subtype_border</item>
-        <item name="colorDiaperSubtypeSelectedBorder">@color/diaper_subtype_selected_border</item>
-        <item name="colorDiaperSubtypeSelectedText">@color/diaper_subtype_selected_text</item>
-
-        <!-- Shapes -->
-        <item name="shapeCornerSmall">8dp</item>
-        <item name="shapeCornerMedium">16dp</item>
-        <item name="shapeCornerLarge">24dp</item>
-
-        <!-- 普通 View 默认不产生阴影，深色模式层级通过明度差和边框表达。 -->
-
-        <!-- System UI -->
-        <item name="android:statusBarColor">@android:color/transparent</item>
+<resources>
+    <!-- 深色模式专属值；共用映射见 values/styles.xml 的 Base.AppTheme -->
+    <style name="AppTheme" parent="Base.AppTheme">
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-
-        <!-- 默认文本色走语义化 Token -->
-        <item name="android:textColorPrimary">?attr/colorTextPrimary</item>
-        <item name="android:textColorSecondary">?attr/colorTextSecondary</item>
-        <item name="android:textColorTertiary">?attr/colorTextHint</item>
-
-        <!-- Drawable to use for generic vertical/horizontal dividers. -->
+        <item name="android:windowBackground">?attr/colorBackground</item>
         <item name="android:dividerVertical">@color/opacity_333333</item>
         <item name="android:dividerHorizontal">@color/opacity_333333</item>
-
-        <!-- Drawable to use as the overall window background. -->
-        <item name="android:windowBackground">?attr/colorBackground</item>
-
-        <!-- scrollbar 不要删除 -->
-        <item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb_vertical</item>
-        <item name="android:scrollbarSize">3dp</item>
-
-        <!-- ==================== LEGACY TOKEN MAPPING (DARK) ==================== -->
-
-        <item name="primary_bg_default">?attr/colorBackground</item>
-        <item name="secondary_bg_default">?attr/colorSurface</item>
-        <item name="primary_bg_brand">?attr/colorSurfaceVariant</item>
-
-        <item name="block_gridview">@color/control_surface_default</item>
-
-        <item name="primary90">?attr/colorTextPrimary</item>
-        <item name="tertiary60">?attr/colorTextHint</item>
-        <item name="semantics_blue">@color/darkblue</item>
+        <item name="colorBrandForeground">@color/boy_accent</item>
+        <item name="iconColorBrand">?attr/colorBrandLight</item>
         <item name="semantics_warning_red">@color/Red50</item>
-
         <item name="divider_secondary">@color/White10</item>
-
         <item name="icon_primary">?attr/colorTextPrimary</item>
         <item name="icon_brand">?attr/colorBrand</item>
-
-        <!--自定义的-->
-
         <item name="line10">@color/White10</item>
-
-        <!--自定义-->
-
-
-
-
-
-
-
-
-
-        <!--图标-->
-
-
-
-        <!--RTToolbar-->
-
-
-        <!-- 大纲拖拽排序 -->
-
-        <!--secondary_bg_default-->
-        <item name="bg_r12_secondary_bg_default">@drawable/bg_r12_secondary_bg_default</item>
-        <item name="bg_r999_secondary_bg_default">@drawable/bg_r999_secondary_bg_default</item>
-
-        <!--primary_bg_default-->
-
-        <!--block_gridview-->
-        <item name="bg_r6_block_gridview">@drawable/bg_r6_block_gridview</item>
-        <item name="bg_r999_block_gridview">@drawable/bg_r999_block_gridview</item>
-
-        <!--semantics_blue-->
-
-        <!--text_color_gray-->
-
-        <!--brand_color-->
-        <item name="bg_r999_brand_color">@drawable/bg_r999_brand_color</item>
-
-        <!--line_brand-->
-
-        <!--primary_btn_normal-->
-
-        <!--primary_bg_brand-->
-
-        <!--icon_brand_background-->
-
-        <!--line1-->
-
-        <!-- shape_bg_e9e9e9_white6 -->
-
     </style>
 </resources>
