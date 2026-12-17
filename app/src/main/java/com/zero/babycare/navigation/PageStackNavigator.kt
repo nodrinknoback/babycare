@@ -1,6 +1,8 @@
 package com.zero.babycare.navigation
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.IdRes
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
@@ -15,7 +17,7 @@ import com.zero.components.motion.PageSlideTransition
  * - 入栈：新页面 add 到容器、原栈顶 hide，并 addToBackStack。被盖住的页面保持存活：
  *   旧页面靠 onHiddenChanged 在重新显示时刷新，hide/show 能保留这套语义；出栈的页面才销毁。
  * - 出栈：[render] 发现栈变短时 popBackStack；系统返回（含预测返回）由 FragmentManager 自己弹出，
- *   再由回退栈监听回写 ViewModel（[onPopped]），两边只在不一致时才动手，不会互相触发循环。
+ *   再由回退栈监听回写 ViewModel（[onPopped]，参数是弹出后剩下的层数），两边只在不一致时才动手，不会互相触发循环。
  * - 每个页面的 NavTarget 存在 arguments 里，Activity 重建、进程恢复后按它比对，不重复入栈。
  * - 转场用 [PageSlideTransition]（AndroidX Transition，可 seek），系统关闭动画时不设转场。
  */
@@ -29,10 +31,27 @@ class PageStackNavigator(
     /** render 自己发起的弹栈不回写 ViewModel：它本来就是按 ViewModel 的栈在改。 */
     private var rendering = false
 
+    /**
+     * 正在把 FragmentManager 的弹栈回写 ViewModel。此时 FragmentManager 还在执行事务或预测返回的收尾，
+     * 而栈的收集方跑在 Main.immediate 上会同步回到 [render]；重入会抛异常或打断收尾，所以这期间的 render 推迟一帧。
+     */
+    private var reportingPop = false
+    private var deferredStack: NavStack? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     init {
-        fragmentManager.addOnBackStackChangedListener {
-            if (!rendering) onPopped(fragmentManager.backStackEntryCount)
-        }
+        fragmentManager.addOnBackStackChangedListener(object : FragmentManager.OnBackStackChangedListener {
+            override fun onBackStackChanged() {
+                if (!rendering) reportPopped(fragmentManager.backStackEntryCount)
+            }
+
+            // 预测返回（含 API 34+ 的返回键）只在开始时回调 onBackStackChanged，那时计数还包含正在退出的页面；
+            // 真正提交时只回调这里，所以按退出页面自己的序号回写，取消手势则什么都不回写。
+            override fun onBackStackChangeCommitted(fragment: Fragment, pop: Boolean) {
+                if (rendering || !pop || !fragment.isRemoving) return
+                entryIndexOf(fragment)?.let(::reportPopped)
+            }
+        })
         // 进程恢复时页面由系统重新创建，转场对象不会保存，按标签补回。
         fragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentPreCreated(fm: FragmentManager, f: Fragment, savedInstanceState: Bundle?) {
@@ -55,6 +74,14 @@ class PageStackNavigator(
      * 回到前台后收集方会再次拿到最新的栈并补上。
      */
     fun render(stack: NavStack) {
+        if (reportingPop) {
+            val scheduled = deferredStack != null
+            deferredStack = stack
+            if (!scheduled) mainHandler.post { deferredStack?.let { deferredStack = null; render(it) } }
+            return
+        }
+        // 直接渲染了更新的栈，之前推迟的那次就不用再做。
+        deferredStack = null
         val fm = fragmentManager
         if (fm.isStateSaved || fm.isDestroyed) return
         rendering = true
@@ -66,6 +93,15 @@ class PageStackNavigator(
             fm.executePendingTransactions()
         } finally {
             rendering = false
+        }
+    }
+
+    private fun reportPopped(remainingEntries: Int) {
+        reportingPop = true
+        try {
+            onPopped(remainingEntries)
+        } finally {
+            reportingPop = false
         }
     }
 
@@ -140,6 +176,9 @@ class PageStackNavigator(
         private const val ARG_NAV_TARGET = "nav_target"
 
         private fun entryTag(index: Int) = "$ENTRY_TAG_PREFIX$index"
+
+        private fun entryIndexOf(fragment: Fragment): Int? =
+            fragment.tag?.takeIf { it.startsWith(ENTRY_TAG_PREFIX) }?.removePrefix(ENTRY_TAG_PREFIX)?.toIntOrNull()
 
         /** 页面自己的导航目标（入栈时写进 arguments）。新页面应读它，而不是读 MainViewModel 的栈顶。 */
         fun targetOf(fragment: Fragment): NavTarget? = fragment.arguments?.let {

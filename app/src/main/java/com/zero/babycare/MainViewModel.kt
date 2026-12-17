@@ -193,8 +193,10 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     private fun updateNavStack(stack: NavStack) {
-        _navStack.value = stack
+        // 先更新栈顶再更新栈：栈的收集方在 Main.immediate 上同步渲染页面栈，新页面创建时就要读到自己的目标，
+        // 否则记录页会按上一页的目标初始化（不恢复进行中的计时、编辑目标为空）。
         _navTarget.value = stack.top
+        _navStack.value = stack
         // 导航参数随进程状态保存，Activity 重建后不会丢失编辑对象或返回路径。
         savedStateHandle[NAV_STACK_KEY] = stack
     }
