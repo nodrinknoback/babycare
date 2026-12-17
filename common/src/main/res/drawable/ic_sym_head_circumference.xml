@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BabyCare 自绘，按 Lucide 网格绘制（24 画布、2 描边、圆头圆角）。路径为中性黑，颜色由调用方 tint -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M16.01 3.39A9.5 9.5 0 1 1 7.99 3.39 M5.47 2.72 7.99 3.39 6.89 5.75 M7,12.5 A5,5 0 1,0 17,12.5 A5,5 0 1,0 7,12.5 Z M10.5 14.2a2 2 0 0 0 3 0"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
