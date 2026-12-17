@@ -23,8 +23,6 @@
         <item name="colorBackground">@color/bg_app_default</item>
 
         <!-- Functional -->
-        <item name="colorSuccess">#66BB6A</item>
-        <item name="colorWarning">#FFA726</item>
         <item name="colorError">@color/semantic_error</item>
 
         <!-- Text -->
@@ -38,8 +36,6 @@
         <item name="iconColorPrimary">?attr/colorTextPrimary</item>
         <item name="iconColorSecondary">?attr/colorTextSecondary</item>
         <item name="iconColorBrand">?attr/colorBrandLight</item>
-        <item name="iconColorOnBrand">?attr/colorOnBrand</item>
-        <item name="iconColorDisabled">@color/text_hint_default</item>
 
         <!-- 四种排泄子类卡独立取色，两套宝宝主题共同继承。 -->
         <item name="colorDiaperSubtypeIcon">@color/diaper_subtype_icon</item>
@@ -53,11 +49,8 @@
         <item name="shapeCornerSmall">8dp</item>
         <item name="shapeCornerMedium">16dp</item>
         <item name="shapeCornerLarge">24dp</item>
-        <item name="shapeCornerExtraLarge">32dp</item>
 
         <!-- 普通 View 默认不产生阴影，深色模式层级通过明度差和边框表达。 -->
-        <item name="elevationSmall">0dp</item>
-        <item name="elevationMedium">0dp</item>
 
         <!-- System UI -->
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -81,217 +74,74 @@
         <item name="android:scrollbarSize">3dp</item>
 
         <!-- ==================== LEGACY TOKEN MAPPING (DARK) ==================== -->
-        <item name="brand_color">@color/darkblue</item>
 
         <item name="primary_bg_default">?attr/colorBackground</item>
         <item name="secondary_bg_default">?attr/colorSurface</item>
-        <item name="secondary_bg_brand">?attr/colorSurface</item>
         <item name="primary_bg_brand">?attr/colorSurfaceVariant</item>
-        <item name="primary_btn_normal">?attr/colorBrand</item>
-        <item name="primary_btn_pressed">?attr/colorBrandDark</item>
-        <item name="primary_btn_disable">@color/White10</item>
-        <item name="secondary_btn_normal">?attr/colorSurfaceVariant</item>
 
-        <item name="block_default">?attr/colorSurface</item>
         <item name="block_gridview">@color/control_surface_default</item>
 
-        <item name="primary100">?attr/colorTextPrimary</item>
         <item name="primary90">?attr/colorTextPrimary</item>
-        <item name="secondary80">?attr/colorTextSecondary</item>
-        <item name="third70">?attr/colorTextSecondary</item>
         <item name="tertiary60">?attr/colorTextHint</item>
         <item name="semantics_blue">@color/darkblue</item>
-        <item name="weaken40">?attr/colorTextHint</item>
         <item name="semantics_warning_red">@color/Red50</item>
-        <item name="semantics_brand">?attr/colorTextPrimary</item>
-        <item name="semantics_brand60">?attr/colorTextSecondary</item>
-        <item name="semantics_brand50">?attr/colorTextSecondary</item>
-        <item name="semantics_brand40">?attr/colorTextHint</item>
 
         <item name="divider_secondary">@color/White10</item>
-        <item name="white_primary90">@color/White90</item>
-        <item name="primary_black100_white90">@color/White90</item>
-        <item name="shape_bg_e9e9e9_white6">@color/opacity_2A2A2C</item>
-        <item name="c_999999_white80">@color/White80</item>
 
         <item name="icon_primary">?attr/colorTextPrimary</item>
-        <item name="icon_secondary">?attr/colorTextSecondary</item>
-        <item name="icon_third">?attr/colorTextSecondary</item>
-        <item name="icon_forth">?attr/colorTextHint</item>
-        <item name="icon_fifty">?attr/colorTextHint</item>
         <item name="icon_brand">?attr/colorBrand</item>
-        <item name="icon_brandHigh">?attr/colorBrandLight</item>
-        <item name="icon_tipsblue">@color/darkblue</item>
-        <item name="icon_tipsred">@color/Red50</item>
-        <item name="icon_tipsgreen">?attr/colorOnBrand</item>
-        <item name="icon_theme_brand">?attr/colorTextPrimary</item>
-        <item name="icon_brand_background">?attr/colorSurfaceVariant</item>
 
         <!--自定义的-->
-        <item name="shape_bg_default">?attr/colorSurfaceVariant</item>
-        <item name="shape_bg_normal">?attr/colorSurfaceVariant</item>
-        <item name="shape_bg_enable">?attr/colorSurfaceVariant</item>
-        <item name="ic_more_bg">?attr/colorSurfaceVariant</item>
 
         <item name="line10">@color/White10</item>
-        <item name="line20">@color/White20</item>
-        <item name="line30">@color/White30</item>
-        <item name="line50">@color/White50</item>
-        <item name="line1">@color/opacity_333333</item>
-        <item name="line3">@color/White30</item>
-        <item name="line_brand">@color/darkblue</item>
-        <item name="line_border">@color/White10</item>
-        <item name="line_border_with_theme">@color/White10</item>
 
         <!--自定义-->
-        <item name="windowBackground">?attr/colorBackground</item>
-        <item name="bg_f9f9f9">?attr/colorBackground</item>
-        <item name="colorPopupBg">?attr/colorSurface</item>
 
-        <item name="ruler_rotation_text">?attr/colorTextHint</item>
-        <item name="ruler_rotation_disc_bg">?attr/colorSurface</item>
-        <item name="ruler_bg">?attr/colorSurfaceVariant</item>
-        <item name="ruler_scale_1">?attr/colorTextHint</item>
-        <item name="ruler_scale_2">?attr/colorTextHint</item>
 
-        <item name="customShadowColor">@color/opacity_shadow_66</item>
-        <item name="expand_page_bg">@color/opacity_2C2C2E</item>
-        <item name="colorThumbBg">?attr/colorSurface</item>
 
-        <item name="textColorGray">?attr/colorTextHint</item>
 
-        <item name="switchTrackOff">@color/opacity_2C2C2E</item>
 
-        <item name="colorBlueFade">@color/opacity_698C93</item>
-        <item name="note_dir_pressed">@color/White100</item>
-        <item name="icon_note_dir_pressed">@color/White100</item>
-        <item name="ic_adjust_no">@color/opacity_698C93</item>
-        <item name="bg_add_web_title">@color/blue_1A007AFF</item>
 
-        <item name="ic_canvas_enable">?attr/colorBrand</item>
-        <item name="ic_canvas_enable1">?attr/colorBrandLight</item>
 
-        <item name="bg_align_selected">@color/opacity_2A2A2C</item>
-        <item name="lasso_line">@color/opacity_33b5e5</item>
-        <item name="item_sub_text">?attr/colorTextHint</item>
-        <item name="item_tab_text">?attr/colorTextPrimary</item>
-        <item name="item_tab_text_bg">@color/opacity_2A2A2C</item>
-        <item name="theme_thumb_bg">?attr/colorSurfaceVariant</item>
-        <item name="theme_thumb_text_bg">?attr/colorSurface</item>
-        <item name="drawer_item_select_bg">@color/blue_1A007AFF</item>
-        <item name="bg_canvas">?attr/colorBackground</item>
-        <item name="white100_black100">@color/Black100</item>
-        <item name="primary_btn_bg_normal">?attr/colorSurface</item>
 
-        <item name="drag_cover">@color/opacity_0F047AFF</item>
-        <item name="line_drag_insert">@color/opacity_C7E1FF</item>
-        <item name="drag_item_select_bg">?attr/colorSurface</item>
-        <item name="drag_item_merge_bg">@color/blue_1A007AFF</item>
-        <item name="drag_insert_line">@color/opacity_C7E1FF</item>
-        <item name="feedback_option_bg">?attr/colorSurfaceVariant</item>
-        <item name="feedback_button_no_click">@color/opacity_9BCAFF</item>
-        <item name="evaluate_text">?attr/colorTextSecondary</item>
-        <item name="bg_lock_flag">@color/opacity_F2FFFFFF</item>
 
         <!--图标-->
-        <item name="bg_note_manager">@drawable/bg_note_manager_light</item>
-        <item name="bg_note_dir_select">@drawable/bg_rounder_blue_5</item>
-        <item name="bg_promotion_text">@drawable/bg_promotion_light</item>
 
-        <item name="lasso_shape_normal">@drawable/lasso_shape_normal</item>
-        <item name="lasso_shape_select">@drawable/lasso_shape_select</item>
 
-        <item name="ic_canvas_setting_normal">@drawable/ic_normal_enable</item>
-        <item name="ic_canvas_setting_canvas">@drawable/ic_canvas_enable</item>
-        <item name="ic_canvas_setting_write">@drawable/ic_write_enable</item>
-        <item name="ic_canvas_setting_more">@drawable/ic_more_enable</item>
 
         <!--RTToolbar-->
-        <item name="ic_algin_left_selected">@drawable/ic_algin_left_selected</item>
-        <item name="ic_align_center_selected">@drawable/ic_align_center_selected</item>
-        <item name="ic_align_right_selected">@drawable/ic_align_right_selected</item>
-        <item name="ic_toolbar_bold_checked">@drawable/ic_toolbar_bold_checked</item>
-        <item name="ic_toolbar_italic_checked">@drawable/ic_toolbar_italic_checked</item>
-        <item name="ic_toolbar_strikethrough_checked">@drawable/ic_toolbar_strikethrough_checked</item>
-        <item name="ic_toolbar_underline_checked">@drawable/ic_toolbar_underline_checked</item>
 
-        <item name="switch_track">@drawable/swtich_track</item>
-        <item name="cursor">@drawable/cursor</item>
-        <item name="text_box_drag">@drawable/text_box_drag</item>
-        <item name="text_box_rotation">@drawable/text_box_rotation</item>
-        <item name="browser_progress">@drawable/browser_progress</item>
-        <item name="seekbar_background">@drawable/seekbar_background</item>
-        <item name="ic_color_add">@drawable/ic_color_add</item>
 
         <!-- 大纲拖拽排序 -->
-        <item name="bg_outline">@drawable/bg_outline</item>
-        <item name="bg_outline_item_eee_5">@drawable/bg_outline_item_eee_5</item>
-        <item name="bg_outline_item_move">@drawable/bg_outline_item_move</item>
 
         <!--secondary_bg_default-->
-        <item name="bg_r4_top_secondary_bg_default">@drawable/bg_r4_top_secondary_bg_default</item>
-        <item name="bg_r5_secondary_bg_default">@drawable/bg_r5_secondary_bg_default</item>
-        <item name="bg_r6_secondary_bg_default">@drawable/bg_r6_secondary_bg_default</item>
-        <item name="bg_r8_top_secondary_bg_default">@drawable/bg_r8_top_secondary_bg_default</item>
-        <item name="bg_r10_secondary_bg_default">@drawable/bg_r10_secondary_bg_default</item>
         <item name="bg_r12_secondary_bg_default">@drawable/bg_r12_secondary_bg_default</item>
-        <item name="bg_r12_bottom_secondary_bg_default">@drawable/bg_r12_bottom_secondary_bg_default</item>
-        <item name="bg_r15_bottom_secondary_bg_default">@drawable/bg_r15_bottom_secondary_bg_default</item>
         <item name="bg_r999_secondary_bg_default">@drawable/bg_r999_secondary_bg_default</item>
 
         <!--primary_bg_default-->
-        <item name="bg_r4_primary_bg_default">@drawable/bg_r4_primary_bg_default</item>
-        <item name="bg_r6_primary_bg_default">@drawable/bg_r6_primary_bg_default</item>
-        <item name="bg_r8_primary_bg_default">@drawable/bg_r8_primary_bg_default</item>
-        <item name="bg_r10_primary_bg_default">@drawable/bg_r10_primary_bg_default</item>
-        <item name="bg_r12_primary_bg_default">@drawable/bg_r12_primary_bg_default</item>
-        <item name="bg_r15_primary_bg_default">@drawable/bg_r15_primary_bg_default</item>
-        <item name="bg_r15_top_primary_bg_default">@drawable/bg_r15_top_primary_bg_default</item>
-        <item name="bg_r999_primary_bg_default">@drawable/bg_r999_primary_bg_default</item>
-        <item name="bg_r999_stroke_line10_solid_primary_bg_default">@drawable/bg_r999_stroke_line10_solid_primary_bg_default</item>
 
         <!--block_gridview-->
-        <item name="bg_r4_block_gridview">@drawable/bg_r4_block_gridview</item>
         <item name="bg_r6_block_gridview">@drawable/bg_r6_block_gridview</item>
-        <item name="bg_r8_block_gridview">@drawable/bg_r8_block_gridview</item>
-        <item name="bg_r10_block_gridview">@drawable/bg_r10_block_gridview</item>
         <item name="bg_r999_block_gridview">@drawable/bg_r999_block_gridview</item>
-        <item name="bg_r6_block_gridview_red_stroke">@drawable/bg_r6_block_gridview_red_stroke</item>
 
         <!--semantics_blue-->
-        <item name="bg_r6_semantics_blue">@drawable/bg_r6_semantics_blue</item>
-        <item name="bg_r6_stroke1_5_semantics_blue">@drawable/bg_r6_stroke1_5_semantics_blue</item>
-        <item name="bg_r10_left_semantics_blue">@drawable/bg_r10_left_semantics_blue</item>
-        <item name="bg_r10_right_semantics_blue">@drawable/bg_r10_right_semantics_blue</item>
-        <item name="bg_r999_stroke1_line1_solid_semantics_blue">@drawable/bg_r999_stroke1_line1_solid_semantics_blue</item>
 
         <!--text_color_gray-->
-        <item name="bg_r6_text_color_gray">@drawable/bg_r6_text_color_gray</item>
 
         <!--brand_color-->
-        <item name="bg_stroke2_brand_color">@drawable/bg_stroke2_brand_color</item>
-        <item name="bg_r2_brand_color">@drawable/bg_r2_brand_color</item>
-        <item name="bg_r5_brand_color">@drawable/bg_r5_brand_color</item>
         <item name="bg_r999_brand_color">@drawable/bg_r999_brand_color</item>
 
         <!--line_brand-->
-        <item name="bg_r999_stroke1_line_brand">@drawable/bg_r999_stroke1_line_brand</item>
 
         <!--primary_btn_normal-->
-        <item name="bg_r8_primary_btn_normal">@drawable/bg_r8_primary_btn_normal</item>
 
         <!--primary_bg_brand-->
-        <item name="bg_r999_primary_bg_brand">@drawable/bg_r999_primary_bg_brand</item>
 
         <!--icon_brand_background-->
-        <item name="bg_r999_icon_brand_background">@drawable/bg_r999_icon_brand_background</item>
 
         <!--line1-->
-        <item name="bg_r999_stroke1_line1">@drawable/bg_r999_stroke1_line1</item>
 
         <!-- shape_bg_e9e9e9_white6 -->
-        <item name="bg_r8_shape_bg_e9e9e9_white6">@drawable/bg_r8_shape_bg_e9e9e9_white6</item>
 
-        <item name="ic_name_clear">@drawable/ic_name_clear</item>
     </style>
 </resources>

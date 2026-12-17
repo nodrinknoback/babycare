@@ -13,12 +13,10 @@
     <color name="control_surface_default">#18272A</color>
     <color name="control_surface_selected">#2F2A24</color>
     <color name="control_border_default">#2A4043</color>
-    <color name="control_border_selected">#9D6A37</color>
     <color name="event_icon_surface">#3A2B1D</color>
     <color name="drawer_scrim">#99000000</color>
 
     <color name="colorPrimary">#46D1E2</color>
-    <color name="colorBlue">#46D1E2</color>
     
     <!-- Status Card Text (Light on Dark) -->
     <color name="status_text_primary">#E6F5F7</color>
@@ -26,13 +24,10 @@
 
     <!-- Status card gradients (night, aligned with feeding/sleep palette) -->
     <color name="status_awake_start">#2E2418</color>
-    <color name="status_awake_end">#3E301F</color>
     
     <color name="status_sleeping_start">#24233A</color>
-    <color name="status_sleeping_end">#312D4A</color>
     
     <color name="status_feeding_start">#123039</color>
-    <color name="status_feeding_end">#1D434B</color>
 
     <!-- Feeding card colors (night, aligned with primary) -->
     <color name="feeding_primary">#78DCEF</color>

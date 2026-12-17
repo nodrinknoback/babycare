@@ -14,11 +14,7 @@
     <color name="boy_accent">#2A74B8</color>
     <!-- Background: 只用于浅背景，不承载白字。 -->
     <color name="boy_bg_brand">#EEF7FE</color>
-    <color name="boy_btn_pressed">#1F5F99</color>
     <!-- 带透明度 -->
-    <color name="boy_brand_10">#1A2A74B8</color>
-    <color name="boy_brand_20">#332A74B8</color>
-    <color name="boy_brand_50">#802A74B8</color>
 
     <!-- ==================== 女孩主题色（Blossom & Cream - 柔和且可读） ==================== -->
     <!-- Primary: 可承载白字的花瓣玫瑰色，用于主按钮、选中态与关键强调。 -->
@@ -29,10 +25,6 @@
     <color name="girl_accent">#B8526C</color>
     <!-- Background: 只用于浅背景，不承载白字。 -->
     <color name="girl_bg_brand">#FFF7F8</color>
-    <color name="girl_btn_pressed">#94394F</color>
     <!-- 带透明度 -->
-    <color name="girl_brand_10">#1AB8526C</color>
-    <color name="girl_brand_20">#33B8526C</color>
-    <color name="girl_brand_50">#80B8526C</color>
 
 </resources>

@@ -8,11 +8,7 @@
     <color name="boy_brand_light">#86C5F4</color>
     <color name="boy_accent">#86C5F4</color>
     <color name="boy_bg_brand">#152A36</color>
-    <color name="boy_btn_pressed">#1F5F99</color>
     <!-- 带透明度 -->
-    <color name="boy_brand_10">#1A2A74B8</color>
-    <color name="boy_brand_20">#332A74B8</color>
-    <color name="boy_brand_50">#802A74B8</color>
 
     <!-- ==================== 女孩主题色（深色模式，行动色优先保证白字可读） ==================== -->
     <color name="girl_brand">#B8526C</color>
@@ -20,10 +16,6 @@
     <color name="girl_brand_light">#F0AFC0</color>
     <color name="girl_accent">#F0AFC0</color>
     <color name="girl_bg_brand">#2B1D25</color>
-    <color name="girl_btn_pressed">#94394F</color>
     <!-- 带透明度 -->
-    <color name="girl_brand_10">#1AB8526C</color>
-    <color name="girl_brand_20">#33B8526C</color>
-    <color name="girl_brand_50">#80B8526C</color>
 
 </resources>

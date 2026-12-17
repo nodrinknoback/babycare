@@ -34,7 +34,4 @@
     <dimen name="event_detail_field_gap">16dp</dimen>
     
     <!-- Grid columns -->
-    <integer name="quick_action_columns">4</integer>
-    <integer name="dashboard_card_columns">1</integer>
-    <integer name="statistics_columns">1</integer>
 </resources>

@@ -35,7 +35,6 @@
     <dimen name="settings_group_gap">14dp</dimen>
     <dimen name="settings_section_label_padding_top">12dp</dimen>
     <dimen name="settings_section_label_padding_bottom">4dp</dimen>
-    <dimen name="settings_section_gap">24dp</dimen>
     <dimen name="settings_section_title_gap">12dp</dimen>
     <dimen name="settings_group_corner_radius">16dp</dimen>
     <dimen name="settings_group_vertical_padding">0dp</dimen>

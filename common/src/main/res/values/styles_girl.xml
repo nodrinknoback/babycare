@@ -6,7 +6,6 @@
     -->
     <style name="AppTheme.Girl" parent="AppTheme">
         <!-- ========== 系统品牌色 ========== -->
-        <item name="brand_color">@color/girl_brand</item>
         <item name="colorPrimary">@color/girl_brand</item>
         <item name="colorPrimaryDark">@color/girl_brand_dark</item>
         <item name="colorAccent">@color/girl_accent</item>
@@ -19,19 +18,9 @@
         <item name="colorSurfaceVariant">@color/girl_bg_brand</item>
 
         <!-- ========== 按钮 ========== -->
-        <item name="primary_btn_normal">@color/girl_brand</item>
-        <item name="primary_btn_pressed">@color/girl_btn_pressed</item>
 
         <!-- ========== 背景 ========== -->
         <item name="primary_bg_brand">@color/girl_bg_brand</item>
-        <item name="secondary_bg_brand">@color/girl_bg_brand</item>
-        <item name="shape_bg_enable">@color/girl_brand_10</item>
-        <item name="drawer_item_select_bg">@color/girl_brand_10</item>
-        <item name="bg_add_web_title">@color/girl_brand_10</item>
-        <item name="drag_item_merge_bg">@color/girl_brand_10</item>
-        <item name="drag_cover">@color/girl_brand_10</item>
-        <item name="feedback_option_bg">@color/girl_bg_brand</item>
-        <item name="bg_canvas">@color/girl_bg_brand</item>
 
         <!-- ========== 文本/语义色 ========== -->
         <item name="semantics_blue">@color/girl_accent</item>
@@ -40,20 +29,10 @@
 
         <!-- ========== 图标 ========== -->
         <item name="icon_brand">@color/girl_accent</item>
-        <item name="icon_tipsblue">@color/girl_accent</item>
-        <item name="ic_canvas_enable">@color/girl_accent</item>
-        <item name="ic_canvas_enable1">@color/girl_brand_light</item>
-        <item name="icon_brandHigh">@color/girl_brand_light</item>
         <item name="iconColorBrand">@color/girl_accent</item>
 
         <!-- ========== 线条 ========== -->
-        <item name="line_brand">@color/girl_accent</item>
-        <item name="line_drag_insert">@color/girl_brand_20</item>
-        <item name="drag_insert_line">@color/girl_brand_20</item>
 
         <!-- ========== 其他 ========== -->
-        <item name="colorBlueFade">@color/girl_brand_50</item>
-        <item name="ic_adjust_no">@color/girl_brand_light</item>
-        <item name="feedback_button_no_click">@color/girl_brand_50</item>
     </style>
 </resources>

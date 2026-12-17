@@ -3,7 +3,6 @@
     <!-- 男孩主题（深色模式）：仅覆盖品牌相关 Token -->
     <style name="AppTheme.Boy" parent="AppTheme">
         <!-- ========== 系统品牌色 ========== -->
-        <item name="brand_color">@color/boy_brand</item>
         <item name="colorPrimary">@color/boy_brand</item>
         <item name="colorPrimaryDark">@color/boy_brand_dark</item>
         <item name="colorAccent">@color/boy_accent</item>
@@ -16,8 +15,6 @@
         <item name="colorSurfaceVariant">@color/boy_bg_brand</item>
 
         <!-- ========== 按钮 ========== -->
-        <item name="primary_btn_normal">@color/boy_brand</item>
-        <item name="primary_btn_pressed">@color/boy_btn_pressed</item>
 
         <!-- ========== 文本/语义色 ========== -->
         <item name="semantics_blue">@color/boy_accent</item>
@@ -27,17 +24,9 @@
         <!-- ========== 图标 ========== -->
         <item name="iconColorBrand">@color/boy_accent</item>
         <item name="icon_brand">@color/boy_accent</item>
-        <item name="icon_tipsblue">@color/boy_accent</item>
-        <item name="ic_canvas_enable">@color/boy_accent</item>
-        <item name="ic_canvas_enable1">@color/boy_brand_light</item>
-        <item name="icon_brandHigh">@color/boy_brand_light</item>
 
         <!-- ========== 线条 ========== -->
-        <item name="line_brand">@color/boy_accent</item>
 
         <!-- ========== 其他 ========== -->
-        <item name="colorBlueFade">@color/boy_brand_50</item>
-        <item name="ic_adjust_no">@color/boy_brand_light</item>
-        <item name="feedback_button_no_click">@color/boy_brand_50</item>
     </style>
 </resources>
