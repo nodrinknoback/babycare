@@ -24,4 +24,10 @@
         <attr name="endIcon" format="reference" />
     </declare-styleable>
 
+    <!-- 分段控件：segments 指向 string-array，selectedIndex 为初始选中段 -->
+    <declare-styleable name="SegmentedControlView">
+        <attr name="segments" format="reference" />
+        <attr name="selectedIndex" format="integer" />
+    </declare-styleable>
+
 </resources>
