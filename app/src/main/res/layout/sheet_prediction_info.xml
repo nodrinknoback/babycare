@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 预测依据面板：每项的区间、依据（基于最近 N次记录 / 按月龄）与规律稳定程度，底部一句「不是医疗建议」 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingEnd="@dimen/page_horizontal_padding"
+    android:paddingBottom="@dimen/page_horizontal_padding">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvPredictionSheetTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/prediction_sheet_title"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2" />
+
+    <LinearLayout
+        android:id="@+id/predictionInfoRows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium"
+        android:orientation="vertical" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_medium"
+        android:text="@string/prediction_disclaimer"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label" />
+</LinearLayout>

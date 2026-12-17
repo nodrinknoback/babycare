@@ -35,6 +35,10 @@ interface EventRecordDao {
     @Query("SELECT * FROM Event_Records WHERE timerStatus = 0 AND babyId = :babyId AND time BETWEEN :startOfDay AND :endOfDay ORDER BY time DESC")
     suspend fun getEventRecordsForDay(babyId: Int, startOfDay: Long, endOfDay: Long): List<EventRecord>
 
+    /** 类型区间 [typeStart, typeEnd) 内最近一条已完成记录的时间；按大类查询（如尿布 100–199），没有记录返回 null。 */
+    @Query("SELECT MAX(time) FROM Event_Records WHERE timerStatus = 0 AND babyId = :babyId AND type >= :typeStart AND type < :typeEnd")
+    suspend fun getLatestEventTimeInTypeRange(babyId: Int, typeStart: Int, typeEnd: Int): Long?
+
     @Query("SELECT * FROM Event_Records WHERE timerStatus = 0 AND babyId = :babyId AND time BETWEEN :startTime AND :endTime ORDER BY time ASC")
     suspend fun getEventRecordsBetween(babyId: Int, startTime: Long, endTime: Long): List<EventRecord>
 

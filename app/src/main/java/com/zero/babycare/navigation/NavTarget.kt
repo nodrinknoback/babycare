@@ -32,10 +32,14 @@ sealed class NavTarget : Serializable {
         override val fragmentClass = StatisticsFragment::class.java
     }
 
-    /** 喂养记录页 */
+    /**
+     * 喂养记录页
+     * @param preSelectedType 新建时预选的喂养方式（FeedingType.type），首页「+」按上次方式打开；编辑或恢复计时时忽略
+     */
     data class FeedingRecord(
         val editRecordId: Int? = null,
-        val returnTarget: NavTarget? = null
+        val returnTarget: NavTarget? = null,
+        val preSelectedType: Int? = null
     ) : NavTarget() {
         override val fragmentClass = FeedingRecordFragment::class.java
     }
@@ -51,11 +55,13 @@ sealed class NavTarget : Serializable {
     /**
      * 事件记录页
      * @param preSelectedCategory 预选的事件分类ID（对应 EventType.CATEGORY_*），null 表示不预选
+     * @param preSelectedType 预选的具体事件类型，首页计时横条用它直达正在计时的活动
      */
     data class EventRecord(
         val preSelectedCategory: Int? = null,
         val editRecordId: Int? = null,
-        val returnTarget: NavTarget? = null
+        val returnTarget: NavTarget? = null,
+        val preSelectedType: Int? = null
     ) : NavTarget() {
         override val fragmentClass = EventRecordFragment::class.java
     }

@@ -2,6 +2,8 @@
 <resources>
     <!-- 中大窗口使用居中内容列，避免把手机卡片和长表单横向拉伸。 -->
     <dimen name="dashboard_content_max_width">760dp</dimen>
+    <!-- 首页「最近」行之间分隔线的起点：行内边距 16 + 类别图标 32 + 图文间距 12，从文字起始处开始 -->
+    <dimen name="record_row_separator_inset">60dp</dimen>
     <dimen name="record_content_max_width">640dp</dimen>
     <dimen name="list_content_max_width">720dp</dimen>
 

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 预测依据面板的一项：类别色圆点 + 名称，时间区间，依据与稳定程度 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/card_padding"
+    android:paddingBottom="@dimen/card_padding">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/vInfoDot"
+            android:layout_width="@dimen/category_dot_size"
+            android:layout_height="@dimen/category_dot_size"
+            android:background="@drawable/bg_category_dot" />
+
+        <TextView
+            android:id="@+id/tvInfoLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/content_gap_small"
+            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+            tools:text="预计喂奶" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvInfoRange"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:fontFeatureSettings="tnum"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
+        tools:text="19:38–20:26" />
+
+    <TextView
+        android:id="@+id/tvInfoBasis"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+        tools:text="基于最近 10次记录 · 规律稳定" />
+</LinearLayout>

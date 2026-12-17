@@ -58,6 +58,12 @@
         </attr>
     </declare-styleable>
 
+    <!-- 一行放得下就并排、放不下就上下排的文字组 -->
+    <declare-styleable name="InlineOrStackLayout">
+        <attr name="inlineGap" format="dimension" />
+        <attr name="stackGap" format="dimension" />
+    </declare-styleable>
+
     <!-- 类别图标：浅底圆形 + 类别色线条图形；圆的大小由布局宽高决定（列表 32dp、面板 44dp） -->
     <declare-styleable name="CategoryIconView">
         <attr name="categoryTone" format="enum">

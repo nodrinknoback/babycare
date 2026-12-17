@@ -43,6 +43,7 @@ import com.zero.babycare.home.record.RecordDraftState
 import com.zero.babycare.home.record.RecordNumberInput
 import com.zero.babycare.home.record.TimerMode
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babydata.entity.CustomEventData
 import com.zero.babydata.domain.MedicineUnit
@@ -410,13 +411,15 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
      * 处理从 Dashboard 传递过来的预选分类
      */
     private fun handlePreSelectedCategory() {
-        val navTarget = mainVm.navTarget.value
-        if (navTarget is NavTarget.EventRecord && navTarget.preSelectedCategory != null) {
-            val category = EventCategory.fromId(navTarget.preSelectedCategory)
-            if (category != null) {
-                vm.selectCategory(category)
-            }
+        val navTarget = PageStackNavigator.targetOf(this) as? NavTarget.EventRecord ?: return
+        if (navTarget.editRecordId != null) return
+        // 首页计时横条带着具体类型进来：选中分类和子类型，页面随之打开该活动的计时槽位。
+        navTarget.preSelectedType?.let(EventSubtype::fromType)?.let { subtype ->
+            vm.selectCategory(subtype.category)
+            vm.selectSubtype(subtype)
+            return
         }
+        navTarget.preSelectedCategory?.let(EventCategory::fromId)?.let(vm::selectCategory)
     }
 
     private fun resolveEditMode() {

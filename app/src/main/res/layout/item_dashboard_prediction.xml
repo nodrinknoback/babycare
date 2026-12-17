@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页预测带的一列（「接下来」）：类别色圆点 + 「预计小睡」，等宽时间区间，倒计时或一句说明。
+  两列时放在 AdaptiveRowLayout 里，大字号或窄屏时上下排；只剩一项时整条改用单行布局。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:importantForAccessibility="no"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/vPredictDot"
+            android:layout_width="@dimen/category_dot_size"
+            android:layout_height="@dimen/category_dot_size"
+            android:background="@drawable/bg_category_dot"
+            android:backgroundTint="@color/category_sleep" />
+
+        <TextView
+            android:id="@+id/tvPredictLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/content_gap_small"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+            tools:text="预计小睡" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvPredictRange"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
+        tools:text="17:32–18:13" />
+
+    <TextView
+        android:id="@+id/tvPredictCountdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        tools:text="38分钟后" />
+</LinearLayout>

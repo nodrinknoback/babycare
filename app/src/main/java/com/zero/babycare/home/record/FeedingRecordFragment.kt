@@ -16,6 +16,7 @@ import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentFeedingRecordBinding
 import com.zero.babycare.home.OngoingRecordManager
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.FeedingType
@@ -1156,6 +1157,14 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
      * 重置页面数据
      * 在保存成功后或页面初始化时调用
      */
+    private fun feedingTypeRadioId(type: FeedingType): Int = when (type) {
+        FeedingType.FORMULA -> com.zero.babycare.R.id.rbFormula
+        FeedingType.MIXED -> com.zero.babycare.R.id.rbMixed
+        FeedingType.SOLID_FOOD -> com.zero.babycare.R.id.rbSolid
+        FeedingType.OTHER -> com.zero.babycare.R.id.rbOther
+        else -> com.zero.babycare.R.id.rbBreast
+    }
+
     private fun resetPage() {
         renderedTimerRef = null
         pendingTimerRawDraft = null
@@ -1168,9 +1177,10 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
         rightDurationInput = RecordNumberInput("min")
         updateFeedingUnitDisplay()
         
-        // 重置喂养类型
-        selectedFeedingType = FeedingType.BREAST
-        binding.rbBreast.isChecked = true
+        // 重置喂养类型：首页「+」带来上次的喂养方式，其余入口和编辑默认母乳（编辑稍后按记录回填）。
+        selectedFeedingType = (PageStackNavigator.targetOf(this) as? NavTarget.FeedingRecord)
+            ?.takeIf { it.editRecordId == null }?.preSelectedType?.let(FeedingType::fromType) ?: FeedingType.BREAST
+        binding.rgFeedingType.check(feedingTypeRadioId(selectedFeedingType))
         updateFeedingTypeVisibility()
         
         // 重置辅食相关

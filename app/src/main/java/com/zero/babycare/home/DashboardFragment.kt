@@ -1,33 +1,61 @@
 package com.zero.babycare.home
 
+import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.Layout
+import android.os.SystemClock
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TextAppearanceSpan
 import android.view.View
-import android.widget.Button
+import android.widget.Chronometer
 import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.zero.babycare.MainActivity
 import com.zero.babycare.MainViewModel
+import com.zero.babycare.R
+import com.zero.babycare.babies.BabyAgePolicy
 import com.zero.babycare.databinding.FragmentDashboardBinding
+import com.zero.babycare.databinding.ItemDashboardPredictionBinding
+import com.zero.babycare.databinding.ItemDashboardTimerBarBinding
+import com.zero.babycare.home.DashboardPredictionMapper.Countdown
+import com.zero.babycare.home.DashboardStatusMapper.Action
+import com.zero.babycare.home.DashboardStatusMapper.Headline
+import com.zero.babycare.home.DashboardStatusMapper.Kind
 import com.zero.babycare.home.bean.DashboardData
-import com.zero.babycare.home.prediction.PredictionResult
-import com.zero.babycare.home.prediction.PredictionSource
+import com.zero.babycare.home.bean.DashboardData.OngoingState
+import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babycare.navigation.NavTarget
+import com.zero.babydata.domain.TimerRecordKind
+import com.zero.babydata.entity.BabyInfo
+import com.zero.babydata.entity.EventType
+import com.zero.babydata.entity.FeedingType
 import com.zero.common.ext.launchInLifecycle
-import com.zero.common.util.DeviceUtils
+import com.zero.common.util.DateUtils
+import com.zero.common.util.DurationFormatUtils
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
-import java.text.SimpleDateFormat
-import java.util.Locale
+import com.zero.components.dialog.BabyCareActionSheet
+import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.SheetAction
+import com.zero.components.widget.BabyCareSnackbar
+import com.zero.components.widget.CategoryIconView
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
 import java.util.concurrent.TimeUnit
+import com.zero.common.R as CommonR
 
+/**
+ * 首页「今天」：状态卡（现在 + 接下来）、并发计时横条、「最近」三行和「今天的记录」入口。
+ *
+ * 只按 [DashboardUiState] 渲染、转发点击：状态卡和预测带的规则在 [DashboardStatusMapper]、
+ * [DashboardPredictionMapper]，「+」的分发在 [FeedingQuickStartPolicy]，一键计时命令在 ViewModel。
+ */
 class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     companion object {
         fun create(): DashboardFragment {
@@ -36,97 +64,61 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     }
 
     private val vm by viewModels<DashboardViewModel>()
-    private val quickRecordLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        // 布局中修改列数可能保留旧子项宽度，等本轮布局结束后再请求一次完整重排。
-        view.removeCallbacks(quickRecordGridUpdate)
-        view.post(quickRecordGridUpdate)
-    }
-    private val quickRecordGridUpdate = Runnable {
-        // 只查当前 View，不在异步回调中访问可能已销毁的 binding。
-        view?.findViewById<RecyclerView>(com.zero.babycare.R.id.rvQuickRecord)?.let(::updateQuickRecordColumns)
-    }
-    private val predictionLayoutListener = View.OnLayoutChangeListener { target, left, _, right, _, oldLeft, _, oldRight, _ ->
-        if (right - left != oldRight - oldLeft) {
-            target.removeCallbacks(predictionLayoutUpdate)
-            target.post(predictionLayoutUpdate)
-        }
-    }
-    private val predictionLayoutUpdate = Runnable {
-        // 与网格重排相同，只操作当前 View；页面销毁后不再通过旧 binding 写入布局。
-        view?.let { root ->
-            updatePredictionRow(root.findViewById(com.zero.babycare.R.id.rowPredictFeeding))
-            updatePredictionRow(root.findViewById(com.zero.babycare.R.id.rowPredictSleep))
-        }
-    }
     private val mainVm: MainViewModel by lazy {
         activityViewModels<MainViewModel>().value
     }
+
+    /** 最近一次渲染的内容；点击按它分发，不再同步查询数据库。 */
+    private var content: DashboardUiState.Content? = null
+    private var status: DashboardStatusMapper.Status? = null
+    private var band: DashboardPredictionMapper.Band? = null
+    private var sheet: BabyCareDialogHandle? = null
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
         // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
         binding.contentScroll.applyNavigationBarPadding()
         binding.pageState.applyNavigationBarPadding()
+        // 圆角分组里的行用前景水波纹，按背景的圆角裁剪。
+        binding.groupRecent.clipToOutline = true
+        binding.rowTodayRecords.clipToOutline = true
+        binding.rowTodayRecords.minimumHeight = resources.getDimensionPixelSize(CommonR.dimen.record_row_min_height)
 
-        setupDashboardToolbar()
-        binding.cardPrediction.addOnLayoutChangeListener(predictionLayoutListener)
-
-        // 状态卡点击
-        binding.cardStatus.setOnClickListener {
+        setupHeader(mainVm.currentBaby.value)
+        setupRecentRows()
+        binding.statusBody.setOnClickListener { openStatusRecord() }
+        binding.btnStatusAction.setOnClickListener { onStatusAction() }
+        binding.btnFirstFeeding.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
+        binding.predictionBand.setOnClickListener { showPredictionSheet() }
+        ViewCompat.replaceAccessibilityAction(binding.predictionBand,
+            AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+            getString(R.string.dashboard_prediction_details)) { _, _ -> showPredictionSheet(); true }
+        binding.rowTodayRecords.setOnClickListener {
             mainVm.navigateTo(NavTarget.Statistics(returnTarget = NavTarget.Dashboard))
-        }
-        binding.cardRecords.setOnClickListener {
-            mainVm.navigateTo(NavTarget.Statistics(returnTarget = NavTarget.Dashboard))
-        }
-        // 入口合并朗读标题和说明，保留真实子文字，避免多语言拼接和重复焦点。
-        ViewCompat.setScreenReaderFocusable(binding.cardRecords, true)
-        ViewCompat.setAccessibilityDelegate(binding.cardRecords, object : AccessibilityDelegateCompat() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.className = Button::class.java.name
-            }
-        })
-
-        // 卡片点击
-        binding.cardFeeding.setOnClickListener {
-            mainVm.navigateTo(NavTarget.FeedingRecord())
-        }
-        binding.cardSleep.setOnClickListener {
-            mainVm.navigateTo(NavTarget.SleepRecord())
-        }
-
-        // 快速记录区域点击
-        setupQuickRecordClickListeners()
-
-        // 状态卡片的结束按钮点击
-        binding.tvStatusAction.setOnClickListener {
-            handleEndOngoingRecord()
         }
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
         super.initData(view, savedInstanceState)
-
         launchInLifecycle {
             mainVm.currentBaby.collect { baby ->
-                setupDashboardToolbar(baby?.name)
+                setupHeader(baby)
                 vm.setCurrentBaby(baby)
             }
         }
-
         launchInLifecycle {
-            vm.dashboardUiState.collect { state ->
-                renderDashboardState(state)
-            }
+            vm.dashboardUiState.collect(::renderDashboardState)
         }
-
+        launchInLifecycle {
+            vm.events.collect(::handleEvent)
+        }
         vm.onVisible()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) {
-            setupDashboardToolbar()
+            setupHeader(mainVm.currentBaby.value)
             vm.onVisible()
         }
     }
@@ -138,46 +130,61 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         }
     }
 
-    private fun setupDashboardToolbar(babyName: String? = mainVm.currentBaby.value?.name) {
-        val identityTitle = babyName
-            ?.takeIf { it.isNotBlank() }
-            ?: getString(com.zero.common.R.string.no_baby_yet)
+    override fun onDestroyView() {
+        sheet?.dismiss()
+        sheet = null
+        binding.chStatusTimer.stop()
+        super.onDestroyView()
+    }
 
-        // 首页头部表达“当前宝宝”而不是页面标题；点击身份区打开侧边栏，承接宝宝与设置入口。
-        binding.toolbar.showIdentityTitle(identityTitle) {
+    // ==================== 顶部：头像、名字、月龄 ====================
+
+    private fun setupHeader(baby: BabyInfo?) {
+        val name = baby?.name?.takeIf { it.isNotBlank() } ?: getString(CommonR.string.no_baby_yet)
+        val age = baby?.let {
+            val zone = ZoneId.systemDefault()
+            BabyAgePolicy.age(it.birthDate, LocalDate.now(zone), zone).format(requireContext())
+        }
+        // 首页头部表达「当前宝宝」而不是页面标题；点按打开抽屉，承接宝宝切换与其他入口。
+        binding.toolbar.showIdentityTitle(name, age, getString(CommonR.string.drawer_open_action)) {
             (activity as? MainActivity)?.openDrawer()
         }
         binding.toolbar.hideAction()
     }
 
+    // ==================== 页面状态 ====================
+
     private fun renderDashboardState(state: DashboardUiState) {
         when (state) {
             DashboardUiState.Loading -> {
                 showDashboardContent(false)
-                binding.pageState.showLoading(com.zero.common.R.string.loading)
+                binding.pageState.showLoading(CommonR.string.loading)
             }
             DashboardUiState.NoBaby -> {
-                setupDashboardToolbar(null)
+                content = null
+                setupHeader(null)
                 showDashboardContent(false)
                 binding.pageState.showMessage(
-                    message = getString(com.zero.common.R.string.no_baby_yet),
-                    actionText = getString(com.zero.common.R.string.add_baby),
+                    message = getString(CommonR.string.no_baby_yet),
+                    actionText = getString(CommonR.string.add_baby),
                     onAction = { mainVm.navigateTo(NavTarget.BabyInfo.create()) }
                 )
             }
             DashboardUiState.Error -> {
                 showDashboardContent(false)
                 binding.pageState.showMessage(
-                    message = getString(com.zero.common.R.string.data_load_failed),
-                    actionText = getString(com.zero.common.R.string.retry),
+                    message = getString(CommonR.string.data_load_failed),
+                    actionText = getString(CommonR.string.retry),
                     onAction = vm::onVisible
                 )
             }
             is DashboardUiState.Content -> {
-                setupDashboardToolbar(state.babyName)
+                content = state
                 binding.pageState.hide()
                 showDashboardContent(true)
-                updateUI(state.data, state.nowMillis)
+                renderStatus(state)
+                renderPrediction(state)
+                renderRecent(state)
             }
         }
     }
@@ -186,327 +193,421 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         binding.contentScroll.visibility = if (show) View.VISIBLE else View.GONE
     }
 
-    /**
-     * 更新 UI
-     */
-    private fun updateUI(data: DashboardData, now: Long) {
-        // ==================== 状态卡片 ====================
-        updateStatusCard(data, now)
+    // ==================== 状态卡上部：现在 ====================
 
-        // ==================== 喂养卡片 ====================
-        // 距上次时间（实时计算）
-        data.lastFeedingEndTime?.let { endTime ->
-            val minutes = TimeUnit.MILLISECONDS.toMinutes(now - endTime)
-            binding.tvFeedingSinceTime.text = formatMinutesCompact(minutes)
-        } ?: run {
-            binding.tvFeedingSinceTime.text = "--"
+    private fun renderStatus(state: DashboardUiState.Content) {
+        val mapped = DashboardStatusMapper.map(state.data, state.nowMillis)
+        status = mapped
+        val label = statusLabel(mapped.headline)
+        binding.tvStatusLabel.text = label
+        binding.tvStatusLabel.isVisible = label.isNotEmpty()
+        binding.tvTodaySlept.isVisible = mapped.todaySleepMinutes != null
+        mapped.todaySleepMinutes?.let {
+            binding.tvTodaySlept.text = getString(R.string.dashboard_today_slept_format, compactDuration(it))
         }
-        binding.tvFeedingTodayCount.text = getString(
-            com.zero.common.R.string.today_count,
-            data.feedingCount
-        )
-        binding.tvFeedingTodayDuration.text = getString(
-            com.zero.common.R.string.today_duration,
-            formatDurationMinutesCompact(data.displayFeedingMinutes)
-        )
-
-        // ==================== 睡眠卡片 ====================
-        // 距上次时间（实时计算）
-        data.lastSleepEndTime?.let { endTime ->
-            val minutes = TimeUnit.MILLISECONDS.toMinutes(now - endTime)
-            binding.tvSleepSinceTime.text = formatMinutesCompact(minutes)
-        } ?: run {
-            binding.tvSleepSinceTime.text = "--"
-        }
-        binding.tvSleepTodayCount.text = getString(
-            com.zero.common.R.string.today_count,
-            data.sleepCount
-        )
-        binding.tvSleepTodayDuration.text = getString(
-            com.zero.common.R.string.today_duration,
-            formatDurationMinutesCompact(data.displaySleepMinutes)
-        )
-
-        // ==================== 预测卡片 ====================
-        updatePredictionCard(data, now)
+        renderStatusValue(mapped.headline)
+        bindAction(mapped.action)
+        renderTimerBars(mapped.bars)
     }
 
-    private fun updateStatusCard(data: DashboardData, now: Long) {
-        // 计时数字使用强调层级；空态与久未记录的说明恢复正文，避免长文案挤占首页。
-        binding.tvStatusTime.setTextAppearance(com.zero.common.R.style.TextAppearance_BabyCare_Display2)
-        when (data.currentStatus) {
-            DashboardData.BabyStatus.AWAKE -> {
-                binding.cardStatus.setBackgroundResource(com.zero.common.R.drawable.bg_status_card_awake)
-                binding.ivStatusIcon.setImageResource(com.zero.common.R.drawable.ic_baby_awake)
-                binding.tvStatusTitle.text = getString(com.zero.common.R.string.baby_awake)
-                binding.tvStatusAction.visibility = View.GONE
-                
-                // 醒着时长（实时计算）
-                data.lastSleepEndTime?.let { endTime ->
-                    val awakeTime = getSafeElapsedMillis(endTime, now)
-                    if (awakeTime >= TimeUnit.DAYS.toMillis(1)) {
-                        // 长时间缺少记录不代表宝宝一直清醒，只展示有记录支持的相对时间。
-                        binding.tvStatusTitle.setText(com.zero.common.R.string.dashboard_no_active_record)
-                        binding.tvStatusTime.setTextAppearance(com.zero.common.R.style.TextAppearance_BabyCare_Body1)
-                        binding.tvStatusTime.text = getString(
-                            com.zero.common.R.string.dashboard_last_sleep_record,
-                            formatMinutesCompact(TimeUnit.MILLISECONDS.toMinutes(awakeTime))
-                        )
-                    } else {
-                        binding.tvStatusTime.text = getString(
-                            com.zero.common.R.string.awake_duration,
-                            formatStatusDuration(awakeTime)
-                        )
-                    }
-                } ?: run {
-                    // 无睡眠记录时显示默认提示
-                    binding.tvStatusTitle.setText(com.zero.common.R.string.dashboard_no_active_record)
-                    binding.tvStatusTime.setTextAppearance(com.zero.common.R.style.TextAppearance_BabyCare_Body1)
-                    binding.tvStatusTime.text = getString(com.zero.common.R.string.no_sleep_record)
-                }
+    private fun statusLabel(headline: Headline): String = when (headline) {
+        is Headline.Awake -> dotPair(getString(R.string.dashboard_state_awake),
+            getString(R.string.dashboard_woke_at_format, clockTime(headline.wokeAt)))
+        is Headline.SinceFeeding -> getString(R.string.dashboard_since_last_feeding)
+        Headline.Empty -> ""
+        is Headline.Timing -> when (headline.state) {
+            OngoingState.RUNNING -> when (headline.kind) {
+                Kind.SLEEP -> dotPair(getString(R.string.dashboard_state_asleep),
+                    getString(R.string.dashboard_fell_asleep_at_format, clockTime(headline.startAt)))
+                else -> dotPair(getString(R.string.dashboard_state_feeding), headline.side?.let(::sideText)
+                    ?: getString(R.string.dashboard_started_at_format, clockTime(headline.startAt)))
             }
-            DashboardData.BabyStatus.SLEEPING -> {
-                binding.cardStatus.setBackgroundResource(com.zero.common.R.drawable.bg_status_card_sleeping)
-                binding.ivStatusIcon.setImageResource(com.zero.common.R.drawable.ic_baby_sleeping)
-                binding.tvStatusTitle.text = getString(ongoingTitle(data.ongoingSleepState, feeding = false))
-                binding.tvStatusAction.visibility = View.VISIBLE
-                binding.tvStatusAction.text = getString(com.zero.common.R.string.timer_open_record)
-                
-                data.ongoingSleepDurationMillis?.let { duration ->
-                    binding.tvStatusTime.text = getString(
-                        com.zero.common.R.string.sleeping_duration,
-                        formatStatusDuration(duration)
-                    )
-                }
-            }
-            DashboardData.BabyStatus.FEEDING -> {
-                binding.cardStatus.setBackgroundResource(com.zero.common.R.drawable.bg_status_card_feeding)
-                binding.ivStatusIcon.setImageResource(com.zero.common.R.drawable.ic_baby_feeding)
-                binding.tvStatusTitle.text = getString(ongoingTitle(data.ongoingFeedingState, feeding = true))
-                binding.tvStatusAction.visibility = View.VISIBLE
-                binding.tvStatusAction.text = getString(com.zero.common.R.string.timer_open_record)
-                
-                data.ongoingFeedingDurationMillis?.let { duration ->
-                    binding.tvStatusTime.text = getString(
-                        com.zero.common.R.string.feeding_duration,
-                        formatStatusDuration(duration)
-                    )
-                }
-            }
+            else -> dotPair(kindName(headline.kind, null), stateText(headline.state))
         }
     }
 
-    private fun ongoingTitle(state: DashboardData.OngoingState?, feeding: Boolean): Int = when (state) {
-        DashboardData.OngoingState.PAUSED -> if (feeding) com.zero.common.R.string.timer_feeding_paused
-            else com.zero.common.R.string.timer_sleep_paused
-        DashboardData.OngoingState.STOPPED -> com.zero.common.R.string.timer_stopped_hint
-        DashboardData.OngoingState.NEEDS_REVIEW -> com.zero.common.R.string.timer_review_required
-        else -> if (feeding) com.zero.common.R.string.baby_feeding else com.zero.common.R.string.baby_sleeping
-    }
-
-    private fun updatePredictionCard(data: DashboardData, now: Long) {
-        val rows = DashboardPredictionMapper.map(data, now)
-        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-        bindPredictionRow(rows.feeding, feeding = true, timeFormat = timeFormat, sessionState = data.ongoingFeedingState)
-        bindPredictionRow(rows.sleep, feeding = false, timeFormat = timeFormat, sessionState = data.ongoingSleepState)
-        binding.cardPrediction.removeCallbacks(predictionLayoutUpdate)
-        binding.cardPrediction.post(predictionLayoutUpdate)
-    }
-
-    /** 状态已经按各类会话与快照时钟确定，View只绑定完整文案并保留现有排版策略。 */
-    private fun bindPredictionRow(state: DashboardPredictionMapper.Row, feeding: Boolean, timeFormat: SimpleDateFormat,
-        sessionState: DashboardData.OngoingState?) {
-        val title = if (feeding) binding.tvPredictFeedingTime else binding.tvPredictSleepTime
-        val remaining = if (feeding) binding.tvPredictFeedingRemain else binding.tvPredictSleepRemain
-        val evidence = if (feeding) binding.tvPredictFeedingEvidence else binding.tvPredictSleepEvidence
-        evidence.visibility = View.VISIBLE
-        if (state is DashboardPredictionMapper.Row.Ready) {
-            title.text = getString(
-                if (feeding) com.zero.common.R.string.predict_feeding_with_range else com.zero.common.R.string.predict_sleep_with_range,
-                timeFormat.format(state.prediction.earliestTime),
-                timeFormat.format(state.prediction.latestTime)
-            )
-            remaining.visibility = View.VISIBLE
-            remaining.text = getString(
-                com.zero.common.R.string.remain_time,
-                formatDurationMinutesCompact(TimeUnit.MILLISECONDS.toMinutes(state.remainingMillis))
-            )
-            updatePredictionEvidence(evidence, state.prediction)
+    /** 大号时长：醒着、距上次喂奶按分钟显示；计时中由 Chronometer 走秒，暂停、待保存、待核对停在已计时长。 */
+    private fun renderStatusValue(headline: Headline) {
+        val chronometer = binding.chStatusTimer
+        val running = headline is Headline.Timing && headline.state == OngoingState.RUNNING
+        binding.btnFirstFeeding.isVisible = headline == Headline.Empty
+        chronometer.isVisible = running
+        binding.tvStatusValue.isVisible = !running && headline != Headline.Empty
+        if (running) {
+            startChronometer(chronometer, (headline as Headline.Timing).durationMillis)
             return
         }
+        chronometer.stop()
+        binding.tvStatusValue.text = when (headline) {
+            is Headline.Awake -> emphasizeDigits(elapsedText(headline.elapsedMillis))
+            is Headline.SinceFeeding -> emphasizeDigits(elapsedText(headline.elapsedMillis))
+            is Headline.Timing -> DurationFormatUtils.formatTimerClock(headline.durationMillis)
+            Headline.Empty -> ""
+        }
+    }
 
-        // 过期不等于没有依据；两类标题仍保留各自业务名称，不把旧区间滚动到未来。
-        title.setText(if (state == DashboardPredictionMapper.Row.Expired) {
-            if (feeding) com.zero.common.R.string.prediction_feeding_expired else com.zero.common.R.string.prediction_sleep_expired
+    private fun bindAction(action: Action) {
+        val (textRes, iconRes) = when (action) {
+            Action.StartSleep -> CommonR.string.timer_action_start_sleep to CommonR.drawable.ic_sym_moon
+            is Action.Finish -> if (action.kind == Kind.SLEEP) CommonR.string.timer_action_wake to CommonR.drawable.ic_sym_sun
+                else CommonR.string.timer_action_end to CommonR.drawable.ic_sym_check
+            is Action.GoSave -> CommonR.string.timer_action_go_save to CommonR.drawable.ic_sym_pencil
+            is Action.GoReview -> CommonR.string.timer_action_go_review to CommonR.drawable.ic_sym_clock_4
+        }
+        binding.btnStatusAction.setText(textRes)
+        binding.btnStatusAction.setIconResource(iconRes)
+    }
+
+    private fun onStatusAction() {
+        when (val action = status?.action ?: return) {
+            Action.StartSleep -> vm.startSleep()
+            is Action.Finish -> vm.finishTimer(action.kind.recordKind())
+            is Action.GoSave -> openTimer(action.kind, null)
+            is Action.GoReview -> openTimer(action.kind, null)
+        }
+    }
+
+    /** 点状态卡主体进对应记录页：计时中回到计时，醒着补记睡眠，还没有记录时先记喂奶。 */
+    private fun openStatusRecord() {
+        when (val headline = status?.headline ?: return) {
+            is Headline.Timing -> openTimer(headline.kind, null)
+            is Headline.Awake, is Headline.SinceFeeding -> mainVm.navigateTo(NavTarget.SleepRecord())
+            Headline.Empty -> mainVm.navigateTo(NavTarget.FeedingRecord())
+        }
+    }
+
+    // ==================== 并发计时横条 ====================
+
+    private fun renderTimerBars(bars: List<DashboardStatusMapper.TimerBar>) {
+        val container = binding.timerBars
+        container.isVisible = bars.isNotEmpty()
+        while (container.childCount > bars.size) {
+            (container.getChildAt(container.childCount - 1).tag as? ItemDashboardTimerBarBinding)?.chTimerValue?.stop()
+            container.removeViewAt(container.childCount - 1)
+        }
+        val gap = resources.getDimensionPixelSize(CommonR.dimen.content_gap_medium)
+        bars.forEachIndexed { index, bar ->
+            val item = container.getChildAt(index)?.tag as? ItemDashboardTimerBarBinding
+                ?: ItemDashboardTimerBarBinding.inflate(layoutInflater, container, false).also { created ->
+                    created.root.tag = created
+                    created.root.clipToOutline = true
+                    container.addView(created.root, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = gap })
+                }
+            bindTimerBar(item, bar)
+        }
+    }
+
+    private fun bindTimerBar(item: ItemDashboardTimerBarBinding, bar: DashboardStatusMapper.TimerBar) {
+        val (tone, icon) = when (bar.kind) {
+            Kind.FEEDING -> CategoryIconView.Tone.FEEDING to CommonR.drawable.ic_cat_feeding
+            Kind.SLEEP -> CategoryIconView.Tone.SLEEP to CommonR.drawable.ic_cat_sleep
+            Kind.EVENT -> if (bar.eventType?.let(EventType::getCategory) == EventType.CATEGORY_CARE)
+                CategoryIconView.Tone.CARE to CommonR.drawable.ic_cat_care
+                else CategoryIconView.Tone.ACTIVITY to CommonR.drawable.ic_cat_activity
+        }
+        item.ivTimerCategory.tone = tone
+        item.ivTimerCategory.setImageResource(icon)
+        val title = getString(CommonR.string.timer_bar_format, kindName(bar.kind, bar.eventType))
+        val detail = when (bar.state) {
+            OngoingState.RUNNING -> bar.side?.let(::sideText)
+            else -> stateText(bar.state)
+        }
+        item.tvTimerTitle.text = detail?.let { dotPair(title, it) } ?: title
+        if (bar.state == OngoingState.RUNNING) {
+            startChronometer(item.chTimerValue, bar.durationMillis)
         } else {
-            if (feeding) com.zero.common.R.string.prediction_feeding_empty else com.zero.common.R.string.prediction_sleep_empty
-        })
-        remaining.text = ""
-        remaining.visibility = View.GONE
-        evidence.setText(when (state) {
-            DashboardPredictionMapper.Row.InProgress -> if (sessionState != null && sessionState != DashboardData.OngoingState.RUNNING)
-                ongoingTitle(sessionState, feeding) else com.zero.common.R.string.prediction_in_progress_hint
-            DashboardPredictionMapper.Row.Expired -> com.zero.common.R.string.prediction_expired_hint
-            else -> if (feeding) com.zero.common.R.string.prediction_feeding_empty_hint else com.zero.common.R.string.prediction_sleep_empty_hint
-        })
+            item.chTimerValue.stop()
+            item.chTimerValue.text = DurationFormatUtils.formatTimerClock(bar.durationMillis)
+        }
+        item.root.setOnClickListener { openTimer(bar.kind, bar.eventType) }
     }
 
-    /** 根据完整文字宽度重排预测行，避免长英文或大字号让主列被剩余时间挤成零宽。 */
-    private fun updatePredictionRow(row: LinearLayout) {
-        val available = row.width - row.paddingLeft - row.paddingRight
-        if (available <= 0) return
-        val title = row.getChildAt(0) as TextView
-        val remaining = row.getChildAt(1) as TextView
-        val gap = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_medium)
-        val stackedGap = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_small)
-        fun desiredWidth(text: TextView) = kotlin.math.ceil(Layout.getDesiredWidth(text.text, text.paint).toDouble()).toInt() +
-            text.compoundPaddingLeft + text.compoundPaddingRight
-        val horizontal = remaining.visibility == View.GONE || desiredWidth(title) + desiredWidth(remaining) + gap <= available
-        val orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        val titleWidth = if (horizontal) 0 else LinearLayout.LayoutParams.MATCH_PARENT
-        val remainingWidth = if (horizontal) LinearLayout.LayoutParams.WRAP_CONTENT else LinearLayout.LayoutParams.MATCH_PARENT
-        val topMargin = if (horizontal) 0 else stackedGap
-        val startMargin = if (horizontal) gap else 0
-        val titleParams = title.layoutParams as LinearLayout.LayoutParams
-        val remainingParams = remaining.layoutParams as LinearLayout.LayoutParams
-        if (row.orientation == orientation && titleParams.width == titleWidth &&
-            remainingParams.width == remainingWidth && remainingParams.topMargin == topMargin &&
-            remainingParams.marginStart == startMargin) return
-        row.orientation = orientation
-        title.layoutParams = LinearLayout.LayoutParams(titleParams).apply {
-            width = titleWidth
-            weight = if (horizontal) 1f else 0f
-        }
-        remaining.layoutParams = LinearLayout.LayoutParams(remainingParams).apply {
-            width = remainingWidth
-            weight = 0f
-            this.topMargin = topMargin
-            marginStart = startMargin
-        }
-    }
+    // ==================== 状态卡底部：接下来（预测带） ====================
 
-    /** 预测依据使用明确文字表达，不再让家长通过透明度猜测可信程度。 */
-    private fun updatePredictionEvidence(textView: android.widget.TextView, result: PredictionResult) {
-        textView.visibility = View.VISIBLE
-        textView.text = when {
-            result.source == PredictionSource.POPULATION_STATS || result.evidenceCount <= 0 -> {
-                getString(com.zero.common.R.string.prediction_evidence_default)
-            }
-            result.confidence < 0.6f -> {
-                getString(
-                    com.zero.common.R.string.prediction_evidence_weak_samples,
-                    result.evidenceCount
-                )
+    private fun renderPrediction(state: DashboardUiState.Content) {
+        val mapped = DashboardPredictionMapper.map(state.data, state.nowMillis)
+        band = mapped
+        val items = mapped.items
+        binding.predictionBand.isVisible = items.isNotEmpty() || mapped.needMoreRecords
+        binding.predictionBand.isClickable = items.isNotEmpty()
+        binding.predictionBand.isFocusable = items.isNotEmpty()
+        binding.predictionColumns.isVisible = items.size >= 2
+        binding.predictionSingle.isVisible = items.size == 1
+        binding.tvPredictionNeedMore.isVisible = items.isEmpty() && mapped.needMoreRecords
+        when (items.size) {
+            0 -> Unit
+            1 -> {
+                val item = items.first()
+                binding.vSingleDot.backgroundTintList = ColorStateList.valueOf(categoryColor(item.kind))
+                binding.tvSingleLabel.setText(predictionLabel(item.kind))
+                binding.tvSingleRange.text = rangeText(item)
+                binding.tvSingleCountdown.text = countdownText(item.countdown)
             }
             else -> {
-                getString(
-                    com.zero.common.R.string.prediction_evidence_samples,
-                    result.evidenceCount
-                )
+                bindPredictionColumn(binding.predictFirst, items[0])
+                bindPredictionColumn(binding.predictSecond, items[1])
+            }
+        }
+        // 预测带作为一个读屏焦点：逐项读名称、区间和倒计时，点按动作是「查看预测依据」。
+        binding.predictionBand.contentDescription = items.joinToString("；") {
+            listOf(getString(predictionLabel(it.kind)), rangeText(it), countdownText(it.countdown)).joinToString("，")
+        }.ifEmpty { null }
+    }
+
+    private fun bindPredictionColumn(column: ItemDashboardPredictionBinding, item: DashboardPredictionMapper.Item) {
+        column.vPredictDot.backgroundTintList = ColorStateList.valueOf(categoryColor(item.kind))
+        column.tvPredictLabel.setText(predictionLabel(item.kind))
+        column.tvPredictRange.text = rangeText(item)
+        column.tvPredictCountdown.text = countdownText(item.countdown)
+    }
+
+    private fun showPredictionSheet() {
+        val items = band?.items?.takeIf { it.isNotEmpty() } ?: return
+        sheet?.dismiss()
+        sheet = PredictionInfoSheet.show(requireContext(), items.map { item ->
+            val prediction = item.prediction
+            val basis = if (DashboardPredictionMapper.isAgeBased(prediction)) getString(CommonR.string.prediction_evidence_default)
+                else getString(CommonR.string.prediction_evidence_samples, prediction.evidenceCount)
+            val confidence = when {
+                DashboardPredictionMapper.isAgeBased(prediction) -> null
+                prediction.confidence >= 0.8f -> getString(R.string.prediction_confidence_high)
+                prediction.confidence >= DashboardPredictionMapper.WEAK_CONFIDENCE -> getString(R.string.prediction_confidence_medium)
+                else -> getString(R.string.prediction_confidence_low)
+            }
+            PredictionInfoSheet.Row(getString(predictionLabel(item.kind)), categoryColor(item.kind), rangeText(item),
+                confidence?.let { dotPair(basis, it) } ?: basis)
+        })
+    }
+
+    // ==================== 最近：喂奶、尿布、其他记录 ====================
+
+    private fun setupRecentRows() {
+        with(binding.rowFeeding) {
+            ivRecordCategory.tone = CategoryIconView.Tone.FEEDING
+            ivRecordCategory.setImageResource(CommonR.drawable.ic_cat_feeding)
+            tvRecordTitle.setText(CommonR.string.category_feeding_name)
+            btnRecordAdd.contentDescription = getString(R.string.dashboard_add_feeding)
+            root.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
+            btnRecordAdd.setOnClickListener { onFeedingAdd() }
+        }
+        with(binding.rowDiaper) {
+            ivRecordCategory.tone = CategoryIconView.Tone.DIAPER
+            ivRecordCategory.setImageResource(CommonR.drawable.ic_cat_diaper)
+            tvRecordTitle.setText(CommonR.string.diaper)
+            btnRecordAdd.contentDescription = getString(R.string.dashboard_add_diaper)
+            // 一键尿布面板随记录流程一起做；在那之前点行和「+」都进尿布记录页。
+            val openDiaper = View.OnClickListener {
+                mainVm.navigateTo(NavTarget.EventRecord(preSelectedCategory = EventType.CATEGORY_DIAPER))
+            }
+            root.setOnClickListener(openDiaper)
+            btnRecordAdd.setOnClickListener(openDiaper)
+        }
+        with(binding.rowOther) {
+            ivRecordCategory.tone = CategoryIconView.Tone.OTHER
+            ivRecordCategory.setImageResource(CommonR.drawable.ic_cat_other)
+            tvRecordTitle.setText(R.string.dashboard_other_records)
+            tvRecordSince.visibility = View.GONE
+            tvRecordSummary.setText(R.string.dashboard_other_records_hint)
+            btnRecordAdd.visibility = View.GONE
+            ivRecordChevron.visibility = View.VISIBLE
+            root.setOnClickListener { mainVm.navigateTo(NavTarget.EventRecord()) }
+        }
+    }
+
+    private fun renderRecent(state: DashboardUiState.Content) {
+        val data = state.data
+        val noRecord = getString(R.string.dashboard_no_record_yet)
+        with(binding.rowFeeding) {
+            bindSince(tvRecordSince, data.lastFeedingEndTime, state.nowMillis)
+            val count = getString(CommonR.string.today_count, data.feedingCount)
+            tvRecordSummary.text = when {
+                data.lastFeedingEndTime == null && data.feedingCount == 0 && data.ongoingFeedingState == null -> noRecord
+                data.feedingCount == 0 && data.displayFeedingMinutes == 0L -> count
+                // 当天有瓶喂时显示奶量，否则显示喂奶总时长。
+                data.hasBottleToday -> dotPair(count, feedingAmountText(data.todayMilkMl))
+                else -> dotPair(count, compactDuration(data.displayFeedingMinutes))
+            }
+        }
+        with(binding.rowDiaper) {
+            bindSince(tvRecordSince, data.lastDiaperTime, state.nowMillis)
+            tvRecordSummary.text = if (data.lastDiaperTime == null) noRecord else {
+                val count = getString(CommonR.string.today_count, data.diaperCount)
+                if (data.diaperCount == 0) count
+                else dotPair(count, getString(CommonR.string.diaper_wet_dirty_format, data.diaperWetCount, data.diaperDirtyCount))
+            }
+        }
+        binding.rowTodayRecords.value = getString(CommonR.string.record_count_format, data.todayRecordCount)
+    }
+
+    /** 主行「喂奶 · 13分钟前」的距上次；没有记录时隐藏，副行说明「还没有记录」。 */
+    private fun bindSince(view: android.widget.TextView, time: Long?, nowMillis: Long) {
+        view.isVisible = time != null
+        if (time != null) view.text = DateUtils.getTimeDifference(requireContext(), time, nowMillis)
+    }
+
+    // ==================== 「+」与一次性结果 ====================
+
+    private fun onFeedingAdd() {
+        val data = content?.data ?: return
+        when (val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)) {
+            FeedingQuickStartPolicy.Action.ResumeTimer -> openTimer(Kind.FEEDING, null)
+            // 配方奶、辅食和其他的小表单随记录流程一起做；在那之前打开喂奶页并预选上次的方式。
+            is FeedingQuickStartPolicy.Action.OpenForm ->
+                mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
+            is FeedingQuickStartPolicy.Action.ChooseSide -> {
+                val lastUsed = getString(CommonR.string.feeding_side_last_used)
+                sheet?.dismiss()
+                sheet = BabyCareActionSheet.show(
+                    requireContext(),
+                    getString(CommonR.string.feeding_start_side_title),
+                    listOf(
+                        SheetAction(DashboardData.Side.LEFT, getString(CommonR.string.side_left_option),
+                            lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.LEFT }),
+                        SheetAction(DashboardData.Side.RIGHT, getString(CommonR.string.side_right_option),
+                            lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.RIGHT })
+                    )
+                ) { side -> vm.startFeeding(action.feedingType, side) }
             }
         }
     }
 
-    /**
-     * 首页概览卡空间较窄，英文使用 22H 37m 这类短格式，避免大号时长换行后显得拥挤。
-     */
-    private fun formatMinutesCompact(minutes: Long?): String {
-        if (minutes == null || minutes < 0) return "--"
-        // 久未记录时改用天数，避免四位小时数撑开并排概览卡。
-        if (minutes >= TimeUnit.DAYS.toMinutes(1)) {
-            return getString(com.zero.common.R.string.summary_duration_days_compact, minutes / 1440)
+    private fun handleEvent(event: DashboardViewModel.Event) {
+        when (event) {
+            is DashboardViewModel.Event.Saved -> {
+                val name = if (event.kind == TimerRecordKind.SLEEP) getString(CommonR.string.sleeping)
+                    else getString(FeedingType.fromType(event.feedingType).displayNameResId)
+                BabyCareSnackbar.show(binding.root,
+                    getString(CommonR.string.timer_saved_format, name, resultDuration(event.durationMs)))
+            }
+            is DashboardViewModel.Event.OpenTimer -> openTimer(
+                if (event.kind == TimerRecordKind.SLEEP) Kind.SLEEP else Kind.FEEDING, null)
+            is DashboardViewModel.Event.Failed -> BabyCareSnackbar.show(binding.root, getString(event.messageRes))
         }
-        return formatDurationMinutesCompact(minutes)
     }
 
-    /** 总时长与预测剩余时间保留小时、分钟精度，不能套用“距上次”的整天简写。 */
-    private fun formatDurationMinutesCompact(minutes: Long?): String {
-        if (minutes == null || minutes < 0) return "--"
+    private fun openTimer(kind: Kind, eventType: Int?) {
+        mainVm.navigateTo(when (kind) {
+            Kind.FEEDING -> NavTarget.FeedingRecord()
+            Kind.SLEEP -> NavTarget.SleepRecord()
+            Kind.EVENT -> NavTarget.EventRecord(preSelectedCategory = eventType?.let(EventType::getCategory),
+                preSelectedType = eventType)
+        })
+    }
+
+    // ==================== 文案与格式 ====================
+
+    private fun Kind.recordKind(): TimerRecordKind = when (this) {
+        Kind.FEEDING -> TimerRecordKind.FEEDING
+        Kind.SLEEP -> TimerRecordKind.SLEEP
+        Kind.EVENT -> TimerRecordKind.EVENT
+    }
+
+    private fun kindName(kind: Kind, eventType: Int?): String = when (kind) {
+        Kind.FEEDING -> getString(CommonR.string.category_feeding_name)
+        Kind.SLEEP -> getString(CommonR.string.sleeping)
+        Kind.EVENT -> eventType?.let(EventSubtype::fromType)?.let { getString(it.nameResId) }
+            ?: getString(CommonR.string.event_category_activity)
+    }
+
+    private fun stateText(state: OngoingState): String = getString(when (state) {
+        OngoingState.RUNNING -> CommonR.string.timer_state_running
+        OngoingState.PAUSED -> CommonR.string.timer_state_paused
+        OngoingState.STOPPED -> CommonR.string.timer_state_pending_save
+        OngoingState.NEEDS_REVIEW -> CommonR.string.timer_state_needs_review
+    })
+
+    private fun sideText(side: DashboardData.Side): String =
+        getString(if (side == DashboardData.Side.LEFT) CommonR.string.left_side else CommonR.string.right_side)
+
+    private fun dotPair(first: String, second: String): String = getString(CommonR.string.dot_pair_format, first, second)
+
+    private fun clockTime(millis: Long): String = android.text.format.DateFormat.getTimeFormat(requireContext()).format(Date(millis))
+
+    private fun rangeText(item: DashboardPredictionMapper.Item): String = getString(CommonR.string.time_range_format,
+        clockTime(item.prediction.earliestTime.time), clockTime(item.prediction.latestTime.time))
+
+    private fun predictionLabel(kind: DashboardPredictionMapper.Kind): Int =
+        if (kind == DashboardPredictionMapper.Kind.SLEEP) R.string.dashboard_predict_nap else R.string.dashboard_predict_feeding
+
+    private fun categoryColor(kind: DashboardPredictionMapper.Kind): Int = ContextCompat.getColor(requireContext(),
+        if (kind == DashboardPredictionMapper.Kind.SLEEP) CommonR.color.category_sleep else CommonR.color.category_feeding)
+
+    /** 预测倒计时：数到窗口开始，向上取整到分钟，窗口开始前不会出现「0分钟后」。 */
+    private fun countdownText(countdown: Countdown): String = when (countdown) {
+        is Countdown.Before -> {
+            val minutes = (countdown.millis + TimeUnit.MINUTES.toMillis(1) - 1) / TimeUnit.MINUTES.toMillis(1)
+            val hours = minutes / 60
+            val rest = minutes % 60
+            when {
+                hours == 0L -> getString(CommonR.string.relative_time_minutes_later_format, minutes)
+                rest == 0L -> getString(CommonR.string.relative_time_hours_later_format, hours)
+                else -> getString(CommonR.string.relative_time_hours_minutes_later_format, hours, rest)
+            }
+        }
+        Countdown.Now -> getString(CommonR.string.prediction_countdown_now)
+        Countdown.Overdue -> getString(CommonR.string.prediction_countdown_overdue)
+        Countdown.AgeBased -> getString(R.string.prediction_basis_age)
+        Countdown.Weak -> getString(R.string.prediction_basis_weak)
+    }
+
+    /** 状态卡右上和「最近」副行的紧凑时长：9小时5分 / 9h 5m。 */
+    private fun compactDuration(minutes: Long): String {
         val hours = minutes / 60
-        val mins = minutes % 60
+        val rest = minutes % 60
         return when {
-            hours > 0 && mins > 0 -> getString(
-                com.zero.common.R.string.summary_duration_hours_minutes_compact,
-                hours,
-                mins
-            )
-            hours > 0 -> getString(
-                com.zero.common.R.string.summary_duration_hours_compact,
-                hours
-            )
-            mins > 0 -> getString(
-                com.zero.common.R.string.summary_duration_minutes_compact,
-                mins
-            )
-            else -> getString(com.zero.common.R.string.summary_duration_zero_compact)
+            hours > 0 && rest > 0 -> getString(CommonR.string.summary_duration_hours_minutes_compact, hours, rest)
+            hours > 0 -> getString(CommonR.string.summary_duration_hours_compact, hours)
+            rest > 0 -> getString(CommonR.string.summary_duration_minutes_compact, rest)
+            else -> getString(CommonR.string.summary_duration_zero_compact)
         }
     }
 
-    /**
-     * 计算从指定开始时间到现在的时长，避免时间回拨导致负值
-     */
-    private fun getSafeElapsedMillis(startTime: Long, now: Long): Long {
-        return (now - startTime).coerceAtLeast(0)
-    }
+    /** 大号时长：不到 1 天按「42分钟 / 1小时25分」，满 1 天改按天，长时间没记录时不显示四位小时数。 */
+    private fun elapsedText(millis: Long): String =
+        if (millis >= TimeUnit.DAYS.toMillis(1)) getString(CommonR.string.summary_duration_days_compact, TimeUnit.MILLISECONDS.toDays(millis))
+        else DateUtils.formatDuration(requireContext(), millis)
 
-    /**
-     * 状态卡时长与首页分钟级时钟（DashboardViewModel.CLOCK_TICK_MS）同精度：
-     * 时钟每分钟才推送一次，显示秒数会停住不动；秒级计时留在记录页。
-     */
-    private fun formatStatusDuration(durationMs: Long): String =
-        formatDurationMinutesCompact(TimeUnit.MILLISECONDS.toMinutes(durationMs))
-
-    /**
-     * 设置快速记录区域点击事件
-     */
-    private fun setupQuickRecordClickListeners() {
-        val adapter = QuickRecordAdapter { item ->
-            mainVm.navigateTo(NavTarget.EventRecord(item.categoryId))
+    /** 计时结果（胶囊提示）：12分08秒；满 1 小时带小时。 */
+    private fun resultDuration(millis: Long): String {
+        val totalSeconds = millis.coerceAtLeast(0L) / 1000L
+        val hours = (totalSeconds / 3600).toInt()
+        val minutes = ((totalSeconds % 3600) / 60).toInt()
+        val seconds = (totalSeconds % 60).toInt()
+        return when {
+            hours > 0 -> getString(CommonR.string.duration_hour_min_sec_format, hours, minutes, seconds)
+            minutes > 0 -> getString(CommonR.string.duration_min_sec_format, minutes, seconds)
+            else -> getString(CommonR.string.duration_sec_format, seconds)
         }
-        val columns = DeviceUtils.getQuickRecordColumns(requireContext())
-        binding.rvQuickRecord.layoutManager = GridLayoutManager(requireContext(), columns)
-        binding.rvQuickRecord.adapter = adapter
-        binding.rvQuickRecord.addOnLayoutChangeListener(quickRecordLayoutListener)
-        adapter.submitList(QuickRecordItem.getQuickRecordItems())
     }
 
-    private fun updateQuickRecordColumns(list: RecyclerView) {
-        val manager = list.layoutManager as? GridLayoutManager ?: return
-        // 以卡片内列表宽度计算，平板的 maxWidth 和分屏变化都不能被整屏宽度覆盖。
-        val columns = DeviceUtils.getQuickRecordColumns(
-            list.context, list.width - list.paddingLeft - list.paddingRight
-        )
-        if (manager.spanCount != columns) manager.spanCount = columns
+    private fun feedingAmountText(ml: Int): String {
+        val unit = com.zero.common.util.UnitConfig.getFeedingUnit()
+        val value = com.zero.common.util.UnitConverter.feedingToDisplay(ml, unit)
+        return com.zero.common.util.UnitConverter.formatFeedingAmount(value, unit)
     }
 
-    override fun onDestroyView() {
-        binding.cardPrediction.removeOnLayoutChangeListener(predictionLayoutListener)
-        binding.cardPrediction.removeCallbacks(predictionLayoutUpdate)
-        binding.rvQuickRecord.removeOnLayoutChangeListener(quickRecordLayoutListener)
-        binding.rvQuickRecord.removeCallbacks(quickRecordGridUpdate)
-        binding.rvQuickRecord.adapter = null
-        super.onDestroyView()
-    }
-
-    /**
-     * 处理结束进行中的记录
-     */
-    private fun handleEndOngoingRecord() {
-        val babyId = mainVm.currentBaby.value?.babyId ?: return
-        val state = vm.dashboardUiState.value as? DashboardUiState.Content ?: return
-        if (state.babyId != babyId) return
-
-        when (state.data.currentStatus) {
-            DashboardData.BabyStatus.SLEEPING -> {
-                // 跳转到睡眠记录页面完成记录
-                mainVm.navigateTo(NavTarget.SleepRecord())
+    /** 大号时长里数字用大字，单位用正文二级样式（「42分钟」的「分钟」），各语言的单位都按非数字处理。 */
+    private fun emphasizeDigits(text: String): CharSequence {
+        val spannable = SpannableString(text)
+        var index = 0
+        while (index < text.length) {
+            if (text[index].isDigit()) {
+                index++
+                continue
             }
-            DashboardData.BabyStatus.FEEDING -> {
-                // 跳转到喂养记录页面完成记录
-                mainVm.navigateTo(NavTarget.FeedingRecord())
-            }
-            else -> { /* 无进行中记录 */ }
+            val start = index
+            while (index < text.length && !text[index].isDigit()) index++
+            spannable.setSpan(TextAppearanceSpan(requireContext(), CommonR.style.TextAppearance_BabyCare_Body2),
+                start, index, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        return spannable
     }
 
+    /** Chronometer 以开机时钟为基准走秒；每次渲染按最新时长重新对齐，暂停扣除的时间不会算进去。 */
+    private fun startChronometer(chronometer: Chronometer, durationMillis: Long) {
+        chronometer.base = SystemClock.elapsedRealtime() - durationMillis.coerceAtLeast(0L)
+        chronometer.start()
+    }
 }

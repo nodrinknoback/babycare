@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 类别色小圆点（预测带的「预计喂奶 / 预计小睡」前缀），颜色由 backgroundTint 指定 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@android:color/white" />
+    <size android:width="@dimen/category_dot_size" android:height="@dimen/category_dot_size" />
+</shape>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 动作面板的一个选项块：可选的类别图标、选项名和一行小字（如「上次」） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="@drawable/bg_action_tile"
+    android:gravity="center"
+    android:minHeight="@dimen/action_tile_min_height"
+    android:orientation="vertical"
+    android:padding="@dimen/content_gap_large">
+
+    <com.zero.components.widget.CategoryIconView
+        android:id="@+id/action_icon"
+        android:layout_width="@dimen/category_icon_panel"
+        android:layout_height="@dimen/category_icon_panel"
+        android:layout_marginBottom="@dimen/content_gap_medium"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/action_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+        tools:text="左侧" />
+
+    <TextView
+        android:id="@+id/action_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+        android:visibility="gone"
+        tools:text="上次"
+        tools:visibility="visible" />
+</LinearLayout>

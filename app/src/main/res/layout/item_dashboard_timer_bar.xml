@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  并发计时横条：状态卡之外还有没结束的计时（边睡边亲喂、活动 / 护理计时）时出现，点按直达那条计时。
+  左侧类别图标，中间「喂奶计时 · 左侧」，右侧等宽时长和箭头；没有时不占空间。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_surface_group"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/list_row_min_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/page_horizontal_padding"
+    android:paddingTop="@dimen/content_gap_medium"
+    android:paddingEnd="@dimen/content_gap_large"
+    android:paddingBottom="@dimen/content_gap_medium">
+
+    <com.zero.components.widget.CategoryIconView
+        android:id="@+id/ivTimerCategory"
+        android:layout_width="@dimen/category_icon_list"
+        android:layout_height="@dimen/category_icon_list"
+        android:importantForAccessibility="no"
+        app:categoryTone="feeding"
+        tools:src="@drawable/ic_cat_feeding" />
+
+    <TextView
+        android:id="@+id/tvTimerTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/icon_text_gap"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+        tools:text="喂奶计时 · 左侧" />
+
+    <!-- 运行中用 Chronometer 走秒，暂停、待保存、待核对显示静态时长或状态 -->
+    <Chronometer
+        android:id="@+id/chTimerValue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:fontFeatureSettings="tnum"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+        android:textColor="?attr/colorTextSecondary"
+        tools:text="06:14" />
+
+    <ImageView
+        android:layout_width="@dimen/icon_size_small"
+        android:layout_height="@dimen/icon_size_small"
+        android:layout_marginStart="@dimen/content_gap_small"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_sym_chevron_right"
+        app:tint="?attr/colorTextHint" />
+</LinearLayout>

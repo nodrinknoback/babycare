@@ -434,16 +434,6 @@
         }
       },
       {
-        "codeKey": "quick_record",
-        "language": {
-          "zh-Hans": "快速记录",
-          "en": "Quick record",
-          "zh-Hant": "快速記錄",
-          "ja": "クイック記録",
-          "ko": "빠른 기록"
-        }
-      },
-      {
         "codeKey": "sleep_record",
         "language": {
           "zh-Hans": "睡眠记录",
@@ -1774,16 +1764,6 @@
         }
       },
       {
-        "codeKey": "data_statistics",
-        "language": {
-          "zh-Hans": "数据统计",
-          "en": "Statistics",
-          "zh-Hant": "數據統計",
-          "ja": "統計",
-          "ko": "통계"
-        }
-      },
-      {
         "codeKey": "settings",
         "language": {
           "zh-Hans": "设置",
@@ -2704,6 +2684,176 @@
         }
       },
       {
+        "codeKey": "dot_pair_format",
+        "language": {
+          "zh-Hans": "%1$s · %2$s",
+          "en": "%1$s · %2$s",
+          "zh-Hant": "%1$s · %2$s",
+          "ja": "%1$s · %2$s",
+          "ko": "%1$s · %2$s"
+        }
+      },
+      {
+        "codeKey": "time_range_format",
+        "language": {
+          "zh-Hans": "%1$s–%2$s",
+          "en": "%1$s–%2$s",
+          "zh-Hant": "%1$s–%2$s",
+          "ja": "%1$s–%2$s",
+          "ko": "%1$s–%2$s"
+        }
+      },
+      {
+        "codeKey": "record_count_format",
+        "language": {
+          "zh-Hans": "%1$d条",
+          "en": "%1$d",
+          "zh-Hant": "%1$d筆",
+          "ja": "%1$d件",
+          "ko": "%1$d개"
+        }
+      },
+      {
+        "codeKey": "category_feeding_name",
+        "language": {
+          "zh-Hans": "喂奶",
+          "en": "Feeding",
+          "zh-Hant": "餵奶",
+          "ja": "授乳",
+          "ko": "수유"
+        }
+      },
+      {
+        "codeKey": "timer_state_needs_review",
+        "language": {
+          "zh-Hans": "待核对",
+          "en": "Check times",
+          "zh-Hant": "待核對",
+          "ja": "要確認",
+          "ko": "확인 필요"
+        }
+      },
+      {
+        "codeKey": "timer_action_start_sleep",
+        "language": {
+          "zh-Hans": "开始睡觉",
+          "en": "Start sleep",
+          "zh-Hant": "開始睡覺",
+          "ja": "睡眠を開始",
+          "ko": "수면 시작"
+        }
+      },
+      {
+        "codeKey": "timer_action_wake",
+        "language": {
+          "zh-Hans": "醒了",
+          "en": "Woke up",
+          "zh-Hant": "醒了",
+          "ja": "起きた",
+          "ko": "깼어요"
+        }
+      },
+      {
+        "codeKey": "timer_action_end",
+        "language": {
+          "zh-Hans": "结束",
+          "en": "End",
+          "zh-Hant": "結束",
+          "ja": "終了",
+          "ko": "종료"
+        }
+      },
+      {
+        "codeKey": "timer_action_go_save",
+        "language": {
+          "zh-Hans": "去保存",
+          "en": "Review and save",
+          "zh-Hant": "去儲存",
+          "ja": "確認して保存",
+          "ko": "확인 후 저장"
+        }
+      },
+      {
+        "codeKey": "timer_action_go_review",
+        "language": {
+          "zh-Hans": "去核对",
+          "en": "Check times",
+          "zh-Hant": "去核對",
+          "ja": "時間を確認",
+          "ko": "시간 확인"
+        }
+      },
+      {
+        "codeKey": "timer_bar_format",
+        "language": {
+          "zh-Hans": "%1$s计时",
+          "en": "%1$s timer",
+          "zh-Hant": "%1$s計時",
+          "ja": "%1$sタイマー",
+          "ko": "%1$s 타이머"
+        }
+      },
+      {
+        "codeKey": "timer_saved_format",
+        "language": {
+          "zh-Hans": "已保存 %1$s %2$s",
+          "en": "Saved: %1$s %2$s",
+          "zh-Hant": "已儲存 %1$s %2$s",
+          "ja": "%1$s %2$sを保存しました",
+          "ko": "%1$s %2$s 저장됨"
+        }
+      },
+      {
+        "codeKey": "feeding_start_side_title",
+        "language": {
+          "zh-Hans": "从哪一侧开始",
+          "en": "Start on which side?",
+          "zh-Hant": "從哪一側開始",
+          "ja": "どちらから始めますか",
+          "ko": "어느 쪽부터 시작할까요?"
+        }
+      },
+      {
+        "codeKey": "side_left_option",
+        "language": {
+          "zh-Hans": "左侧",
+          "en": "Left side",
+          "zh-Hant": "左側",
+          "ja": "左",
+          "ko": "왼쪽"
+        }
+      },
+      {
+        "codeKey": "side_right_option",
+        "language": {
+          "zh-Hans": "右侧",
+          "en": "Right side",
+          "zh-Hant": "右側",
+          "ja": "右",
+          "ko": "오른쪽"
+        }
+      },
+      {
+        "codeKey": "feeding_side_last_used",
+        "language": {
+          "zh-Hans": "上次",
+          "en": "Last time",
+          "zh-Hant": "上次",
+          "ja": "前回",
+          "ko": "지난번"
+        }
+      },
+      {
+        "codeKey": "drawer_open_action",
+        "language": {
+          "zh-Hans": "打开菜单",
+          "en": "Open menu",
+          "zh-Hant": "打開選單",
+          "ja": "メニューを開く",
+          "ko": "메뉴 열기"
+        }
+      },
+      {
         "codeKey": "data_local_only_note",
         "language": {
           "zh-Hans": "数据只保存在这台手机上",
@@ -2754,66 +2904,6 @@
         }
       },
       {
-        "codeKey": "baby_awake",
-        "language": {
-          "zh-Hans": "宝宝醒着",
-          "en": "Baby is awake",
-          "zh-Hant": "寶寶醒著",
-          "ja": "赤ちゃんは起きています",
-          "ko": "아기가 깨어 있어요"
-        }
-      },
-      {
-        "codeKey": "baby_sleeping",
-        "language": {
-          "zh-Hans": "宝宝正在睡觉",
-          "en": "Baby is sleeping",
-          "zh-Hant": "寶寶正在睡覺",
-          "ja": "赤ちゃんは寝ています",
-          "ko": "아기가 자고 있어요"
-        }
-      },
-      {
-        "codeKey": "baby_feeding",
-        "language": {
-          "zh-Hans": "正在喂奶",
-          "en": "Feeding now",
-          "zh-Hant": "正在餵奶",
-          "ja": "授乳中",
-          "ko": "수유 중"
-        }
-      },
-      {
-        "codeKey": "awake_duration",
-        "language": {
-          "zh-Hans": "已醒 %1$s",
-          "en": "Awake for %1$s",
-          "zh-Hant": "已醒 %1$s",
-          "ja": "起きてから %1$s",
-          "ko": "깨어 있는 시간 %1$s"
-        }
-      },
-      {
-        "codeKey": "sleeping_duration",
-        "language": {
-          "zh-Hans": "已睡 %1$s",
-          "en": "Asleep for %1$s",
-          "zh-Hant": "已睡 %1$s",
-          "ja": "睡眠時間 %1$s",
-          "ko": "수면 시간 %1$s"
-        }
-      },
-      {
-        "codeKey": "no_sleep_record",
-        "language": {
-          "zh-Hans": "暂无睡眠记录",
-          "en": "No sleep records yet",
-          "zh-Hant": "暫無睡眠紀錄",
-          "ja": "睡眠記録はまだありません",
-          "ko": "아직 수면 기록이 없습니다."
-        }
-      },
-      {
         "codeKey": "no_feeding_record",
         "language": {
           "zh-Hans": "暂无喂养记录",
@@ -2834,26 +2924,6 @@
         }
       },
       {
-        "codeKey": "end_record",
-        "language": {
-          "zh-Hans": "结束记录",
-          "en": "End record",
-          "zh-Hant": "結束記錄",
-          "ja": "記録を終了",
-          "ko": "기록 종료"
-        }
-      },
-      {
-        "codeKey": "since_last",
-        "language": {
-          "zh-Hans": "距上次",
-          "en": "Since last",
-          "zh-Hant": "距離上次",
-          "ja": "前回から",
-          "ko": "지난번부터"
-        }
-      },
-      {
         "codeKey": "today_count",
         "language": {
           "zh-Hans": "今日 %1$d次",
@@ -2861,26 +2931,6 @@
           "zh-Hant": "今天 %1$d次",
           "ja": "今日は%1$d回",
           "ko": "오늘 %1$d회"
-        }
-      },
-      {
-        "codeKey": "today_duration",
-        "language": {
-          "zh-Hans": "共 %1$s",
-          "en": "Total %1$s",
-          "zh-Hant": "共 %1$s",
-          "ja": "合計 %1$s",
-          "ko": "합계 %1$s"
-        }
-      },
-      {
-        "codeKey": "next_prediction",
-        "language": {
-          "zh-Hans": "下次预测",
-          "en": "Next prediction",
-          "zh-Hant": "下次預測",
-          "ja": "次の予測",
-          "ko": "다음 예측"
         }
       },
       {
@@ -2894,16 +2944,6 @@
         }
       },
       {
-        "codeKey": "predict_feeding_with_range",
-        "language": {
-          "zh-Hans": "喂奶 %1$s–%2$s",
-          "en": "Feeding %1$s–%2$s",
-          "zh-Hant": "餵奶 %1$s–%2$s",
-          "ja": "授乳 %1$s–%2$s",
-          "ko": "수유 %1$s–%2$s"
-        }
-      },
-      {
         "codeKey": "predict_sleep",
         "language": {
           "zh-Hans": "下次睡觉 约 %1$s",
@@ -2911,26 +2951,6 @@
           "zh-Hant": "下次睡覺 約 %1$s",
           "ja": "次の睡眠は約 %1$s",
           "ko": "다음 수면 약 %1$s"
-        }
-      },
-      {
-        "codeKey": "predict_sleep_with_range",
-        "language": {
-          "zh-Hans": "睡觉 %1$s–%2$s",
-          "en": "Sleep %1$s–%2$s",
-          "zh-Hant": "睡覺 %1$s–%2$s",
-          "ja": "睡眠 %1$s–%2$s",
-          "ko": "수면 %1$s–%2$s"
-        }
-      },
-      {
-        "codeKey": "remain_time",
-        "language": {
-          "zh-Hans": "最晚还有%1$s",
-          "en": "Within %1$s",
-          "zh-Hant": "最晚還有%1$s",
-          "ja": "最長あと %1$s",
-          "ko": "최대 %1$s 남음"
         }
       },
       {
@@ -4854,16 +4874,6 @@
         }
       },
       {
-        "codeKey": "daily_records",
-        "language": {
-          "zh-Hans": "生活记录",
-          "en": "Daily records",
-          "zh-Hant": "生活記錄",
-          "ja": "毎日の記録",
-          "ko": "일상 기록"
-        }
-      },
-      {
         "codeKey": "no_records_today",
         "language": {
           "zh-Hans": "这一天还没有记录",
@@ -5516,21 +5526,11 @@
       {
         "codeKey": "prediction_evidence_samples",
         "language": {
-          "zh-Hans": "基于 %1$d 次有效记录间隔",
-          "en": "Based on %1$d valid record intervals",
-          "zh-Hant": "基於 %1$d 次有效記錄間隔",
-          "ja": "有効な記録間隔 %1$d 件に基づく",
-          "ko": "%1$d개의 유효한 기록 간격을 기반으로 함"
-        }
-      },
-      {
-        "codeKey": "prediction_evidence_weak_samples",
-        "language": {
-          "zh-Hans": "基于 %1$d 次有效记录间隔，当前规律较弱",
-          "en": "Based on %1$d valid record intervals; the current pattern is weak",
-          "zh-Hant": "基於 %1$d 次有效記錄間隔，目前規律較弱",
-          "ja": "有効な記録間隔 %1$d 件に基づいていますが、現在の規則性は弱めです",
-          "ko": "%1$d개의 유효한 기록 간격을 기반으로 하며, 현재 규칙성이 낮습니다"
+          "zh-Hans": "基于最近 %1$d次记录",
+          "en": "Based on the last %1$d records",
+          "zh-Hant": "基於最近 %1$d次記錄",
+          "ja": "直近%1$d件の記録にもとづく",
+          "ko": "최근 기록 %1$d개 기준"
         }
       },
       {
@@ -5541,76 +5541,6 @@
           "zh-Hant": "%1$d天",
           "ja": "%1$d日",
           "ko": "%1$d일"
-        }
-      },
-      {
-        "codeKey": "dashboard_no_active_record",
-        "language": {
-          "zh-Hans": "暂无进行中的记录",
-          "en": "No active timer",
-          "zh-Hant": "暫無進行中的記錄",
-          "ja": "計測中の記録はありません",
-          "ko": "진행 중인 기록 없음"
-        }
-      },
-      {
-        "codeKey": "dashboard_last_sleep_record",
-        "language": {
-          "zh-Hans": "距上次睡眠 %1$s",
-          "en": "Last sleep: %1$s ago",
-          "zh-Hant": "距上次睡眠 %1$s",
-          "ja": "前回の睡眠から%1$s",
-          "ko": "마지막 수면 후 %1$s"
-        }
-      },
-      {
-        "codeKey": "prediction_feeding_empty",
-        "language": {
-          "zh-Hans": "暂无喂奶预测",
-          "en": "No feeding estimate yet",
-          "zh-Hant": "暫無餵奶預測",
-          "ja": "授乳の予測はまだありません",
-          "ko": "아직 수유 예측이 없어요"
-        }
-      },
-      {
-        "codeKey": "prediction_sleep_empty",
-        "language": {
-          "zh-Hans": "暂无睡眠预测",
-          "en": "No sleep estimate yet",
-          "zh-Hant": "暫無睡眠預測",
-          "ja": "睡眠の予測はまだありません",
-          "ko": "아직 수면 예측이 없어요"
-        }
-      },
-      {
-        "codeKey": "prediction_feeding_empty_hint",
-        "language": {
-          "zh-Hans": "记录近期喂奶时间，逐步了解宝宝的节奏",
-          "en": "Log recent feeds to learn your baby’s rhythm",
-          "zh-Hant": "記錄近期餵奶時間，逐步了解寶寶的節奏",
-          "ja": "最近の授乳を記録して、赤ちゃんのリズムを見つけましょう",
-          "ko": "최근 수유를 기록하며 아기의 패턴을 알아보세요"
-        }
-      },
-      {
-        "codeKey": "prediction_sleep_empty_hint",
-        "language": {
-          "zh-Hans": "记录近期睡眠时间，逐步了解宝宝的节奏",
-          "en": "Log recent sleep to learn your baby’s rhythm",
-          "zh-Hant": "記錄近期睡眠時間，逐步了解寶寶的節奏",
-          "ja": "最近の睡眠を記録して、赤ちゃんのリズムを見つけましょう",
-          "ko": "최근 수면을 기록하며 아기의 패턴을 알아보세요"
-        }
-      },
-      {
-        "codeKey": "prediction_in_progress_hint",
-        "language": {
-          "zh-Hans": "本次记录进行中，结束后更新预测",
-          "en": "Timer is running; estimates update after you finish",
-          "zh-Hant": "本次記錄進行中，結束後更新預測",
-          "ja": "現在計測中です。記録を終了すると予測が更新されます",
-          "ko": "기록이 진행 중이에요. 종료 후 예측이 업데이트돼요"
         }
       },
       {
@@ -5814,36 +5744,6 @@
         }
       },
       {
-        "codeKey": "prediction_feeding_expired",
-        "language": {
-          "zh-Hans": "喂奶预测区间已过",
-          "en": "Feeding window has passed",
-          "zh-Hant": "餵奶預測區間已過",
-          "ja": "授乳の予測時間帯を過ぎました",
-          "ko": "수유 예상 시간대가 지났어요"
-        }
-      },
-      {
-        "codeKey": "prediction_sleep_expired",
-        "language": {
-          "zh-Hans": "睡眠预测区间已过",
-          "en": "Sleep window has passed",
-          "zh-Hant": "睡眠預測區間已過",
-          "ja": "睡眠の予測時間帯を過ぎました",
-          "ko": "수면 예상 시간대가 지났어요"
-        }
-      },
-      {
-        "codeKey": "prediction_expired_hint",
-        "language": {
-          "zh-Hans": "以宝宝实际情况为准，记录后更新预测",
-          "en": "Follow your baby’s actual routine; new records update estimates",
-          "zh-Hant": "以寶寶實際情況為準，記錄後更新預測",
-          "ja": "赤ちゃんの実際の様子を優先し、記録して予測を更新",
-          "ko": "아기의 실제 상태를 참고해 기록하면 예측이 업데이트돼요"
-        }
-      },
-      {
         "codeKey": "statistics_growth_percentile_chart_note",
         "language": {
           "zh-Hans": "各点按测量次序等距排列，间距不代表时间。参考线：P10、P50、P90。",
@@ -5981,36 +5881,6 @@
           "zh-Hant": "放棄後將刪除這次未完成記錄及計時片段，是否繼續？",
           "ja": "この未完了の記録と計測区間を削除しますか？",
           "ko": "완료되지 않은 기록과 시간 구간을 삭제할까요?"
-        }
-      },
-      {
-        "codeKey": "timer_sleep_paused",
-        "language": {
-          "zh-Hans": "睡眠已暂停",
-          "en": "Sleep paused",
-          "zh-Hant": "睡眠已暫停",
-          "ja": "睡眠を一時停止中",
-          "ko": "수면 일시 정지"
-        }
-      },
-      {
-        "codeKey": "timer_feeding_paused",
-        "language": {
-          "zh-Hans": "喂养已暂停",
-          "en": "Feeding paused",
-          "zh-Hant": "餵養已暫停",
-          "ja": "授乳を一時停止中",
-          "ko": "수유 일시 정지"
-        }
-      },
-      {
-        "codeKey": "timer_open_record",
-        "language": {
-          "zh-Hans": "继续处理记录",
-          "en": "Open record",
-          "zh-Hant": "繼續處理記錄",
-          "ja": "記録を開く",
-          "ko": "기록 열기"
         }
       },
       {
@@ -6163,6 +6033,276 @@
           "zh-Hant": "編輯%1$s的資料",
           "ja": "%1$sのプロフィールを編集",
           "ko": "%1$s 프로필 편집"
+        }
+      },
+      {
+        "codeKey": "dashboard_state_awake",
+        "language": {
+          "zh-Hans": "醒着",
+          "en": "Awake",
+          "zh-Hant": "醒著",
+          "ja": "起きている",
+          "ko": "깨어 있음"
+        }
+      },
+      {
+        "codeKey": "dashboard_state_asleep",
+        "language": {
+          "zh-Hans": "睡着",
+          "en": "Asleep",
+          "zh-Hant": "睡著",
+          "ja": "睡眠中",
+          "ko": "자는 중"
+        }
+      },
+      {
+        "codeKey": "dashboard_state_feeding",
+        "language": {
+          "zh-Hans": "喂奶中",
+          "en": "Feeding",
+          "zh-Hant": "餵奶中",
+          "ja": "授乳中",
+          "ko": "수유 중"
+        }
+      },
+      {
+        "codeKey": "dashboard_woke_at_format",
+        "language": {
+          "zh-Hans": "%1$s 醒来",
+          "en": "up at %1$s",
+          "zh-Hant": "%1$s 醒來",
+          "ja": "%1$sに起床",
+          "ko": "%1$s 기상"
+        }
+      },
+      {
+        "codeKey": "dashboard_fell_asleep_at_format",
+        "language": {
+          "zh-Hans": "%1$s 入睡",
+          "en": "since %1$s",
+          "zh-Hant": "%1$s 入睡",
+          "ja": "%1$sから",
+          "ko": "%1$s부터"
+        }
+      },
+      {
+        "codeKey": "dashboard_started_at_format",
+        "language": {
+          "zh-Hans": "%1$s 开始",
+          "en": "since %1$s",
+          "zh-Hant": "%1$s 開始",
+          "ja": "%1$sから",
+          "ko": "%1$s부터"
+        }
+      },
+      {
+        "codeKey": "dashboard_today_slept_format",
+        "language": {
+          "zh-Hans": "今日已睡 %1$s",
+          "en": "Slept %1$s today",
+          "zh-Hant": "今日已睡 %1$s",
+          "ja": "今日の睡眠 %1$s",
+          "ko": "오늘 수면 %1$s"
+        }
+      },
+      {
+        "codeKey": "dashboard_since_last_feeding",
+        "language": {
+          "zh-Hans": "距上次喂奶",
+          "en": "Since last feed",
+          "zh-Hant": "距上次餵奶",
+          "ja": "前回の授乳から",
+          "ko": "마지막 수유 후"
+        }
+      },
+      {
+        "codeKey": "dashboard_first_feeding",
+        "language": {
+          "zh-Hans": "记第一次喂奶",
+          "en": "Log first feed",
+          "zh-Hant": "記第一次餵奶",
+          "ja": "最初の授乳を記録",
+          "ko": "첫 수유 기록하기"
+        }
+      },
+      {
+        "codeKey": "dashboard_predict_nap",
+        "language": {
+          "zh-Hans": "预计小睡",
+          "en": "Next nap",
+          "zh-Hant": "預計小睡",
+          "ja": "次のお昼寝",
+          "ko": "다음 낮잠"
+        }
+      },
+      {
+        "codeKey": "dashboard_predict_feeding",
+        "language": {
+          "zh-Hans": "预计喂奶",
+          "en": "Next feed",
+          "zh-Hant": "預計餵奶",
+          "ja": "次の授乳",
+          "ko": "다음 수유"
+        }
+      },
+      {
+        "codeKey": "dashboard_prediction_need_more",
+        "language": {
+          "zh-Hans": "再记几次，这里会显示下次喂奶和小睡的预测",
+          "en": "Log a few more times to see the next feed and nap here",
+          "zh-Hant": "再記幾次，這裡會顯示下次餵奶和小睡的預測",
+          "ja": "あと数回記録すると、次の授乳とお昼寝の予測がここに表示されます",
+          "ko": "몇 번 더 기록하면 여기에 다음 수유와 낮잠 예측이 표시돼요"
+        }
+      },
+      {
+        "codeKey": "dashboard_prediction_details",
+        "language": {
+          "zh-Hans": "查看预测依据",
+          "en": "See how predictions work",
+          "zh-Hant": "查看預測依據",
+          "ja": "予測の根拠を見る",
+          "ko": "예측 근거 보기"
+        }
+      },
+      {
+        "codeKey": "prediction_basis_age",
+        "language": {
+          "zh-Hans": "按月龄参考",
+          "en": "Based on age",
+          "zh-Hant": "按月齡參考",
+          "ja": "月齢の目安",
+          "ko": "월령 기준 참고"
+        }
+      },
+      {
+        "codeKey": "prediction_basis_weak",
+        "language": {
+          "zh-Hans": "规律还不稳定",
+          "en": "Pattern still settling",
+          "zh-Hant": "規律還不穩定",
+          "ja": "リズムはまだ不安定",
+          "ko": "패턴이 아직 불안정해요"
+        }
+      },
+      {
+        "codeKey": "prediction_sheet_title",
+        "language": {
+          "zh-Hans": "关于预测",
+          "en": "About predictions",
+          "zh-Hant": "關於預測",
+          "ja": "予測について",
+          "ko": "예측 안내"
+        }
+      },
+      {
+        "codeKey": "prediction_confidence_high",
+        "language": {
+          "zh-Hans": "规律稳定",
+          "en": "Steady pattern",
+          "zh-Hant": "規律穩定",
+          "ja": "リズムは安定しています",
+          "ko": "패턴이 안정적이에요"
+        }
+      },
+      {
+        "codeKey": "prediction_confidence_medium",
+        "language": {
+          "zh-Hans": "规律一般",
+          "en": "Fairly steady pattern",
+          "zh-Hant": "規律一般",
+          "ja": "リズムはおおむね安定しています",
+          "ko": "패턴이 보통이에요"
+        }
+      },
+      {
+        "codeKey": "prediction_confidence_low",
+        "language": {
+          "zh-Hans": "规律还不稳定，仅供参考",
+          "en": "Pattern not steady yet; use as a rough guide",
+          "zh-Hant": "規律還不穩定，僅供參考",
+          "ja": "リズムはまだ不安定です。目安としてご覧ください",
+          "ko": "패턴이 아직 불안정해 참고용이에요"
+        }
+      },
+      {
+        "codeKey": "prediction_disclaimer",
+        "language": {
+          "zh-Hans": "预测只根据你的记录推算，不是医疗建议，请以宝宝的实际需要为准。",
+          "en": "Predictions are estimated only from your records and are not medical advice. Follow your baby's actual needs.",
+          "zh-Hant": "預測只根據你的記錄推算，不是醫療建議，請以寶寶的實際需要為準。",
+          "ja": "予測は記録だけをもとにした推定で、医療上のアドバイスではありません。赤ちゃんの実際の様子を優先してください。",
+          "ko": "예측은 기록만으로 추정한 값이며 의료 조언이 아니에요. 아기의 실제 필요를 우선하세요."
+        }
+      },
+      {
+        "codeKey": "dashboard_recent",
+        "language": {
+          "zh-Hans": "最近",
+          "en": "Recent",
+          "zh-Hant": "最近",
+          "ja": "最近",
+          "ko": "최근"
+        }
+      },
+      {
+        "codeKey": "dashboard_other_records",
+        "language": {
+          "zh-Hans": "其他记录",
+          "en": "Other records",
+          "zh-Hant": "其他記錄",
+          "ja": "その他の記録",
+          "ko": "기타 기록"
+        }
+      },
+      {
+        "codeKey": "dashboard_other_records_hint",
+        "language": {
+          "zh-Hans": "健康、成长、里程碑等",
+          "en": "Health, growth, milestones and more",
+          "zh-Hant": "健康、成長、里程碑等",
+          "ja": "健康・成長・できたことなど",
+          "ko": "건강, 성장, 발달 이정표 등"
+        }
+      },
+      {
+        "codeKey": "dashboard_no_record_yet",
+        "language": {
+          "zh-Hans": "还没有记录",
+          "en": "No records yet",
+          "zh-Hant": "還沒有記錄",
+          "ja": "まだ記録がありません",
+          "ko": "아직 기록이 없어요"
+        }
+      },
+      {
+        "codeKey": "dashboard_today_records",
+        "language": {
+          "zh-Hans": "今天的记录",
+          "en": "Today's records",
+          "zh-Hant": "今天的記錄",
+          "ja": "今日の記録",
+          "ko": "오늘의 기록"
+        }
+      },
+      {
+        "codeKey": "dashboard_add_feeding",
+        "language": {
+          "zh-Hans": "记一次喂奶",
+          "en": "Log a feed",
+          "zh-Hant": "記一次餵奶",
+          "ja": "授乳を記録",
+          "ko": "수유 기록"
+        }
+      },
+      {
+        "codeKey": "dashboard_add_diaper",
+        "language": {
+          "zh-Hans": "记一次尿布",
+          "en": "Log a diaper change",
+          "zh-Hant": "記一次尿布",
+          "ja": "おむつ替えを記録",
+          "ko": "기저귀 교체 기록"
         }
       }
     ],

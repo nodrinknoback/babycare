@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
@@ -51,7 +52,7 @@ import com.zero.components.databinding.LayoutBaseToolBarBinding
  * toolbar.setActions(listOf(ToolbarAction(text = "编辑"))) { /* 编辑操作 */ }
  *
  * // 首页身份：头像 + 宝宝名 + 下拉箭头
- * toolbar.showIdentityTitle("宝宝") { /* 打开身份相关入口 */ }
+ * toolbar.showIdentityTitle("Momo", "4个月5天") { /* 打开抽屉 */ }
  * 
  * // 编辑页：返回 + 标题 + 保存（单动作也使用列表）
  * toolbar.title = "编辑信息"
@@ -178,13 +179,23 @@ class BaseToolbar @JvmOverloads constructor(
     }
 
     /**
-     * 显示首页身份标题。
+     * 显示首页身份入口：头像（名字的最后一个字或首字母）+ 宝宝名字 + 一行副标题（月龄）。
      *
-     * 身份标题是首页的业务对象入口，不参与普通页面的居中标题计算；切换回返回/菜单按钮时，
+     * 身份入口不参与普通页面的居中标题计算；切换回返回 / 菜单按钮时，
      * setLeftActions()/hideLeftButton() 会恢复标准居中标题模式。
+     *
+     * @param actionLabel 读屏朗读的点按动作（如「打开菜单」），为 null 时用系统默认的「点按两次即可激活」
      */
-    fun showIdentityTitle(title: CharSequence, listener: (() -> Unit)? = null) {
+    fun showIdentityTitle(
+        title: CharSequence,
+        subtitle: CharSequence? = null,
+        actionLabel: CharSequence? = null,
+        listener: (() -> Unit)? = null
+    ) {
         binding.tvIdentityTitle.text = title
+        binding.tvIdentitySubtitle.text = subtitle
+        binding.tvIdentitySubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
+        binding.avIdentity.setName(title.toString())
         binding.tvTitle.visibility = View.GONE
         binding.llIdentityTitle.visibility = View.VISIBLE
         binding.rvLeftActions.visibility = View.GONE
@@ -198,6 +209,16 @@ class BaseToolbar @JvmOverloads constructor(
         }
         binding.llIdentityTitle.isClickable = listener != null
         binding.llIdentityTitle.isFocusable = listener != null
+        // 名字和月龄合成一个读屏焦点，动作名说明点了会发生什么。
+        binding.llIdentityTitle.contentDescription = if (subtitle.isNullOrEmpty()) title
+            else context.getString(com.zero.common.R.string.accessibility_pair_format, title, subtitle)
+        if (listener != null && actionLabel != null) {
+            ViewCompat.replaceAccessibilityAction(binding.llIdentityTitle,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, actionLabel) { _, _ ->
+                listener.invoke()
+                true
+            }
+        }
         requestTitleInsetsUpdate()
     }
 

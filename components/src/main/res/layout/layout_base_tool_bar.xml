@@ -20,16 +20,17 @@
         tools:listitem="@layout/item_toolbar_left_action"
         tools:visibility="visible" />
 
-    <!-- 首页身份标题：头像 + 宝宝名 + 下拉箭头，用于弱化页面标题感 -->
+    <!-- 首页身份入口：宝宝头像 + 名字 + 月龄，点按打开抽屉；首页不用大标题 -->
     <LinearLayout
         android:id="@+id/llIdentityTitle"
         android:layout_width="0dp"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/toolbar_height"
+        android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minWidth="48dp"
+        android:minWidth="@dimen/min_touch_target"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/content_gap_medium"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/llRightActions"
@@ -37,43 +38,39 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:visibility="visible">
 
-        <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_toolbar_identity_avatar">
+        <com.zero.components.widget.AvatarView
+            android:id="@+id/avIdentity"
+            android:layout_width="@dimen/avatar_size_header"
+            android:layout_height="@dimen/avatar_size_header"
+            android:importantForAccessibility="no" />
 
-            <ImageView
-                android:id="@+id/ivIdentityAvatar"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_baby_default"
-                app:tint="?attr/iconColorBrand" />
-
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/tvIdentityTitle"
-            style="@style/TextAppearance.BabyCare.Heading2"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/icon_text_gap"
             android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="?attr/colorTextPrimary"
-            tools:text="宝宝" />
+            android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/ivIdentityChevron"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginStart="2dp"
-            android:contentDescription="@null"
-            android:visibility="visible"
-            android:src="@drawable/ic_chevron_down"
-            app:tint="?attr/iconColorSecondary" />
+            <TextView
+                android:id="@+id/tvIdentityTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
+                tools:text="Momo" />
+
+            <TextView
+                android:id="@+id/tvIdentitySubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                android:visibility="gone"
+                tools:text="4个月5天"
+                tools:visibility="visible" />
+        </LinearLayout>
 
     </LinearLayout>
 

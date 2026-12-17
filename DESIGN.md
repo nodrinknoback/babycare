@@ -506,6 +506,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 头像 | 圆底一个字：中日韩名字取最后一个字，其他取首字母；底色按宝宝性别取主题色 | `AvatarView` |
 | 底部面板 | 抓手、「取消 · 标题 · 确定」顶栏、顶部 28dp 圆角、底色铺到导航栏后面；两档高度；手指在滚轮或列表上时不响应下拉 | `BabyCareSheet` |
 | 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾 | `BabyCareChoiceSheet` |
+| 动作面板 | 2–4 个填充色圆角方块，点按即执行，可带类别图标和一行提示 | `BabyCareActionSheet` |
 | 日期时间面板 | 日期 chip + 时、分两列滚轮；另有只选时间等模式 | `BabyCareDateTimeSheet` |
 | 提示框 | 只用于不可逆操作；标题左对齐，按钮全宽上下排列，破坏性按钮红字 | `BabyCareAlertDialog` |
 | 胶囊提示 | 深色胶囊 + 一个动作，停留 4–5 秒，出现在导航栏上方 | `BabyCareSnackbar` |

@@ -87,6 +87,7 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 - 面板高度：`Detent.FIT` 按内容高度；`Detent.LARGE` 先停半屏、可上拉到全高，长内容放在面板内的 NestedScrollView 里滚动。
 - 面板里有滚轮、可滚列表等需要竖向拖动的内容时，用 `protectFromSheetDrag(view)` 包起来，手指在上面时面板不跟着下拉，只能拖抓手和顶栏关闭。
 - 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。
+- 二到四个互斥动作、点一下就执行（如「从哪一侧开始」）用 `BabyCareActionSheet.show(context, title, actions, columns, onSelected)`：填充色圆角方块，可带类别图标和一行提示（如「上次」），点按即关闭并执行，没有「确定」。要先选再确认的设置项仍用选项面板。
 - 时间用 `BabyCareDateTimeSheet.show(context, title, initialTime, mode, minTime, maxTime, …)`。记录时间默认 `DateTimeMode.DAY_CHIP_TIME`（今天、昨天等日期 chip + 时、分两列滚轮）；只选时间用 `TIME`。结束时间用 `minTime` 限制不早于开始，不在确认后再报错。
 - 提示框只给不可逆操作：`BabyCareAlertDialog.showConfirm(…)`，破坏性操作传 `isDestructive = true`，`confirmText` 写明确动词（「删除」「恢复」「放弃」），不写「确定」；纯说明用 `showAlert`。
 - 宽窗口里面板限宽 `picker_sheet_max_width` 居中贴底；面板底色会铺到导航栏后面，页面不要再给面板加底部 padding 色块。
@@ -170,7 +171,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 
 ## 无障碍
 
-- 触控区 ≥48dp；字号跟随系统到 200% 不截断主内容，不全局禁用字体缩放，也不改 DisplayMetrics 让界面整体变小。窄窗口和大字号靠换行与重排适配，可复用 `AdaptiveRowLayout`、`AdaptiveTrailingLayout`。
+- 触控区 ≥48dp；字号跟随系统到 200% 不截断主内容，不全局禁用字体缩放，也不改 DisplayMetrics 让界面整体变小。窄窗口和大字号靠换行与重排适配，可复用 `AdaptiveRowLayout`、`AdaptiveTrailingLayout`；「前面几项靠起始边、最后一项靠末端」放得下就一行、放不下就纵排的，用 `InlineOrStackLayout`。
 - 可点击图标必须有 `contentDescription`；表单标签用 `labelFor` 关联输入；选中项同步原生 checked / selected 状态，局部刷新保留当前焦点。
 - 自绘视图（计时环、分段控件、日历、24 小时作息图、成长曲线、柱状图）用 `ExploreByTouchHelper` 虚拟节点或 `AccessibilityDelegate` 提供语义，例如计时环读作「左侧，8分20秒，进行中」。开始、暂停、保存等状态变化要朗读。
 - 外接键盘和大屏：所有可交互元素和虚拟节点都能用 Tab 与方向键到达，焦点环 2dp `?attr/colorBrand`。
@@ -180,10 +181,13 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 
 ### 首页
 
-- 一屏三组：状态卡、最近记录、「今天的记录」入口；只在有第二条并发计时或待核对会话时，在状态卡下展开次级提示条。不加浮动快速记录条，同一入口不出现两次。
-- 两项预测收在状态卡底部的对称双列里，各自按未结束的会话暂停，不能用顶部单一状态代替会话是否存在。有效、区间已过、尚无依据分开呈现；过期判断与剩余量用同一状态快照时间；区间已过时提示以宝宝实际情况为准并补充记录，不把旧区间顺延成新预测。
-- 状态卡时长、总时长与预测剩余量保留小时、分钟精度（首页按分钟刷新，不显示秒），格式见 `DESIGN.md`「Voice & Content Strategy」；「距上次」超过一天时可以显示整天数。
-- 暂停、待保存、待核对必须有文字说明（「已暂停 8:20」「等待保存」「需核对时间」），不能只靠计时图标。
+- 一屏三组：状态卡、最近记录、「今天的记录」入口；只在有第二条没结束的计时（含 6 种活动 / 护理）时，在状态卡下出现紧凑的计时横条，点按直达对应计时页。不加浮动快速记录条，同一入口不出现两次。
+- 顶部用 `BaseToolbar.showIdentityTitle(name, age, actionLabel)`：头像、名字和月龄，点按打开抽屉；不用大标题，右上不放图标。
+- 状态卡上部：左上状态（「醒着 · 16:12 醒来」「睡着 · 21:40 入睡」「喂奶中 · 左侧」「喂奶 · 已暂停」「睡眠 · 待保存」「喂奶 · 待核对」），右上固定「今日已睡」；中央大号等宽时长；下方全宽主按钮（开始睡觉 / 醒了 / 结束 / 去保存 / 去核对）。点上部主体进对应记录页。暂停、待保存、待核对必须有文字说明，不能只靠数字停住。
+- 大号时长：进行中用原生 `Chronometer` 走秒，基准是扣除暂停后的虚拟起点；暂停、待保存、待核对停在已计时长；醒着和「距上次喂奶」按分钟刷新，数字大、单位用 Body2 小一号，满一天改按天。一条记录都没有时这里换成「记第一次喂奶」按钮。
+- 主按钮在提交中只执行一次，半夜连点不会产生重复记录。「结束 / 醒了」直接保存并给胶囊提示（「已保存 母乳 12分08秒」）；喂奶超过 2 小时、需要核对或时间不合法时不静默保存，改为打开记录页。
+- 预测带在状态卡底部：0.5dp 细线下用 `AdaptiveRowLayout` 分两列（大字号或窄屏时上下排），每列是类别色 6dp 圆点 + 名称、等宽区间、倒计时；只剩一项时用 `InlineOrStackLayout` 排成单行。某类有没结束的计时时隐藏这一类；进入窗口写「现在」，过了窗口写「已过预计时间」，窗口结束 3 小时后不再显示（区间只写时分，隔天的旧窗口会被误读成今天），不把旧区间顺延成新预测；按月龄估算或规律还不稳定时用一句说明代替倒计时；还没有任何预测时显示一行灰字引导。点预测带弹出依据面板：依据、规律稳定程度和「不是医疗建议」。
+- 「最近」三行：喂奶、尿布是等高双行（「喂奶 · 13分钟前」/「今日 6次 · 1小时11分」，当天有瓶喂时显示奶量）加 48dp「+」，「其他记录」行尾是箭头。喂奶「+」按 `FeedingQuickStartPolicy` 跟随上次的喂养方式：母乳或混合弹左 / 右选择后直接开始计时，其余打开对应表单，正在计时就回到计时页。
 - 首页没有打开抽屉时不拦截系统返回，让系统预览真实的返回目的地。
 
 ### 抽屉

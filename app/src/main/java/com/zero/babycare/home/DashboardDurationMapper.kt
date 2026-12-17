@@ -6,7 +6,10 @@ import com.zero.babycare.home.OngoingRecordManager.SessionStatus
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babydata.domain.RecordDurationCalculator
 import com.zero.babydata.domain.TimerCalculations
+import com.zero.babydata.domain.TimerPart
+import com.zero.babydata.domain.TimerRecordSnapshot
 import com.zero.babydata.domain.TimerSegmentSource
+import com.zero.babydata.domain.TimerStatus
 import com.zero.babydata.domain.TimerTransitions
 import com.zero.common.util.TimerClockSnapshot
 import java.time.Instant
@@ -22,7 +25,8 @@ internal object DashboardDurationMapper {
         sleep: OngoingSession?,
         now: Long,
         zone: ZoneId = ZoneId.systemDefault(),
-        clock: TimerClockSnapshot = TimerClockSnapshot(now)
+        clock: TimerClockSnapshot = TimerClockSnapshot(now),
+        events: List<TimerRecordSnapshot> = emptyList()
     ): DashboardData {
         val currentFeeding = feeding?.reconcileClock(clock)
         val currentSleep = sleep?.reconcileClock(clock)
@@ -81,7 +85,29 @@ internal object DashboardDurationMapper {
             ongoingFeedingState = currentFeeding?.state(),
             ongoingSleepState = currentSleep?.state(),
             displayFeedingMinutes = data.totalFeedingMinutes + (currentFeeding?.todayMinutes() ?: 0L),
-            displaySleepMinutes = data.totalSleepMinutes + (currentSleep?.todayMinutes() ?: 0L)
+            displaySleepMinutes = data.totalSleepMinutes + (currentSleep?.todayMinutes() ?: 0L),
+            ongoingFeedingStartAt = currentFeeding?.startAt,
+            ongoingSleepStartAt = currentSleep?.startAt,
+            ongoingFeedingSide = when (currentFeeding?.snapshot?.part) {
+                TimerPart.LEFT -> DashboardData.Side.LEFT
+                TimerPart.RIGHT -> DashboardData.Side.RIGHT
+                else -> null
+            },
+            eventTimers = events.mapNotNull { it.toEventTimer(clock) }
         )
+    }
+
+    /** 活动计时与喂奶、睡眠同一口径：运行中按当前时钟累加，暂停和待保存停在已累计的时长。 */
+    private fun TimerRecordSnapshot.toEventTimer(clock: TimerClockSnapshot): DashboardData.EventTimer? {
+        val type = event?.type ?: return null
+        val running = status == TimerStatus.RUNNING
+        val state = when {
+            metadata.requiresReview -> DashboardData.OngoingState.NEEDS_REVIEW
+            running -> DashboardData.OngoingState.RUNNING
+            status == TimerStatus.PAUSED -> DashboardData.OngoingState.PAUSED
+            else -> DashboardData.OngoingState.STOPPED
+        }
+        return DashboardData.EventTimer(type, state, startAt,
+            TimerCalculations.totalDuration(metadata, if (running) clock else null))
     }
 }

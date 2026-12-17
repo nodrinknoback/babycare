@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.5dp 分隔线：作 LinearLayout 的 divider，横排时是竖线、竖排时是横线 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorSeparator" />
+    <size android:width="@dimen/separator_width" android:height="@dimen/separator_width" />
+</shape>

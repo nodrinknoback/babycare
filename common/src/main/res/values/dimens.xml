@@ -78,12 +78,18 @@
     <dimen name="icon_text_gap">12dp</dimen>
     <dimen name="category_icon_list">32dp</dimen>
     <dimen name="category_icon_panel">44dp</dimen>
+    <!-- 动作面板选项块的最小高度：两行字时也是大块、好按的目标 -->
+    <dimen name="action_tile_min_height">88dp</dimen>
+    <!-- 类别色小圆点：预测带等处用颜色 + 文字一起标出类别 -->
+    <dimen name="category_dot_size">6dp</dimen>
     <!-- 类别图标里线条图形的大小：列表 32dp 圆配 18dp，面板 44dp 圆配 22dp -->
     <dimen name="category_glyph_list">18dp</dimen>
     <dimen name="category_glyph_panel">22dp</dimen>
     <dimen name="floating_elevation">6dp</dimen>
     <dimen name="segmented_height">40dp</dimen>
     <dimen name="toolbar_fade_height">16dp</dimen>
+    <!-- 顶栏一行的高度（返回键、居中标题、首页身份入口） -->
+    <dimen name="toolbar_height">56dp</dimen>
     <!-- 计时环：默认直径与圆环粗细 -->
     <dimen name="timer_ring_size">240dp</dimen>
     <dimen name="timer_ring_stroke">8dp</dimen>

@@ -9,6 +9,8 @@ object FailureLog {
     const val RECORD_LOAD = "record_load"
     const val BABY_LOAD = "baby_load"
     const val RECORD_REFRESH = "record_refresh"
+    /** 首页、通知等不经记录页的一键计时命令 */
+    const val QUICK_TIMER = "quick_timer"
 
     @Volatile var enabled: Boolean = true
 

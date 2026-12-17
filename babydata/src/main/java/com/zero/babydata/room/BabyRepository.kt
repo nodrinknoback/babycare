@@ -444,6 +444,10 @@ class BabyRepository(private val database: BabyDatabase) {
         endTime: Long
     ): List<EventRecord> = eventRecordDao.getEventRecordsBetween(babyId, startTime, endTime)
 
+    /** 某一大类（EventType.CATEGORY_*）最近一条已完成记录的时间，首页「最近」行显示距上次。 */
+    suspend fun getLatestEventTimeInCategory(babyId: Int, category: Int): Long? =
+        eventRecordDao.getLatestEventTimeInTypeRange(babyId, category, category + 100)
+
     suspend fun deleteEventRecordById(eventId: Int) =
         eventRecordDao.deleteEventRecordById(eventId)
 

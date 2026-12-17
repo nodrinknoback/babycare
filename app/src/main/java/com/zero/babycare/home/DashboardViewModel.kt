@@ -1,13 +1,21 @@
 package com.zero.babycare.home
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import com.zero.babycare.home.record.QuickTimerCommands
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.prediction.PredictionManager
 import com.zero.babycare.home.prediction.PredictionRecordSelector
 import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.domain.RecordDurationCalculator
+import com.zero.babydata.domain.TimerMetadataCodec
+import com.zero.babydata.domain.TimerPart
+import com.zero.babydata.domain.TimerRecordKind
+import com.zero.babydata.domain.TimerRecordSnapshot
 import com.zero.babydata.entity.BabyInfo
+import com.zero.babydata.entity.EventType
 import com.zero.babydata.entity.FeedingRecord
+import com.zero.babydata.entity.FeedingType
 import com.zero.babydata.entity.SleepRecord
 import com.zero.common.util.DateUtils
 import com.zero.common.util.TimerClock
@@ -16,12 +24,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Date
+import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -29,6 +42,19 @@ class DashboardViewModel : BaseViewModel() {
 
     private val _dashboardUiState = MutableStateFlow<DashboardUiState>(DashboardUiState.Loading)
     val dashboardUiState: StateFlow<DashboardUiState> = _dashboardUiState
+
+    /** 首页按钮的一次性结果：保存后的胶囊提示、需要去记录页处理、失败提示；无需在重建后重放。 */
+    sealed interface Event {
+        data class Saved(val kind: TimerRecordKind, val feedingType: Int, val durationMs: Long) : Event
+        data class OpenTimer(val kind: TimerRecordKind) : Event
+        data class Failed(@StringRes val messageRes: Int) : Event
+    }
+
+    private val _events = Channel<Event>(Channel.BUFFERED)
+    val events: Flow<Event> = _events.receiveAsFlow()
+
+    private val quickTimer = QuickTimerCommands()
+    private var commandJob: Job? = null
 
     private var currentBaby: BabyInfo? = null
     private var loadJob: Job? = null
@@ -76,6 +102,37 @@ class DashboardViewModel : BaseViewModel() {
         refreshDashboard()
     }
     
+    /** 状态卡「开始睡觉」：直接开始睡眠计时。 */
+    fun startSleep() = runCommand { quickTimer.startSleep(it) }
+
+    /** 「喂奶」行的「+」选好左右侧后开始计时，喂养方式沿用上次的母乳或混合。 */
+    fun startFeeding(feedingType: Int, side: DashboardData.Side) = runCommand {
+        quickTimer.startFeeding(it, feedingType, if (side == DashboardData.Side.LEFT) TimerPart.LEFT else TimerPart.RIGHT)
+    }
+
+    /** 状态卡「醒了」「结束」：结束并保存；需要核对或确认时改为打开记录页。 */
+    fun finishTimer(kind: TimerRecordKind) = runCommand { quickTimer.finish(it, kind) }
+
+    /** 提交中只执行一次，半夜连点不会产生重复记录；结果经 BabyRecordChangeBus 刷新首页。 */
+    private fun runCommand(action: suspend (babyId: Int) -> QuickTimerCommands.Outcome) {
+        val babyId = currentBaby?.babyId ?: return
+        if (commandJob?.isActive == true) return
+        commandJob = viewModelScope.launch {
+            val event = try {
+                when (val outcome = action(babyId)) {
+                    is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType, outcome.durationMs)
+                    is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
+                    QuickTimerCommands.Outcome.Started, QuickTimerCommands.Outcome.Gone -> null
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Event.Failed(com.zero.common.R.string.save_failed)
+            }
+            event?.let { _events.send(it) }
+        }
+    }
+
     /**
      * 加载 Dashboard 数据。
      */
@@ -99,7 +156,7 @@ class DashboardViewModel : BaseViewModel() {
                     babyName = baby.name,
                     data = DashboardDurationMapper.update(
                         snapshot.data, snapshot.feedingSession, snapshot.sleepSession, snapshot.sampledAt,
-                        clock = TimerClock.snapshot()
+                        clock = TimerClock.snapshot(), events = snapshot.eventTimers
                     ),
                     nowMillis = snapshot.sampledAt,
                     timeZoneId = snapshot.timeZoneId
@@ -134,9 +191,13 @@ class DashboardViewModel : BaseViewModel() {
             // 计算当前状态（使用 OngoingRecordManager）
             val sleepSession = OngoingRecordManager.getSleepSession(babyId)
             val feedingSession = OngoingRecordManager.getFeedingSession(babyId)
+            // 6 种活动 / 护理的计时不进状态卡，只在下方计时横条里出现。
+            val eventTimers = repository.timers.observeUnfinished(babyId).first()
+                .filter { it.ref.kind == TimerRecordKind.EVENT }
 
             // “距上次喂养”继续包含辅食；它与只预测下一次吃奶的样本范围不同。
-            val lastFeedingEndTime = repository.getLastFeedingRecord(babyId)?.let(PredictionRecordSelector::feedingEnd)
+            val lastFeeding = repository.getLastFeedingRecord(babyId)
+            val lastFeedingEndTime = lastFeeding?.let(PredictionRecordSelector::feedingEnd)
                 ?.takeIf { it > 0L }
             val lastSleepEndTime = repository.getLastSleepRecord(babyId)?.let(PredictionRecordSelector::sleepEnd)
                 ?.takeIf { it > 0L }
@@ -170,6 +231,19 @@ class DashboardViewModel : BaseViewModel() {
                 feedingRecords = recentFeedings
             )
 
+            // 尿布：湿 = 小便 + 混合，脏 = 大便 + 混合；干净换片只计次数。
+            val diapers = repository.getEventRecordsForDay(babyId, startOfDay, endOfDay)
+                .filter { EventType.isDiaper(it.type) }
+            val wetTypes = setOf(EventType.DIAPER_WET, EventType.DIAPER_MIXED)
+            val dirtyTypes = setOf(EventType.DIAPER_DIRTY, EventType.DIAPER_MIXED)
+            // 瓶喂奶量只算配方奶和混合，与统计日摘要的口径一致。
+            val bottleFeedings = feedings.filter {
+                (it.feedingType == FeedingType.FORMULA.type || it.feedingType == FeedingType.MIXED.type) &&
+                    (it.feedingAmount ?: 0) > 0
+            }
+            val zone = ZoneId.of(timeZoneId)
+            val today = Instant.ofEpochMilli(now.time).atZone(zone).toLocalDate()
+
             val data = DashboardData(
                 lastFeedingEndTime = lastFeedingEndTime,
                 feedingCount = feedingCount,
@@ -177,10 +251,33 @@ class DashboardViewModel : BaseViewModel() {
                 lastSleepEndTime = lastSleepEndTime,
                 sleepCount = sleepCount,
                 totalSleepMinutes = totalSleepMinutes,
+                lastDiaperTime = repository.getLatestEventTimeInCategory(babyId, EventType.CATEGORY_DIAPER),
+                diaperCount = diapers.size,
+                diaperWetCount = diapers.count { it.type in wetTypes },
+                diaperDirtyCount = diapers.count { it.type in dirtyTypes },
+                todayMilkMl = bottleFeedings.sumOf { it.feedingAmount ?: 0 },
+                hasBottleToday = bottleFeedings.isNotEmpty(),
+                lastFeedingType = lastFeeding?.feedingType,
+                lastFeedingSide = lastFeeding?.let(::lastBreastSideOf),
+                todayRecordCount = repository.getTimelineRecords(babyId, today, zone).size,
                 feedingPrediction = feedingPrediction,
                 sleepPrediction = sleepPrediction
             )
-            LoadedDashboard(data, feedingSession, sleepSession, now.time, timeZoneId)
+            LoadedDashboard(data, feedingSession, sleepSession, eventTimers, now.time, timeZoneId)
+        }
+    }
+
+    /** 上次母乳 / 混合喂养最后在哪一侧：优先看计时片段，没有片段时按只填了一侧的时长判断。 */
+    private fun lastBreastSideOf(record: FeedingRecord): DashboardData.Side? {
+        if (record.feedingType != FeedingType.BREAST.type && record.feedingType != FeedingType.MIXED.type) return null
+        val part = runCatching { TimerMetadataCodec.decode(record.timerData) }.getOrNull()
+            ?.segments?.lastOrNull { it.part == TimerPart.LEFT || it.part == TimerPart.RIGHT }?.part
+        return when {
+            part == TimerPart.LEFT -> DashboardData.Side.LEFT
+            part == TimerPart.RIGHT -> DashboardData.Side.RIGHT
+            record.feedingDurationBreastLeft > 0L && record.feedingDurationBreastRight == 0L -> DashboardData.Side.LEFT
+            record.feedingDurationBreastRight > 0L && record.feedingDurationBreastLeft == 0L -> DashboardData.Side.RIGHT
+            else -> null
         }
     }
 
@@ -188,6 +285,7 @@ class DashboardViewModel : BaseViewModel() {
         val data: DashboardData,
         val feedingSession: OngoingRecordManager.OngoingSession?,
         val sleepSession: OngoingRecordManager.OngoingSession?,
+        val eventTimers: List<TimerRecordSnapshot>,
         val sampledAt: Long,
         val timeZoneId: String
     )
@@ -227,7 +325,7 @@ class DashboardViewModel : BaseViewModel() {
                 nowMillis = now,
                 data = DashboardDurationMapper.update(
                     state.data, snapshot.feedingSession, snapshot.sleepSession, now,
-                    clock = TimerClock.snapshot()
+                    clock = TimerClock.snapshot(), events = snapshot.eventTimers
                 )
             )
         }

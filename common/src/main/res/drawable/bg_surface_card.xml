@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 大卡片底（首页状态卡）：卡片色、22dp 圆角，不加描边，层级靠与页面底的色差 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorSurface" />
+    <corners android:radius="@dimen/radius_card" />
+</shape>

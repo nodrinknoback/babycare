@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页「今天」：极简三块骨架——状态卡（现在 + 接下来）、「最近」三行、「今天的记录」入口。
+  顶部是宝宝头像、名字和月龄（点按打开抽屉），不用大标题；同一入口不出现两次，不加浮动条和节律条。
+-->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -30,528 +34,272 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="@dimen/page_horizontal_padding"
+            android:paddingTop="@dimen/content_gap_small"
             android:paddingEnd="@dimen/page_horizontal_padding">
 
-            <!-- ==================== 实时状态卡片 ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <!-- ==================== 状态卡：现在 + 接下来 ==================== -->
+            <LinearLayout
                 android:id="@+id/cardStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_gap_medium"
-                android:background="@drawable/bg_status_card_awake"
-                android:outlineProvider="background"
-                android:padding="@dimen/card_padding_compact">
+                android:background="@drawable/bg_surface_card"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
-                <ImageView
-                    android:id="@+id/ivStatusIcon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_baby_awake"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <TextView
-                    android:id="@+id/tvStatusTitle"
-                    style="@style/TextAppearance.BabyCare.Heading3"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_large"
-                    android:textColor="?attr/colorBrandForeground"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivStatusIcon"
-                    app:layout_constraintTop_toTopOf="@id/ivStatusIcon"
-                    tools:text="宝宝正在睡觉中..." />
-
-                <TextView
-                    android:id="@+id/tvStatusTime"
-                    style="@style/TextAppearance.BabyCare.Display2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_large"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorTextSecondary"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivStatusIcon"
-                    app:layout_constraintTop_toBottomOf="@id/tvStatusTitle"
-                    tools:text="已睡 01:23:45" />
-
-                <!-- 操作行避开图标和完整文本；大字号计时文本可能比图标更高。 -->
-                <androidx.constraintlayout.widget.Barrier
-                    android:id="@+id/statusContentBottom"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:barrierDirection="bottom"
-                    app:constraint_referenced_ids="ivStatusIcon,tvStatusTitle,tvStatusTime" />
-
-                <TextView
-                    android:id="@+id/tvStatusAction"
-                    style="@style/TextAppearance.BabyCare.Body2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_r999_secondary_bg_default"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:paddingStart="@dimen/page_horizontal_padding"
-                    android:paddingEnd="@dimen/page_horizontal_padding"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:text="@string/end_record"
-                    android:textColor="?attr/colorBrandForeground"
-                    android:visibility="gone"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/statusContentBottom"
-                    tools:visibility="visible" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- 窄窗大字号使用纵排，保证标题和生活摘要可完整阅读。 -->
-            <com.zero.components.widget.AdaptiveRowLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_gap_large"
-                android:orientation="horizontal">
-
-                <!-- 喂养卡片 -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/cardFeeding"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_feeding"
-                    android:outlineProvider="background"
-                    android:padding="@dimen/card_padding_compact">
-
-                <ImageView
-                    android:id="@+id/ivFeedingIcon"
-                    android:layout_width="@dimen/icon_size_standard"
-                    android:layout_height="@dimen/icon_size_standard"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_feeding"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/category_feeding" />
-
-                    <TextView
-                        android:id="@+id/tvFeedingLabel"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:gravity="center_vertical"
-                        android:minHeight="@dimen/icon_size_standard"
-                        android:text="@string/feeding"
-                        android:textColor="@color/category_feeding"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toEndOf="@id/ivFeedingIcon"
-                        app:layout_constraintTop_toTopOf="@id/ivFeedingIcon" />
-
-                    <!-- 标题随系统字号增高，后续摘要从图标与完整标题的最大底边开始。 -->
-                    <androidx.constraintlayout.widget.Barrier
-                        android:id="@+id/feedingHeaderBottom"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:barrierDirection="bottom"
-                        app:constraint_referenced_ids="ivFeedingIcon,tvFeedingLabel" />
-
-                    <TextView
-                        android:id="@+id/tvFeedingSinceTime"
-                        style="@style/TextAppearance.BabyCare.Display2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/category_feeding"
-                        app:layout_constraintTop_toBottomOf="@id/feedingHeaderBottom"
-                        tools:text="2小时15分" />
-
-                    <TextView
-                        android:id="@+id/tvFeedingSinceLabel"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/since_last"
-                        android:textColor="?attr/colorTextSecondary"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvFeedingSinceTime" />
-
-                    <View
-                        android:id="@+id/dividerFeeding"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/surface_stroke_width"
-                        android:layout_marginTop="@dimen/content_gap_medium"
-                        android:alpha="0.45"
-                        android:background="?attr/colorSeparator"
-                        app:layout_constraintTop_toBottomOf="@id/tvFeedingSinceLabel" />
-
-                    <TextView
-                        android:id="@+id/tvFeedingTodayCount"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/category_feeding"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/dividerFeeding"
-                        tools:text="今日 5次" />
-
-                    <TextView
-                        android:id="@+id/tvFeedingTodayDuration"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="?attr/colorTextSecondary"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvFeedingTodayCount"
-                        tools:text="共 1小时20分" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <!-- 睡眠卡片 -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/cardSleep"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_card_sleep"
-                    android:outlineProvider="background"
-                    android:padding="@dimen/card_padding_compact">
-
-                <ImageView
-                    android:id="@+id/ivSleepIcon"
-                    android:layout_width="@dimen/icon_size_standard"
-                    android:layout_height="@dimen/icon_size_standard"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_sleep"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/category_sleep" />
-
-                    <TextView
-                        android:id="@+id/tvSleepLabel"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:gravity="center_vertical"
-                        android:minHeight="@dimen/icon_size_standard"
-                        android:text="@string/sleeping"
-                        android:textColor="@color/category_sleep"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toEndOf="@id/ivSleepIcon"
-                        app:layout_constraintTop_toTopOf="@id/ivSleepIcon" />
-
-                    <androidx.constraintlayout.widget.Barrier
-                        android:id="@+id/sleepHeaderBottom"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:barrierDirection="bottom"
-                        app:constraint_referenced_ids="ivSleepIcon,tvSleepLabel" />
-
-                    <TextView
-                        android:id="@+id/tvSleepSinceTime"
-                        style="@style/TextAppearance.BabyCare.Display2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/category_sleep"
-                        app:layout_constraintTop_toBottomOf="@id/sleepHeaderBottom"
-                        tools:text="35分钟" />
-
-                    <TextView
-                        android:id="@+id/tvSleepSinceLabel"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/since_last"
-                        android:textColor="?attr/colorTextSecondary"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvSleepSinceTime" />
-
-                    <View
-                        android:id="@+id/dividerSleep"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/surface_stroke_width"
-                        android:layout_marginTop="@dimen/content_gap_medium"
-                        android:alpha="0.45"
-                        android:background="?attr/colorSeparator"
-                        app:layout_constraintTop_toBottomOf="@id/tvSleepSinceLabel" />
-
-                    <TextView
-                        android:id="@+id/tvSleepTodayCount"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="@color/category_sleep"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/dividerSleep"
-                        tools:text="今日 3次" />
-
-                    <TextView
-                        android:id="@+id/tvSleepTodayDuration"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="?attr/colorTextSecondary"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvSleepTodayCount"
-                        tools:text="共 4小时30分" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-            </com.zero.components.widget.AdaptiveRowLayout>
-
-            <!-- ==================== 下次预测区域 ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/cardPrediction"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_gap_large"
-                android:background="@drawable/bg_r16_surface_stroke_control_border"
-                android:outlineProvider="background"
-                android:padding="@dimen/card_padding_compact">
-
-                <TextView
-                    android:id="@+id/tvPredictionSectionTitle"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/next_prediction"
-                    android:textColor="?attr/colorTextHint"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <!-- 喂养预测 -->
-                <ImageView
-                    android:id="@+id/ivPredictFeeding"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginTop="@dimen/content_gap_small"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_feeding"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/tvPredictionSectionTitle"
-                    app:tint="@color/category_feeding" />
-
-                <!-- 先用可读的纵排；真实文字宽度足够时由 Fragment 合为同行。 -->
+                <!-- 上部主体：状态、今日已睡和大号时长；点按进对应记录页（补记或调整计时） -->
                 <LinearLayout
-                    android:id="@+id/rowPredictFeeding"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_medium"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivPredictFeeding"
-                    app:layout_constraintTop_toTopOf="@id/ivPredictFeeding">
-
-                    <TextView
-                        android:id="@+id/tvPredictFeedingTime"
-                        style="@style/TextAppearance.BabyCare.Body2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="?attr/colorTextPrimary"
-                        tools:text="下次喂奶 约 14:30" />
-
-                    <TextView
-                        android:id="@+id/tvPredictFeedingRemain"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="?attr/colorTextHint"
-                        tools:text="还有45分钟" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvPredictFeedingEvidence"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_medium"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorTextHint"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivPredictFeeding"
-                    app:layout_constraintTop_toBottomOf="@id/rowPredictFeeding"
-                    tools:text="基于 6 次有效记录间隔" />
-
-                <View
-                    android:id="@+id/dividerPredict"
+                    android:id="@+id/statusBody"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/surface_stroke_width"
-                    android:layout_marginTop="@dimen/content_gap_small"
-                    android:alpha="0.45"
-                    android:background="?attr/colorSeparator"
-                    app:layout_constraintTop_toBottomOf="@id/tvPredictFeedingEvidence" />
-
-                <!-- 睡眠预测 -->
-                <ImageView
-                    android:id="@+id/ivPredictSleep"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginTop="@dimen/content_gap_small"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_sleep"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/dividerPredict"
-                    app:tint="@color/category_sleep" />
-
-                <!-- 先用可读的纵排；真实文字宽度足够时由 Fragment 合为同行。 -->
-                <LinearLayout
-                    android:id="@+id/rowPredictSleep"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_medium"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivPredictSleep"
-                    app:layout_constraintTop_toTopOf="@id/ivPredictSleep">
-
-                    <TextView
-                        android:id="@+id/tvPredictSleepTime"
-                        style="@style/TextAppearance.BabyCare.Body2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="?attr/colorTextPrimary"
-                        tools:text="下次睡觉 约 16:00" />
-
-                    <TextView
-                        android:id="@+id/tvPredictSleepRemain"
-                        style="@style/TextAppearance.BabyCare.Label"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:textColor="?attr/colorTextHint"
-                        tools:text="还有45分钟" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvPredictSleepEvidence"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_medium"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorTextHint"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@id/ivPredictSleep"
-                    app:layout_constraintTop_toBottomOf="@id/rowPredictSleep"
-                    tools:text="当前规律较弱，仅供参考" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- ==================== 快速记录区域 ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/cardQuickRecord"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_gap_large"
-                android:background="@drawable/bg_r16_surface_stroke_control_border"
-                android:outlineProvider="background"
-                android:padding="@dimen/card_padding_compact">
-
-                <TextView
-                    android:id="@+id/tvQuickRecordSectionTitle"
-                    style="@style/TextAppearance.BabyCare.Action"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/quick_record"
-                    android:textColor="?attr/colorTextSecondary"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvQuickRecord"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_gap_small"
-                    android:clipToPadding="false"
-                    android:nestedScrollingEnabled="false"
-                    android:overScrollMode="never"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/tvQuickRecordSectionTitle" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- 显式回看入口位于快速记录之后，保留高频记录区域的首屏位置。 -->
-            <LinearLayout
-                android:id="@+id/cardRecords"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_gap_large"
-                android:background="@drawable/bg_r16_surface_stroke_control_border"
-                android:clickable="true"
-                android:clipToOutline="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/min_touch_target"
-                android:orientation="horizontal"
-                android:outlineProvider="background"
-                android:padding="@dimen/card_padding_compact">
-
-                <ImageView
-                    android:layout_width="@dimen/icon_size_standard"
-                    android:layout_height="@dimen/icon_size_standard"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_statistics"
-                    app:tint="?attr/iconColorBrand" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_gap_large"
-                    android:layout_marginEnd="@dimen/content_gap_large"
-                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvRecordsTitle"
-                        style="@style/TextAppearance.BabyCare.Body1"
+                    <com.zero.components.widget.InlineOrStackLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/daily_records"
-                        android:textColor="?attr/colorTextPrimary" />
+                        app:inlineGap="@dimen/content_gap_medium"
+                        app:stackGap="@dimen/content_gap_small">
 
-                    <TextView
-                        android:id="@+id/tvRecordsSummary"
-                        style="@style/TextAppearance.BabyCare.Label"
+                        <TextView
+                            android:id="@+id/tvStatusLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                            tools:text="醒着 · 16:12 醒来" />
+
+                        <TextView
+                            android:id="@+id/tvTodaySlept"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                            tools:text="今日已睡 9小时5分" />
+                    </com.zero.components.widget.InlineOrStackLayout>
+
+                    <!-- 大号等宽时长：醒着、距上次喂奶按分钟；计时中用 Chronometer 走秒 -->
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_gap_small"
-                        android:text="@string/data_statistics"
-                        android:textColor="?attr/colorTextSecondary" />
+                        android:layout_marginTop="@dimen/content_gap_small">
 
+                        <TextView
+                            android:id="@+id/tvStatusValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Display1"
+                            tools:text="42分钟" />
+
+                        <Chronometer
+                            android:id="@+id/chStatusTimer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Display1"
+                            android:visibility="gone" />
+
+                        <!-- 空状态：大数字的位置换成「记第一次喂奶」 -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFirstFeeding"
+                            style="@style/Widget.BabyCare.Button.Tinted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/dashboard_first_feeding"
+                            android:visibility="gone"
+                            app:icon="@drawable/ic_sym_plus" />
+                    </FrameLayout>
                 </LinearLayout>
 
-                <ImageView
-                    android:layout_width="@dimen/icon_size_standard"
-                    android:layout_height="@dimen/icon_size_standard"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_arrow_right"
-                    app:tint="?attr/iconColorSecondary" />
+                <!-- 全宽主按钮：开始睡觉 / 醒了 / 结束 / 去保存 / 去核对 -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStatusAction"
+                    style="@style/Widget.BabyCare.Button.Filled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_gap_large"
+                    app:iconGravity="textStart"
+                    tools:icon="@drawable/ic_sym_moon"
+                    tools:text="开始睡觉" />
 
+                <!-- 底部双列预测带：0.5dp 横线隔开，中间 0.5dp 竖线分两列，不套边框或子卡片；点按看依据 -->
+                <LinearLayout
+                    android:id="@+id/predictionBand"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_gap_large"
+                    android:background="?attr/selectableItemBackground"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/separator_width"
+                        android:background="?attr/colorSeparator" />
+
+                    <com.zero.components.widget.AdaptiveRowLayout
+                        android:id="@+id/predictionColumns"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:divider="@drawable/divider_separator"
+                        android:dividerPadding="@dimen/content_gap_small"
+                        android:orientation="horizontal"
+                        android:paddingTop="@dimen/content_gap_large"
+                        android:showDividers="middle">
+
+                        <include
+                            android:id="@+id/predictFirst"
+                            layout="@layout/item_dashboard_prediction"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/content_gap_large"
+                            android:layout_weight="1" />
+
+                        <include
+                            android:id="@+id/predictSecond"
+                            layout="@layout/item_dashboard_prediction"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/content_gap_large"
+                            android:layout_weight="1" />
+                    </com.zero.components.widget.AdaptiveRowLayout>
+
+                    <!-- 只剩一项：圆点 + 名称 + 区间靠起始边，倒计时靠结束边；放不下时上下排 -->
+                    <com.zero.components.widget.InlineOrStackLayout
+                        android:id="@+id/predictionSingle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="@dimen/content_gap_large"
+                        android:visibility="gone"
+                        app:inlineGap="@dimen/content_gap_medium"
+                        app:stackGap="@dimen/content_gap_small">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:baselineAlignedChildIndex="1"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:id="@+id/vSingleDot"
+                                android:layout_width="@dimen/category_dot_size"
+                                android:layout_height="@dimen/category_dot_size"
+                                android:background="@drawable/bg_category_dot"
+                                android:backgroundTint="@color/category_feeding" />
+
+                            <TextView
+                                android:id="@+id/tvSingleLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/content_gap_small"
+                                android:maxLines="1"
+                                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                                tools:text="预计喂奶" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvSingleRange"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:maxLines="1"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
+                            tools:text="19:38–20:26" />
+
+                        <TextView
+                            android:id="@+id/tvSingleCountdown"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                            tools:text="2小时44分后" />
+                    </com.zero.components.widget.InlineOrStackLayout>
+
+                    <!-- 数据还不够预测时的一行引导，够了就消失 -->
+                    <TextView
+                        android:id="@+id/tvPredictionNeedMore"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="@dimen/content_gap_large"
+                        android:text="@string/dashboard_prediction_need_more"
+                        android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
 
-        </LinearLayout>
+            <!-- ==================== 并发计时横条（按需） ==================== -->
+            <LinearLayout
+                android:id="@+id/timerBars"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
 
+            <!-- ==================== 最近：喂奶、尿布、其他记录（等高双行） ==================== -->
+            <TextView
+                android:id="@+id/tvRecentTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:paddingStart="@dimen/content_gap_small"
+                android:paddingEnd="@dimen/content_gap_small"
+                android:text="@string/dashboard_recent"
+                android:textAppearance="@style/TextAppearance.BabyCare.Label" />
+
+            <LinearLayout
+                android:id="@+id/groupRecent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_title_gap"
+                android:background="@drawable/bg_surface_group"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/rowFeeding"
+                    layout="@layout/item_dashboard_record_row" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/separator_width"
+                    android:layout_marginStart="@dimen/record_row_separator_inset"
+                    android:background="?attr/colorSeparator" />
+
+                <include
+                    android:id="@+id/rowDiaper"
+                    layout="@layout/item_dashboard_record_row" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/separator_width"
+                    android:layout_marginStart="@dimen/record_row_separator_inset"
+                    android:background="?attr/colorSeparator" />
+
+                <include
+                    android:id="@+id/rowOther"
+                    layout="@layout/item_dashboard_record_row" />
+            </LinearLayout>
+
+            <!-- ==================== 今天的记录：进入统计的日视图 ==================== -->
+            <com.zero.components.widget.ListRowView
+                android:id="@+id/rowTodayRecords"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:background="@drawable/bg_surface_group"
+                app:rowAccessory="chevron"
+                app:rowIcon="@drawable/ic_sym_calendar"
+                app:rowTitle="@string/dashboard_today_records" />
+        </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
     <com.zero.components.widget.PageStateView
         android:id="@+id/pageState"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
