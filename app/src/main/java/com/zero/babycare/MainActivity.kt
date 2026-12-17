@@ -11,23 +11,13 @@ import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
-import androidx.fragment.app.Fragment
-import com.blankj.utilcode.util.FragmentUtils
 import com.blankj.utilcode.util.ToastUtils
-import com.zero.babycare.babies.AllChildrenFragment
 import com.zero.babycare.babies.BabyCardUiModel
-import com.zero.babycare.babyinfo.UpdateInfoFragment
 import com.zero.babycare.databinding.ActivityMainBinding
 import com.zero.babycare.databinding.LayoutNavDrawerBinding
-import com.zero.babycare.home.DashboardFragment
-import com.zero.babycare.home.record.FeedingRecordFragment
-import com.zero.babycare.home.record.SleepRecordFragment
-import com.zero.babycare.home.record.event.EventRecordFragment
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
-import com.zero.babycare.settings.SettingsFragment
-import com.zero.babycare.settings.backup.BackupFragment
-import com.zero.babycare.statistics.StatisticsFragment
+import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.reminder.ReminderType
 import com.zero.babydata.entity.BabyInfo
@@ -40,20 +30,9 @@ import kotlinx.coroutines.flow.combine
 import kotlin.getValue
 
 class MainActivity : BaseActivity<ActivityMainBinding>() {
-    companion object {
-        private const val TAG_BABY_INFO = "baby_info"
-        private const val TAG_DASHBOARD = "dashboard"
-        private const val TAG_FEEDING_RECORD = "feeding_record"
-        private const val TAG_SLEEP_RECORD = "sleep_record"
-        private const val TAG_ALL_CHILDREN = "all_children"
-        private const val TAG_EVENT_RECORD = "event_record"
-        private const val TAG_STATISTICS = "statistics"
-        private const val TAG_SETTINGS = "settings"
-        private const val TAG_BACKUP = "backup"
-    }
 
     private val vm by viewModels<MainViewModel>()
-    private val fragments = mutableListOf<Fragment>()
+    private lateinit var navigator: PageStackNavigator
     private val backPressCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             handleSystemBack()
@@ -131,14 +110,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         shouldChooseInitialDestination = savedInstanceState == null
         // 横屏时三键导航与挖孔在两侧，由页面容器让开；顶部和底部由各页面的顶栏、滚动容器自己处理。
         binding.flContainer.applyHorizontalSystemBarPadding()
-        // 初始化 Fragments
-        setupFragments()
+        // 页面栈：首帧前先把根页面放好，之后随 ViewModel 的栈增减页面
+        navigator = PageStackNavigator(this, R.id.flContainer, vm::onPagesPopped)
+        navigator.render(vm.navStack.value)
         // 初始化侧边栏
         setupDrawer()
         // 统一系统返回
         setupBackPressDispatcher()
-        // 监听 Fragment 切换
-        observeFragmentStatus()
+        // 监听页面栈变化
+        observeNavStack()
         observeCurrentBaby()
         launchInLifecycle {
             vm.currentBabyCard.collectLatest { card ->
@@ -150,40 +130,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             }
         }
         observeBabyDeletionResults()
-    }
-
-    /**
-     * 初始化 Fragments
-     */
-    private fun setupFragments() {
-        fragments.clear()
-        val entries = listOf(
-            FragmentEntry(TAG_BABY_INFO, UpdateInfoFragment::create),
-            FragmentEntry(TAG_DASHBOARD, DashboardFragment::create),
-            FragmentEntry(TAG_FEEDING_RECORD, FeedingRecordFragment::create),
-            FragmentEntry(TAG_SLEEP_RECORD, SleepRecordFragment::create),
-            FragmentEntry(TAG_ALL_CHILDREN, AllChildrenFragment::create),
-            FragmentEntry(TAG_EVENT_RECORD, EventRecordFragment::create),
-            FragmentEntry(TAG_STATISTICS, StatisticsFragment::create),
-            FragmentEntry(TAG_SETTINGS, SettingsFragment::create),
-            FragmentEntry(TAG_BACKUP, BackupFragment::create)
-        )
-        val transaction = supportFragmentManager.beginTransaction()
-        var hasAdditions = false
-
-        entries.forEach { entry ->
-            val fragment = supportFragmentManager.findFragmentByTag(entry.tag)
-                ?: entry.factory().also { created ->
-                    transaction.add(R.id.flContainer, created, entry.tag)
-                    transaction.hide(created)
-                    hasAdditions = true
-                }
-            fragments.add(fragment)
-        }
-        if (hasAdditions) {
-            // 首次创建同步安装根页面；恢复场景只补缺失项，不覆盖系统已恢复的 Fragment 状态。
-            transaction.commitNow()
-        }
     }
 
     /**
@@ -247,11 +193,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         updateBackPressAvailability()
     }
 
+    /**
+     * 系统在手势开始前就要知道谁处理返回：只有抽屉可见、或栈顶页面要自己拦截（有未保存的修改要确认）时才接管；
+     * 其余情况交给 FragmentManager 弹栈（预测返回跟手），在根页面交给系统（回桌面预览）。
+     */
     private fun updateBackPressAvailability(
         drawerVisible: Boolean = binding.drawerLayout.isDrawerVisible(GravityCompat.START)
     ) {
-        // 系统在手势开始前决定返回目的地：首页无抽屉时提前放行，才能显示回桌面预览。
-        backPressCallback.isEnabled = drawerVisible || vm.navTarget.value !is NavTarget.Dashboard
+        val top = if (::navigator.isInitialized) navigator.topFragment else null
+        backPressCallback.isEnabled = drawerVisible || (top as? BackPressHandler)?.interceptsSystemBack() == true
     }
 
     /**
@@ -280,19 +230,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         drawerBinding.tvBabyDays.text = getString(com.zero.common.R.string.add_baby)
     }
 
-    /**
-     * 监听导航状态切换 Fragment
-     */
-    private fun observeFragmentStatus() {
+    /** 页面栈变化时增减页面；回到前台时重新收集，补上在后台期间没能提交的变化。 */
+    private fun observeNavStack() {
         launchInLifecycle {
-            vm.navTarget.collectLatest { navTarget ->
+            vm.navStack.collect { stack ->
+                navigator.render(stack)
                 updateBackPressAvailability()
-                val targetClass = navTarget.fragmentClass
-                fragments.firstOrNull { f ->
-                    targetClass.isInstance(f)
-                }?.let { target ->
-                    FragmentUtils.showHide(target, fragments.filter { it != target })
-                }
             }
         }
     }
@@ -410,17 +353,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             return
         }
 
-        val currentTarget = vm.navTarget.value
-        val currentFragment = fragments.firstOrNull { fragment ->
-            currentTarget.fragmentClass.isInstance(fragment)
-        }
-
+        val currentFragment = navigator.topFragment
         if (currentFragment is BackPressHandler && currentFragment.onSystemBackPressed()) {
             return
         }
 
-        if (currentTarget !is NavTarget.Dashboard) {
-            vm.navigateTo(NavTarget.Dashboard)
+        if (vm.navStack.value.entries.isNotEmpty()) {
+            vm.navigateBack()
             return
         }
 
@@ -438,9 +377,4 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             showNoBabyState()
         }
     }
-
-    private data class FragmentEntry(
-        val tag: String,
-        val factory: () -> Fragment
-    )
 }

@@ -47,7 +47,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 - **ViewModel**：内部用 `MutableStateFlow`，对外暴露只读 `StateFlow`；简单加载可用 `BaseViewModel` + `UiState`，复杂页面定义自己的 `XxxUiState`。ViewModel 只持有状态和数据依赖，需要 Application Context 时用 `AndroidViewModel` 并写明原因。依赖经构造参数传入并带默认实现，便于替换；项目不使用 DI 框架。
 - **要跨重建保留的反馈**（失败说明、导入报告、字段校验错误）放在状态里，用户关闭后由 View 调用 ViewModel 的 `consume*` / `dismiss*` 清除；只有无需重放的一次性结果才用 `Channel`（如 `MainViewModel` 的删除结果）。
 - **业务规则**放在可单独验证的 `*Policy`、负责流程编排的 `*Controller` / `*Coordinator`、负责 UI Model 映射的 `*Mapper`，以及 `babydata/domain`。项目没有 UseCase 层：ViewModel 负责编排和状态组合，Adapter 只绑定 ViewModel 给出的 UI Model。
-- **导航**：调用 `MainViewModel.navigateTo(NavTarget.X)`；系统返回由实现 `BackPressHandler` 的页面处理。
+- **导航**：进入页面调用 `MainViewModel.navigateTo(NavTarget.X)`，回上一页调用 `navigateBack()`；页面从 `PageStackNavigator.targetOf(this)` 读自己的参数。系统返回默认交给页面栈弹出（预测返回跟手），只有需要先确认时页面才实现 `BackPressHandler` 并让 `interceptsSystemBack()` 返回 true。
 - **线程**：数据库、磁盘和备份读写放在 `Dispatchers.IO`；View 层用 `launchInLifecycle`（`common/ext/LifecycleExt.kt`）收集 Flow；`BroadcastReceiver` 只提交 WorkManager 任务（参考 `ReminderSystemReceiver`）。
 - **列表**：新列表基于 `baby_recyclerview`（`BaseQuickAdapter`、`BaseSingleItemAdapter`）。原生 `RecyclerView.Adapter` 只保留在统计页的日历、摘要和空态这几个专用实现中。
 - **非页面代码取文案**（ViewModel、通知）：用 `LanguageManager.localizedContext` 或 `Context.getAppString`，每次按当前应用语言获取。
@@ -58,7 +58,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 
 | 场景 | 从这里开始 |
 |---|---|
-| 页面切换与返回 | `MainViewModel.navigateTo` + `navigation/NavTarget`、`BackPressHandler`；首页常驻，二级页面按需入栈、返回即销毁（P2 起，之前是 9 个常驻 Fragment show / hide） |
+| 页面切换与返回 | `MainViewModel.navigateTo` / `navigateBack` + `navigation/NavStack`、`PageStackNavigator`、`BackPressHandler`；首页常驻为根，二级页面按需入栈（下层页面 hide 保活）、返回即销毁 |
 | 喂养 / 睡眠 / 事件记录与计时 | `home/record/SessionCommitCoordinator`（冻结输入、停止、校验、确认、提交）、`PersistentTimerEditor`（页面计时命令）、`babydata/domain/TimerTransitions`（计时快照，Room 中的业务行是唯一计时事实） |
 | 记录写入后的联动 | `home/BabyRecordChangeBus`：刷新首页派生状态并重排提醒；提醒刷新失败不会让已提交的写入报错 |
 | 记录的时间语义 | `babydata/domain/RecordReferenceTime`：展示、排序、预测和提醒共用 |

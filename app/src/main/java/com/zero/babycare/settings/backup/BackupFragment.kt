@@ -6,7 +6,6 @@ import android.view.View
 import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.blankj.utilcode.util.ToastUtils
@@ -36,7 +35,8 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         fun create(): BackupFragment = BackupFragment()
     }
 
-    private val vm by viewModels<BackupViewModel>()
+    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    private val vm by activityViewModels<BackupViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
     private var importDialog: BabyCareDialogHandle? = null
     private var displayedImportPromptId: String? = null
@@ -641,6 +641,9 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
             getString(com.zero.common.R.string.backup_dedup_value_format, minutes)
         }
     }
+
+    /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
+    override fun interceptsSystemBack(): Boolean = false
 
     override fun onSystemBackPressed(): Boolean {
         handleBack()

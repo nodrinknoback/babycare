@@ -112,6 +112,9 @@ class AllChildrenFragment : BaseFragment<FragmentAllChildrenBinding>(), BackPres
         }
     }
 
+    /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
+    override fun interceptsSystemBack(): Boolean = false
+
     override fun onSystemBackPressed(): Boolean {
         mainVm.navigateTo(NavTarget.Dashboard)
         return true

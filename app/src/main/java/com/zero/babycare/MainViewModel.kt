@@ -3,6 +3,7 @@ package com.zero.babycare
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.blankj.utilcode.util.Utils
+import com.zero.babycare.navigation.NavStack
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.reminder.ReminderScheduler
 import com.zero.babycare.reminder.ReminderType
@@ -41,10 +42,19 @@ class MainViewModel @JvmOverloads constructor(
     // 只在主线程变更；新通知、手动导航或切宝宝都会使等待首帧的旧点击失效。
     private var reminderRequestVersion = 0L
     
-    /** 导航目标状态 */
-    private val _navTarget = MutableStateFlow(
-        savedStateHandle.get<NavTarget>(NAV_TARGET_KEY) ?: NavTarget.Dashboard
+    /**
+     * 页面栈：首页常驻为根，二级页面按需入栈（见 [NavStack] 与 PageStackNavigator）。
+     * 随 SavedStateHandle 保存，Activity 重建和进程恢复后与 FragmentManager 的回退栈对齐。
+     */
+    private val _navStack = MutableStateFlow(
+        savedStateHandle.get<NavStack>(NAV_STACK_KEY) ?: NavStack(NavTarget.Dashboard)
     )
+    val navStack: StateFlow<NavStack> = _navStack.asStateFlow()
+
+    /**
+     * 当前页面（栈顶）。和 [navStack] 同步更新：旧页面在 navigateTo 之后会立刻读取它，不能等异步映射。
+     */
+    private val _navTarget = MutableStateFlow(_navStack.value.top)
     val navTarget: StateFlow<NavTarget> = _navTarget
 
     /**
@@ -127,7 +137,10 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /**
-     * 导航到指定目标
+     * 导航到指定目标：回到首页清空栈，栈里已有的目标退回到它，其余入栈。
+     *
+     * 旧页面用「返回目标」实现返回，[resolveReturnTarget] 仍按入栈时的当前页补全，
+     * 退回时传入的返回目标和栈里那一项相等，所以会弹栈而不是重复入栈。
      */
     fun navigateTo(target: NavTarget) {
         reminderRequestVersion++
@@ -153,9 +166,37 @@ class MainViewModel @JvmOverloads constructor(
             )
             else -> target
         }
-        _navTarget.value = resolvedTarget
+        updateNavStack(_navStack.value.navigate(resolvedTarget))
+    }
+
+    /** 退回上一页（新页面用它代替「导航到返回目标」）。 */
+    fun navigateBack() {
+        reminderRequestVersion++
+        updateNavStack(_navStack.value.pop())
+    }
+
+    /**
+     * FragmentManager 自己弹栈后回写（系统返回与预测返回由它处理，才能跟手）。
+     * @param remainingEntries 弹栈后剩下的二级页面层数
+     */
+    fun onPagesPopped(remainingEntries: Int) {
+        val stack = _navStack.value
+        if (remainingEntries >= stack.entries.size) return
+        reminderRequestVersion++
+        updateNavStack(stack.truncate(remainingEntries))
+    }
+
+    /** 从 App 外的入口（通知、快捷方式）打开页面：先回到根页面再入栈，返回时回到首页而不是之前停留的页面。 */
+    fun openFromOutside(target: NavTarget) {
+        reminderRequestVersion++
+        updateNavStack(NavStack(_navStack.value.root).navigate(target))
+    }
+
+    private fun updateNavStack(stack: NavStack) {
+        _navStack.value = stack
+        _navTarget.value = stack.top
         // 导航参数随进程状态保存，Activity 重建后不会丢失编辑对象或返回路径。
-        savedStateHandle[NAV_TARGET_KEY] = resolvedTarget
+        savedStateHandle[NAV_STACK_KEY] = stack
     }
 
     private fun resolveReturnTarget(
@@ -283,11 +324,11 @@ class MainViewModel @JvmOverloads constructor(
                 ReminderType.FEEDING -> NavTarget.FeedingRecord(returnTarget = NavTarget.Dashboard)
                 ReminderType.SLEEP -> NavTarget.SleepRecord(returnTarget = NavTarget.Dashboard)
             }
-            navigateTo(target)
+            openFromOutside(target)
         }
     }
 
     private companion object {
-        const val NAV_TARGET_KEY = "main_nav_target"
+        const val NAV_STACK_KEY = "main_nav_stack"
     }
 }

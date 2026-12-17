@@ -332,6 +332,9 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         )
     }
 
+    /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
+    override fun interceptsSystemBack(): Boolean = false
+
     override fun onSystemBackPressed(): Boolean {
         handleBack()
         return true

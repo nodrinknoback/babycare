@@ -7,7 +7,6 @@ import androidx.annotation.StringRes
 import androidx.core.widget.doAfterTextChanged
 import com.google.gson.Gson
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import com.blankj.utilcode.util.ToastUtils
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentSleepRecordBinding
@@ -37,7 +36,8 @@ class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPres
         }
     }
 
-    private val vm by viewModels<SleepRecordViewModel>()
+    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    private val vm by activityViewModels<SleepRecordViewModel>()
     private val mainVm: MainViewModel by lazy {
         activityViewModels<MainViewModel>().value
     }

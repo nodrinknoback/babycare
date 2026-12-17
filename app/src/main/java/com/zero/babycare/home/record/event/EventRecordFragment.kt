@@ -17,7 +17,6 @@ import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.core.widget.TextViewCompat
@@ -83,7 +82,8 @@ import com.zero.babycare.home.record.RecordMutationController
  */
 class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPressHandler {
 
-    private val vm by viewModels<EventRecordViewModel>()
+    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    private val vm by activityViewModels<EventRecordViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
 
     private lateinit var categoryAdapter: EventCategoryAdapter

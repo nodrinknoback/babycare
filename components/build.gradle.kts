@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.fragment.ktx)
     implementation(libs.material)
     implementation(libs.androidx.dynamicanimation)
+    // 页面栈转场基于 AndroidX Transition 1.5（支持 seek，预测返回才能跟手）
+    implementation(libs.androidx.transition)
     implementation(libs.utilcodex)
     implementation(project(":common"))
     testImplementation(libs.junit)

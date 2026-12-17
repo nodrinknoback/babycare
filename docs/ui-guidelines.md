@@ -156,7 +156,8 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 反馈用胶囊提示 + 字段下的行内错误 + 触感，不用 Toast。
 - 动效走 `BabyCareMotion`：`animate` / `springValue` 用预设弹簧（SMOOTH、SNAPPY、QUICK、BOUNCY），系统关闭动画时直接设值；不用固定时长的补间做弹性效果。页面转场用 AndroidX Transition 或 animator 资源，系统预测性返回才能跟手。
 - 触感走 `BabyCareHaptics.perform(view, Moment.X)`，每种触感只用于 `DESIGN.md`「Motion & Micro-interaction」表里的时机。分段控件已内置。
-- 页面切换调用 `MainViewModel.navigateTo(NavTarget.X)`；系统返回由实现 `BackPressHandler` 的页面处理。不自定义边缘滑动返回，顶栏左侧只放向上图标。
+- 页面切换调用 `MainViewModel.navigateTo(NavTarget.X)`，回上一页调用 `navigateBack()`。系统返回默认交给页面栈，预测返回时页面跟手滑出；只有需要先确认（如编辑后要放弃修改）时才实现 `BackPressHandler`，并且只在确实需要时让 `interceptsSystemBack()` 返回 true，否则会失去跟手动画。不自定义边缘滑动返回，顶栏左侧只放向上图标。
+- 页面栈下层的页面是 hide 而不是销毁，重新显示时走 `onHiddenChanged(false)`；出栈的页面才销毁。保存、导入这类离开页面后还要做完的任务，放在不随页面销毁的作用域里。
 
 ## 无障碍
 
