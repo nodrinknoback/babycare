@@ -91,6 +91,10 @@ interface FeedingRecordDao {
     @Query("SELECT * FROM Feeding_Records WHERE babyId = :babyId AND timerStatus != 0 ORDER BY feedingId")
     suspend fun getUnfinished(babyId: Int): List<FeedingRecord>
 
+    /** 所有宝宝的未完成计时（含待保存）：App 外的计时通知按它渲染，不进统计、预测或备份。 */
+    @Query("SELECT * FROM Feeding_Records WHERE timerStatus != 0 ORDER BY feedingId")
+    fun observeAllUnfinished(): Flow<List<FeedingRecord>>
+
     /** 有计时在进行（运行或暂停，会话还没停止）的宝宝，抽屉据此给其他宝宝标「计时中」。 */
     @Query("SELECT DISTINCT babyId FROM Feeding_Records WHERE timerStatus IN (1, 2)")
     fun observeTimingBabyIds(): Flow<List<Int>>

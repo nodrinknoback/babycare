@@ -2,6 +2,7 @@ package com.zero.babycare
 
 import android.app.Application
 import android.content.Context
+import com.zero.babycare.outside.TimerNotifications
 import com.zero.babycare.reminder.ReminderScheduler
 import com.zero.common.theme.DarkModeSetting
 import com.zero.common.util.LanguageManager
@@ -33,5 +34,7 @@ class App : Application() {
         DarkModeSetting.apply(this)
         // 统一恢复提醒调度，避免重启后丢失
         ReminderScheduler.ensureScheduled(this)
+        // 计时通知跟着 Room 刷新；每次启动也对一遍（被系统清掉的补回来，用户划掉的除外）
+        TimerNotifications.start(this)
     }
 }

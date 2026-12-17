@@ -620,6 +620,14 @@
     <string name="timer_long_check_format">Timed %1$s. Is that right?</string>
     <string name="timer_review_confirm">Times look right</string>
     <string name="timer_backfill">Add earlier</string>
+    <string name="timer_channel_name">Timers</string>
+    <string name="timer_channel_description">Shows running timers in the notification shade and on the lock screen, where you can pause or end them</string>
+    <string name="timer_switch_side">Switch side</string>
+    <string name="timer_notification_needs_review">Check the times</string>
+    <string name="timer_notification_rebooted">Your phone restarted. Check the times after you end.</string>
+    <string name="timer_notification_updating">Updating timer</string>
+    <string name="timer_multi_baby_hint">Two babies are being timed. Show names in notifications to tell them apart.</string>
+    <string name="action_go_settings">Settings</string>
     <string name="breast_minutes_required">Enter minutes for the left or right side</string>
     <string name="backfill_ends_in_future">That would end in the future. Pick an earlier start time.</string>
     <string name="record_more_info">More details</string>

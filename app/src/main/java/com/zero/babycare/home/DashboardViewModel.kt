@@ -9,6 +9,7 @@ import com.zero.babycare.home.record.formula.FormulaFormView
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.prediction.PredictionManager
 import com.zero.babycare.home.prediction.PredictionRecordSelector
+import com.zero.babycare.outside.TimerNotifications
 import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.domain.RecordDurationCalculator
 import com.zero.babydata.domain.StoredRecord
@@ -35,6 +36,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,6 +51,16 @@ class DashboardViewModel : BaseViewModel() {
 
     private val _dashboardUiState = MutableStateFlow<DashboardUiState>(DashboardUiState.Loading)
     val dashboardUiState: StateFlow<DashboardUiState> = _dashboardUiState
+
+    /** 当前宝宝有计时通知被用户划掉时为 true：状态卡下显示「在通知栏显示」。 */
+    val timerNotificationHidden: StateFlow<Boolean> = combine(_dashboardUiState, TimerNotifications.hiddenBabyIds) { state, hidden ->
+        state is DashboardUiState.Content && state.babyId in hidden
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), false)
+
+    /** 「在通知栏显示」：按 Room 重新显示当前宝宝被划掉的计时通知。 */
+    fun showTimerNotifications() {
+        (_dashboardUiState.value as? DashboardUiState.Content)?.let { TimerNotifications.restore(it.babyId) }
+    }
 
     /** 首页按钮的一次性结果：保存后的胶囊提示、需要去记录页处理、失败提示；无需在重建后重放。 */
     sealed interface Event {
@@ -182,7 +196,7 @@ class DashboardViewModel : BaseViewModel() {
                     is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType,
                         outcome.durationMs, outcome.babyId, outcome.recordId)
                     is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
-                    QuickTimerCommands.Outcome.Started, QuickTimerCommands.Outcome.Gone -> null
+                    QuickTimerCommands.Outcome.Started, QuickTimerCommands.Outcome.Changed, QuickTimerCommands.Outcome.Gone -> null
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

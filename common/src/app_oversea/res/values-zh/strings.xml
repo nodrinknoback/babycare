@@ -620,6 +620,14 @@
     <string name="timer_long_check_format">已计时 %1$s，时间对吗？</string>
     <string name="timer_review_confirm">时间没问题</string>
     <string name="timer_backfill">补记</string>
+    <string name="timer_channel_name">计时</string>
+    <string name="timer_channel_description">计时时在通知栏和锁屏显示走秒，可以直接暂停或结束</string>
+    <string name="timer_switch_side">换侧</string>
+    <string name="timer_notification_needs_review">需要核对时间</string>
+    <string name="timer_notification_rebooted">手机重启过，结束后需要核对时间</string>
+    <string name="timer_notification_updating">正在更新计时</string>
+    <string name="timer_multi_baby_hint">两个宝宝同时在计时，通知里可以显示名字来区分</string>
+    <string name="action_go_settings">去设置</string>
     <string name="breast_minutes_required">填一下左侧或右侧喂了几分钟</string>
     <string name="backfill_ends_in_future">这样结束时间会晚于现在，把开始时间调早一点</string>
     <string name="record_more_info">补充信息</string>

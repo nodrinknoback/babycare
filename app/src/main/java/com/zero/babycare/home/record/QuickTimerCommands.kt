@@ -42,6 +42,9 @@ internal class QuickTimerCommands(
         /** 需要家长在记录页里确认或核对 */
         data class NeedsPage(val kind: TimerRecordKind) : Outcome
 
+        /** 暂停、继续、换侧已写库，或计时已经处在目标状态（别的入口先按了），界面按 Room 刷新即可 */
+        data object Changed : Outcome
+
         /** 槽位里已经没有这条计时（别处刚保存或放弃），界面刷新即可 */
         data object Gone : Outcome
     }
@@ -68,11 +71,13 @@ internal class QuickTimerCommands(
         Outcome.Started
     }
 
-    /** 结束并保存喂奶或睡眠计时，对应首页的「结束」「醒了」。 */
-    suspend fun finish(babyId: Int, kind: TimerRecordKind): Outcome = command(babyId) {
-        require(kind != TimerRecordKind.EVENT) { "活动计时从记录页结束" }
+    /**
+     * 结束并保存计时，对应首页的「结束」「醒了」和计时通知上的「结束」「醒了」。
+     * 活动计时每种一个槽位，要带 [eventType]；[sessionId] 给通知用：按钮属于已经结束的旧会话时不动新的计时。
+     */
+    suspend fun finish(babyId: Int, kind: TimerRecordKind, eventType: Int? = null, sessionId: String? = null): Outcome = command(babyId) {
         val timers = repository().timers
-        val current = timers.findUnfinished(kind, babyId) ?: return@command Outcome.Gone
+        val current = find(kind, babyId, eventType, sessionId) ?: return@command Outcome.Gone
         // 待保存说明家长已经在记录页停下来准备核对，首页不替他保存。
         if (current.metadata.requiresReview || current.status == TimerStatus.STOPPED) return@command Outcome.NeedsPage(kind)
         val stopped = timers.stop(current.ref, TimerClock.snapshot())
@@ -94,9 +99,53 @@ internal class QuickTimerCommands(
                     sleepEnd = requireNotNull(stopped.endAt), sleepDuration = stopped.durationMs,
                     timerData = TimerMetadataCodec.encode(stopped.metadata)))
             }
-            TimerRecordKind.EVENT -> error("unreachable")
+            TimerRecordKind.EVENT -> {
+                val draft = requireNotNull(stopped.event)
+                timers.finalize(stopped.ref, event = draft.copy(time = stopped.startAt,
+                    endTime = requireNotNull(stopped.endAt), activeDurationMs = stopped.durationMs,
+                    timerData = TimerMetadataCodec.encode(stopped.metadata)))
+            }
         }
         Outcome.Saved(kind, stopped.feedingType, stopped.durationMs, babyId, stopped.ref.recordId)
+    }
+
+    /**
+     * 计时通知上的「暂停」「夜间醒了」。暂停时发现跨了重启或改过系统时间会打上待核对标记，
+     * 这时返回 [Outcome.NeedsPage]，通知随后按 Room 换成「去核对」，不从后台打开 App。
+     */
+    suspend fun pause(babyId: Int, kind: TimerRecordKind, eventType: Int?, sessionId: String): Outcome = command(babyId) {
+        val current = find(kind, babyId, eventType, sessionId) ?: return@command Outcome.Gone
+        if (current.status != TimerStatus.RUNNING) return@command Outcome.Changed
+        val paused = repository().timers.pause(current.ref, TimerClock.snapshot())
+        if (paused.metadata.requiresReview) Outcome.NeedsPage(kind) else Outcome.Changed
+    }
+
+    /** 计时通知上的「继续」「再次入睡」；带待核对标记时不能继续，交给记录页。 */
+    suspend fun resume(babyId: Int, kind: TimerRecordKind, eventType: Int?, sessionId: String): Outcome = command(babyId) {
+        val current = find(kind, babyId, eventType, sessionId) ?: return@command Outcome.Gone
+        if (current.status != TimerStatus.PAUSED) return@command Outcome.Changed
+        if (current.metadata.requiresReview) return@command Outcome.NeedsPage(kind)
+        repository().timers.resume(current.ref, TimerClock.snapshot())
+        Outcome.Changed
+    }
+
+    /** 计时通知上的「换侧」：只对按左右侧计时、正在进行的母乳有效。 */
+    suspend fun switchSide(babyId: Int, sessionId: String): Outcome = command(babyId) {
+        val current = find(TimerRecordKind.FEEDING, babyId, null, sessionId) ?: return@command Outcome.Gone
+        val next = when (current.part) {
+            TimerPart.LEFT -> TimerPart.RIGHT
+            TimerPart.RIGHT -> TimerPart.LEFT
+            else -> return@command Outcome.Changed
+        }
+        if (current.status != TimerStatus.RUNNING) return@command Outcome.Changed
+        val switched = repository().timers.switchPart(current.ref, next, TimerClock.snapshot())
+        if (switched.metadata.requiresReview) Outcome.NeedsPage(TimerRecordKind.FEEDING) else Outcome.Changed
+    }
+
+    private suspend fun find(kind: TimerRecordKind, babyId: Int, eventType: Int?, sessionId: String?): TimerRecordSnapshot? {
+        require(kind != TimerRecordKind.EVENT || eventType != null) { "活动计时要指明是哪一种" }
+        return repository().timers.findUnfinished(kind, babyId, eventType)
+            ?.takeIf { sessionId == null || it.ref.sessionId == sessionId }
     }
 
     /** 与记录页保存前的时间校验一致：起止都有、不在未来、结束晚于开始。 */
@@ -120,8 +169,8 @@ internal class QuickTimerCommands(
         outcome
     }
 
-    private companion object {
-        /** 喂奶超过 2 小时多半是忘了结束，交给记录页确认（与记录页的长时长确认同一阈值） */
+    internal companion object {
+        /** 喂奶超过 2 小时多半是忘了结束，交给记录页确认（与记录页的长时长确认同一阈值）；计时通知按它显示「去核对」 */
         const val MAX_QUICK_FEEDING_MS = 120L * 60L * 1000L
     }
 }

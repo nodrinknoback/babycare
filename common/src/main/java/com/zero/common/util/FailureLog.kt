@@ -15,6 +15,8 @@ object FailureLog {
     const val RECORD_UNDO = "record_undo"
     /** 首页一键尿布、配方奶面板等不经记录页的新增 */
     const val QUICK_RECORD = "quick_record"
+    /** 计时通知的投影、按钮写库与开机补发 */
+    const val TIMER_NOTIFICATION = "timer_notification"
 
     @Volatile var enabled: Boolean = true
 

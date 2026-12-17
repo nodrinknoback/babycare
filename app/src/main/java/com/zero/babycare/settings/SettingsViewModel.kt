@@ -5,6 +5,7 @@ import com.zero.common.mmkv.MMKVKeys
 import com.zero.common.mmkv.MMKVStore
 import com.zero.components.base.vm.BaseViewModel
 import com.zero.babycare.reminder.ReminderScheduler
+import com.zero.babycare.outside.TimerNotifications
 import com.blankj.utilcode.util.Utils
 import com.zero.common.theme.DarkModeSetting
 import com.zero.common.theme.NightDimmingSetting
@@ -109,11 +110,15 @@ class SettingsViewModel : BaseViewModel() {
     fun setLiveTimerEnabled(enabled: Boolean) {
         OutsideDisplaySetting.setLiveTimerEnabled(enabled)
         _settingsState.value = _settingsState.value.copy(liveTimerEnabled = enabled)
+        // 关掉后撤掉全部计时通知，打开后按 Room 补发
+        TimerNotifications.refresh()
     }
 
     fun setShowNameOutside(enabled: Boolean) {
         OutsideDisplaySetting.setShowNameEnabled(enabled)
         _settingsState.value = _settingsState.value.copy(showNameOutside = enabled)
+        // 计时通知的标题立刻加上或去掉名字
+        TimerNotifications.refresh()
     }
 }
 

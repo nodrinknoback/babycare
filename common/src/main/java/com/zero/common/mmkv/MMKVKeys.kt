@@ -29,6 +29,9 @@ object MMKVKeys {
     // 锁屏实时计时（默认开）与「通知和小组件显示名字」（默认关）
     const val SETTINGS_LIVE_TIMER_ENABLED = "settings_live_timer_enabled"
     const val SETTINGS_SHOW_NAME_OUTSIDE = "settings_show_name_outside"
+    // 用户划掉的计时通知（「宝宝ID/会话ID」逐行保存，会话结束后清掉），以及「两个宝宝同时计时」提示是否已提醒过
+    const val TIMER_NOTIFICATION_DISMISSED = "timer_notification_dismissed"
+    const val TIMER_MULTI_BABY_HINT_SHOWN = "timer_multi_baby_hint_shown"
     const val SETTINGS_FEEDING_REMINDER_LAST_PREFIX = "settings_feeding_reminder_last_"
     const val SETTINGS_SLEEP_REMINDER_LAST_PREFIX = "settings_sleep_reminder_last_"
     const val SETTINGS_FEEDING_REMINDER_SOURCE_PREFIX = "settings_feeding_reminder_source_"

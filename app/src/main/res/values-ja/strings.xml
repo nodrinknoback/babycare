@@ -32,6 +32,7 @@
     <string name="dashboard_today_records">今日の記録</string>
     <string name="dashboard_add_feeding">授乳を記録</string>
     <string name="dashboard_add_diaper">おむつ替えを記録</string>
+    <string name="dashboard_show_in_notification">通知に表示</string>
     <string name="settings_group_appearance">外観</string>
     <string name="settings_group_notifications">ロック画面と通知</string>
     <string name="settings_group_records">記録</string>

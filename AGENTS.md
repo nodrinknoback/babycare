@@ -68,6 +68,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | WHO 成长标准 | `statistics/standard/WhoGrowthStandardProvider`、`statistics/mapper/StatisticsGrowthCutoff`、`WhoSexParser`；数据 `app/src/main/assets/who_growth/` 由 `tools/who/generate_who_growth_data.py` 生成 |
 | 预测 | `home/prediction/PredictionManager`：首页与提醒共用；新策略实现 `Predictor` 后从这里接入 |
 | 提醒 | `reminder/ReminderScheduler`（WorkManager 规划）、`ReminderCandidatePolicy`（何时提醒）、`ReminderNotifier`（到期再校验后发送） |
+| 计时通知 | `outside/TimerNotifications`（按 Room 投影成常驻通知，划掉后恢复、开机补发）、`TimerNotificationPolicy`（阶段与按钮）、`TimerActionReceiver` → `TimerActionWorker`（按钮写库，规则与首页共用 `home/record/QuickTimerCommands`） |
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |

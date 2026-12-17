@@ -72,6 +72,11 @@ class RecordTimerRepository internal constructor(private val database: BabyDatab
         feedingDao.observeUnfinished(babyId), sleepDao.observeUnfinished(babyId), eventDao.observeUnfinished(babyId)
     ) { feedings, sleeps, events -> feedings.map(::snapshot) + sleeps.map(::snapshot) + events.map(::snapshot) }
 
+    /** 所有宝宝的未完成计时，跨喂养、睡眠和活动三张表；计时通知只从这里投影，不另存状态。 */
+    fun observeAllUnfinished(): Flow<List<TimerRecordSnapshot>> = combine(
+        feedingDao.observeAllUnfinished(), sleepDao.observeAllUnfinished(), eventDao.observeAllUnfinished()
+    ) { feedings, sleeps, events -> feedings.map(::snapshot) + sleeps.map(::snapshot) + events.map(::snapshot) }
+
     /** 所有宝宝里有计时在进行（运行或暂停）的 ID，跨喂养、睡眠和活动三张表。 */
     fun observeTimingBabyIds(): Flow<Set<Int>> = combine(
         feedingDao.observeTimingBabyIds(), sleepDao.observeTimingBabyIds(), eventDao.observeTimingBabyIds()

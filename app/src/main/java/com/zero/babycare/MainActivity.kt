@@ -30,6 +30,8 @@ import com.zero.babycare.navigation.PageStackNavigator
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.reminder.ReminderType
 import com.zero.babycare.theme.ThemeSwitchTransition
+import com.zero.babycare.outside.TimerNotifier
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseActivity
@@ -65,7 +67,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleReminderIntent(intent)
+        handleOutsideIntent(intent)
     }
 
     override fun onResume() {
@@ -110,6 +112,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         observeNavStack()
         observeCurrentBaby()
         observeBabyDeletionResults()
+        observeMultiBabyTimerHint()
     }
 
     /**
@@ -268,6 +271,21 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
     }
 
+    /**
+     * 两个宝宝同时计时、通知又不显示名字时提醒一次：两条通知都叫「喂奶计时」，锁屏上可能结束错。
+     * 状态留在 ViewModel 里，App 在后台时开始的第二个计时等回到前台再提示。
+     */
+    private fun observeMultiBabyTimerHint() {
+        launchInLifecycle {
+            vm.multiBabyTimerHint.collect { pending ->
+                if (!pending) return@collect
+                vm.consumeMultiBabyTimerHint()
+                BabyCareSnackbar.show(binding.flContainer, getString(com.zero.common.R.string.timer_multi_baby_hint),
+                    getString(com.zero.common.R.string.action_go_settings), onAction = { vm.navigateTo(NavTarget.Settings()) })
+            }
+        }
+    }
+
     /** 当前宝宝变化时校正主题色（切换宝宝、备份覆盖导入、删除宝宝都会走到这里）。 */
     private fun observeCurrentBaby() {
         launchInLifecycle {
@@ -339,7 +357,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     override fun initData(savedInstanceState: Bundle?) {
         // 系统恢复任务时可能重新传入仍带提醒参数的原始 Intent；此时保存的导航和草稿优先。
         // 真正的新通知由 onNewIntent 处理，仅首次启动消费初始提醒。
-        if (savedInstanceState == null) handleReminderIntent(intent)
+        if (savedInstanceState == null) handleOutsideIntent(intent)
+    }
+
+    /** App 外的入口：提醒通知、计时通知（点通知本身、「去保存」「去核对」）。 */
+    private fun handleOutsideIntent(sourceIntent: Intent?): Boolean =
+        handleReminderIntent(sourceIntent) || handleTimerIntent(sourceIntent)
+
+    private fun handleTimerIntent(sourceIntent: Intent?): Boolean {
+        val babyId = sourceIntent?.getIntExtra(TimerNotifier.EXTRA_BABY_ID, -1) ?: -1
+        val kind = sourceIntent?.getStringExtra(TimerNotifier.EXTRA_KIND)
+            ?.let { runCatching { TimerRecordKind.valueOf(it) }.getOrNull() }
+        if (babyId <= 0 || kind == null) return false
+        val eventType = sourceIntent.getIntExtra(TimerNotifier.EXTRA_EVENT_TYPE, -1).takeIf { it >= 0 }
+        val stableId = sourceIntent.getStringExtra(TimerNotifier.EXTRA_BABY_STABLE_ID)
+        // 同提醒：清掉已消费参数，重建时不重复打开。
+        sourceIntent.removeExtra(TimerNotifier.EXTRA_BABY_ID)
+        sourceIntent.removeExtra(TimerNotifier.EXTRA_KIND)
+        sourceIntent.removeExtra(TimerNotifier.EXTRA_EVENT_TYPE)
+        sourceIntent.removeExtra(TimerNotifier.EXTRA_BABY_STABLE_ID)
+        vm.openTimerTarget(babyId, kind, eventType, stableId)
+        return true
     }
 
     private fun handleReminderIntent(sourceIntent: Intent?): Boolean {

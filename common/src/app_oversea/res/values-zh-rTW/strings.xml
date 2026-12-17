@@ -620,6 +620,14 @@
     <string name="timer_long_check_format">已計時 %1$s，時間對嗎？</string>
     <string name="timer_review_confirm">時間沒問題</string>
     <string name="timer_backfill">補記</string>
+    <string name="timer_channel_name">計時</string>
+    <string name="timer_channel_description">計時時在通知欄和鎖定畫面顯示走秒，可以直接暫停或結束</string>
+    <string name="timer_switch_side">換邊</string>
+    <string name="timer_notification_needs_review">需要核對時間</string>
+    <string name="timer_notification_rebooted">手機重新啟動過，結束後需要核對時間</string>
+    <string name="timer_notification_updating">正在更新計時</string>
+    <string name="timer_multi_baby_hint">兩個寶寶同時在計時，通知裡可以顯示名字來區分</string>
+    <string name="action_go_settings">前往設定</string>
     <string name="breast_minutes_required">填一下左側或右側餵了幾分鐘</string>
     <string name="backfill_ends_in_future">這樣結束時間會晚於現在，把開始時間調早一點</string>
     <string name="record_more_info">補充資訊</string>

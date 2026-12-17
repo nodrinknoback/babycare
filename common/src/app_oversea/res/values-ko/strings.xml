@@ -620,6 +620,14 @@
     <string name="timer_long_check_format">%1$s 측정했어요. 맞나요?</string>
     <string name="timer_review_confirm">시간이 맞아요</string>
     <string name="timer_backfill">나중에 기록</string>
+    <string name="timer_channel_name">타이머</string>
+    <string name="timer_channel_description">진행 중인 타이머를 알림 창과 잠금 화면에 표시하고, 바로 일시정지하거나 끝낼 수 있어요</string>
+    <string name="timer_switch_side">좌우 바꾸기</string>
+    <string name="timer_notification_needs_review">시간을 확인해 주세요</string>
+    <string name="timer_notification_rebooted">휴대폰이 다시 시작됐어요. 끝낸 뒤 시간을 확인해 주세요</string>
+    <string name="timer_notification_updating">타이머 업데이트 중</string>
+    <string name="timer_multi_baby_hint">두 아기의 타이머가 함께 돌아가고 있어요. 알림에 이름을 표시하면 구분할 수 있어요</string>
+    <string name="action_go_settings">설정으로</string>
     <string name="breast_minutes_required">왼쪽 또는 오른쪽 수유 시간(분)을 입력하세요</string>
     <string name="backfill_ends_in_future">이대로면 종료 시간이 현재보다 늦어요. 시작 시간을 앞당겨 주세요</string>
     <string name="record_more_info">추가 정보</string>

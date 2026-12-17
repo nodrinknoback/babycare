@@ -6204,6 +6204,86 @@
         }
       },
       {
+        "codeKey": "timer_channel_name",
+        "language": {
+          "zh-Hans": "计时",
+          "en": "Timers",
+          "zh-Hant": "計時",
+          "ja": "タイマー",
+          "ko": "타이머"
+        }
+      },
+      {
+        "codeKey": "timer_channel_description",
+        "language": {
+          "zh-Hans": "计时时在通知栏和锁屏显示走秒，可以直接暂停或结束",
+          "en": "Shows running timers in the notification shade and on the lock screen, where you can pause or end them",
+          "zh-Hant": "計時時在通知欄和鎖定畫面顯示走秒，可以直接暫停或結束",
+          "ja": "計測中のタイマーを通知とロック画面に表示し、そのまま一時停止や終了ができます",
+          "ko": "진행 중인 타이머를 알림 창과 잠금 화면에 표시하고, 바로 일시정지하거나 끝낼 수 있어요"
+        }
+      },
+      {
+        "codeKey": "timer_switch_side",
+        "language": {
+          "zh-Hans": "换侧",
+          "en": "Switch side",
+          "zh-Hant": "換邊",
+          "ja": "左右を替える",
+          "ko": "좌우 바꾸기"
+        }
+      },
+      {
+        "codeKey": "timer_notification_needs_review",
+        "language": {
+          "zh-Hans": "需要核对时间",
+          "en": "Check the times",
+          "zh-Hant": "需要核對時間",
+          "ja": "時間を確認してください",
+          "ko": "시간을 확인해 주세요"
+        }
+      },
+      {
+        "codeKey": "timer_notification_rebooted",
+        "language": {
+          "zh-Hans": "手机重启过，结束后需要核对时间",
+          "en": "Your phone restarted. Check the times after you end.",
+          "zh-Hant": "手機重新啟動過，結束後需要核對時間",
+          "ja": "スマホが再起動しました。終了後に時間を確認してください",
+          "ko": "휴대폰이 다시 시작됐어요. 끝낸 뒤 시간을 확인해 주세요"
+        }
+      },
+      {
+        "codeKey": "timer_notification_updating",
+        "language": {
+          "zh-Hans": "正在更新计时",
+          "en": "Updating timer",
+          "zh-Hant": "正在更新計時",
+          "ja": "タイマーを更新中",
+          "ko": "타이머 업데이트 중"
+        }
+      },
+      {
+        "codeKey": "timer_multi_baby_hint",
+        "language": {
+          "zh-Hans": "两个宝宝同时在计时，通知里可以显示名字来区分",
+          "en": "Two babies are being timed. Show names in notifications to tell them apart.",
+          "zh-Hant": "兩個寶寶同時在計時，通知裡可以顯示名字來區分",
+          "ja": "2人のタイマーが動いています。通知に名前を表示すると区別できます",
+          "ko": "두 아기의 타이머가 함께 돌아가고 있어요. 알림에 이름을 표시하면 구분할 수 있어요"
+        }
+      },
+      {
+        "codeKey": "action_go_settings",
+        "language": {
+          "zh-Hans": "去设置",
+          "en": "Settings",
+          "zh-Hant": "前往設定",
+          "ja": "設定へ",
+          "ko": "설정으로"
+        }
+      },
+      {
         "codeKey": "breast_minutes_required",
         "language": {
           "zh-Hans": "填一下左侧或右侧喂了几分钟",
@@ -6673,6 +6753,16 @@
           "zh-Hant": "記一次尿布",
           "ja": "おむつ替えを記録",
           "ko": "기저귀 교체 기록"
+        }
+      },
+      {
+        "codeKey": "dashboard_show_in_notification",
+        "language": {
+          "zh-Hans": "在通知栏显示",
+          "en": "Show in notifications",
+          "zh-Hant": "在通知欄顯示",
+          "ja": "通知に表示",
+          "ko": "알림에 표시"
         }
       },
       {

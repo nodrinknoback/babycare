@@ -32,6 +32,7 @@
     <string name="dashboard_today_records">오늘의 기록</string>
     <string name="dashboard_add_feeding">수유 기록</string>
     <string name="dashboard_add_diaper">기저귀 교체 기록</string>
+    <string name="dashboard_show_in_notification">알림에 표시</string>
     <string name="settings_group_appearance">화면</string>
     <string name="settings_group_notifications">잠금 화면 및 알림</string>
     <string name="settings_group_records">기록</string>

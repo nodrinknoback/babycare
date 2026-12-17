@@ -32,6 +32,7 @@
     <string name="dashboard_today_records">今天的記錄</string>
     <string name="dashboard_add_feeding">記一次餵奶</string>
     <string name="dashboard_add_diaper">記一次尿布</string>
+    <string name="dashboard_show_in_notification">在通知欄顯示</string>
     <string name="settings_group_appearance">外觀</string>
     <string name="settings_group_notifications">鎖定畫面與通知</string>
     <string name="settings_group_records">記錄</string>

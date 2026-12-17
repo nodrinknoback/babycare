@@ -105,6 +105,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         setupRecentRows()
         binding.statusBody.setOnClickListener { openStatusRecord() }
         binding.btnStatusAction.setOnClickListener { onStatusAction() }
+        binding.btnShowInNotification.setOnClickListener { vm.showTimerNotifications() }
         binding.btnFirstFeeding.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
         binding.predictionBand.setOnClickListener { showPredictionSheet() }
         ViewCompat.replaceAccessibilityAction(binding.predictionBand,
@@ -132,6 +133,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         }
         launchInLifecycle {
             vm.events.collect(::handleEvent)
+        }
+        launchInLifecycle {
+            vm.timerNotificationHidden.collect { binding.btnShowInNotification.isVisible = it }
         }
         launchInLifecycle {
             vm.otherRecords.results.collect(::handleOtherResult)

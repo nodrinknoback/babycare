@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 开机后按 Room 补发计时通知；WorkManager 本来就带进了安装包，这里写明用途 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".App"
@@ -36,6 +38,21 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.app.action.APP_BLOCK_STATE_CHANGED" />
                 <action android:name="android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 计时通知的按钮和划掉：只提交 WorkManager 任务 -->
+        <receiver
+            android:name=".outside.TimerActionReceiver"
+            android:exported="false" />
+
+        <!-- 通知不跨重启，更新安装也会被清掉：开机、更新后按 Room 补发计时通知 -->
+        <receiver
+            android:name=".outside.TimerBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

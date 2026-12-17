@@ -620,6 +620,14 @@
     <string name="timer_long_check_format">%1$s 計測しました。合っていますか？</string>
     <string name="timer_review_confirm">時間は合っています</string>
     <string name="timer_backfill">あとから記録</string>
+    <string name="timer_channel_name">タイマー</string>
+    <string name="timer_channel_description">計測中のタイマーを通知とロック画面に表示し、そのまま一時停止や終了ができます</string>
+    <string name="timer_switch_side">左右を替える</string>
+    <string name="timer_notification_needs_review">時間を確認してください</string>
+    <string name="timer_notification_rebooted">スマホが再起動しました。終了後に時間を確認してください</string>
+    <string name="timer_notification_updating">タイマーを更新中</string>
+    <string name="timer_multi_baby_hint">2人のタイマーが動いています。通知に名前を表示すると区別できます</string>
+    <string name="action_go_settings">設定へ</string>
     <string name="breast_minutes_required">左か右の授乳時間（分）を入力してください</string>
     <string name="backfill_ends_in_future">このままだと終了が現在より後になります。開始時刻を早めてください</string>
     <string name="record_more_info">詳細</string>

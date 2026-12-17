@@ -125,6 +125,17 @@
                     tools:icon="@drawable/ic_sym_moon"
                     tools:text="开始睡觉" />
 
+                <!-- 计时通知被划掉后才出现：点一下按 Room 重新显示（Android 14 起常驻通知也能划掉，不自动重发） -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnShowInNotification"
+                    style="@style/Widget.BabyCare.Button.Plain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="@dimen/content_gap_small"
+                    android:text="@string/dashboard_show_in_notification"
+                    android:visibility="gone" />
+
                 <!-- 底部双列预测带：0.5dp 横线隔开，中间 0.5dp 竖线分两列，不套边框或子卡片；点按看依据 -->
                 <LinearLayout
                     android:id="@+id/predictionBand"

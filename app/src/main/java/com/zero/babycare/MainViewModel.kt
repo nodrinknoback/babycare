@@ -28,6 +28,8 @@ import com.zero.babycare.babies.BabyDeletionNavigation
 import com.zero.babycare.babies.BabyAgeReference
 import com.zero.babycare.babies.BabyCardUiMapper
 import com.zero.babycare.babies.BabyCardUiModel
+import com.zero.babycare.outside.TimerNotifications
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.mmkv.MMKVStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -144,6 +146,8 @@ class MainViewModel @JvmOverloads constructor(
         if (mutableBabyLoadFailed.value) retryBabyLoading()
         refreshBabyAges()
         com.zero.babycare.home.BabyRecordChangeBus.refreshReminders()
+        // 语言、通知权限可能在 App 外改过：计时通知按 Room 重画一遍。
+        TimerNotifications.refresh()
         // 只恢复已提交导入的派生状态，不会再次执行导入；任务随 Activity 的 ViewModel 释放。
         viewModelScope.launch {
             try { BackupImportRecovery.recoverPending(Utils.getApp()) }
@@ -370,6 +374,32 @@ class MainViewModel @JvmOverloads constructor(
             openFromOutside(target)
         }
     }
+
+    /** 点计时通知（或「去保存」「去核对」）：切到那个宝宝，打开对应的计时页。 */
+    fun openTimerTarget(babyId: Int, kind: TimerRecordKind, eventType: Int?, stableId: String? = null) {
+        val requestVersion = ++reminderRequestVersion
+        safeLaunch {
+            babyDataLoaded.first { it }
+            if (requestVersion != reminderRequestVersion) return@safeLaunch
+            val baby = _allBabies.value.firstOrNull {
+                it.babyId == babyId && (stableId == null || it.stableId == stableId)
+            } ?: return@safeLaunch
+            if (isDeletingBaby(babyId)) return@safeLaunch
+            setCurrentBaby(baby)
+            val target = when (kind) {
+                TimerRecordKind.FEEDING -> NavTarget.FeedingRecord(returnTarget = NavTarget.Dashboard)
+                TimerRecordKind.SLEEP -> NavTarget.SleepRecord(returnTarget = NavTarget.Dashboard)
+                TimerRecordKind.EVENT -> NavTarget.EventRecord(eventType = eventType ?: return@safeLaunch,
+                    returnTarget = NavTarget.Dashboard)
+            }
+            openFromOutside(target)
+        }
+    }
+
+    /** 两个宝宝同时计时、通知不显示名字时提醒一次（规则见 TimerNotifications.multiBabyHint）。 */
+    val multiBabyTimerHint: StateFlow<Boolean> = TimerNotifications.multiBabyHint
+
+    fun consumeMultiBabyTimerHint() = TimerNotifications.consumeMultiBabyHint()
 
     private companion object {
         const val NAV_STACK_KEY = "main_nav_stack"
