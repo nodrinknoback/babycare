@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="tag_view_binding" type="id"/>
+    <!-- GroupedInsetDecoration 记录行当前的圆角裁切位置 -->
+    <item name="tag_grouped_inset_position" type="id"/>
 </resources>
