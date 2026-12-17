@@ -30,4 +30,18 @@
         <attr name="selectedIndex" format="integer" />
     </declare-styleable>
 
+    <!-- 表单行：select 点开面板选值（右侧箭头），input 行内输入（无边框输入框） -->
+    <declare-styleable name="FormRowView">
+        <attr name="formLabel" format="string" />
+        <attr name="formValue" format="string" />
+        <attr name="formHint" format="string" />
+        <attr name="formMode" format="enum">
+            <enum name="select" value="0" />
+            <enum name="input" value="1" />
+        </attr>
+        <attr name="android:inputType" />
+        <attr name="android:imeOptions" />
+        <attr name="android:maxLength" />
+    </declare-styleable>
+
 </resources>
