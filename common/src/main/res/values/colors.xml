@@ -19,7 +19,8 @@
     <color name="text_tertiary">#6E6E73</color>
 
     <!-- 状态色：只用于警示（危险：破坏性操作、校验错误、高烧；提醒：待核对、过敏、体温偏低与低烧），不随主题色变化 -->
-    <color name="status_danger">#D70015</color>
+    <!-- 危险色比方案稿的 #D70015 略深：红字要放在填充色（#E9E9EE）按钮上，原值只有 4.45:1，这里是 4.70:1 -->
+    <color name="status_danger">#D00014</color>
     <color name="status_warning">#B25000</color>
 
     <!-- 主题色：按钮底、强调字、选中底；highlight 是文字选中高亮（按钮色 30%），ripple 是按压水波纹，inverse 是深色浮层上的强调字 -->
