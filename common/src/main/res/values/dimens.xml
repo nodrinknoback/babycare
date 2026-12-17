@@ -90,6 +90,8 @@
     <dimen name="toolbar_fade_height">16dp</dimen>
     <!-- 顶栏一行的高度（返回键、居中标题、首页身份入口） -->
     <dimen name="toolbar_height">56dp</dimen>
+    <!-- 单位面板里两段分段控件（ml / oz）的宽度 -->
+    <dimen name="segmented_compact_width">160dp</dimen>
     <!-- 计时环：默认直径与圆环粗细 -->
     <dimen name="timer_ring_size">240dp</dimen>
     <dimen name="timer_ring_stroke">8dp</dimen>

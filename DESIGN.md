@@ -499,7 +499,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 开关 | 胶囊开关，打开时轨道主题色；只放在列表行里 | `Widget.BabyCare.Switch` |
 | 选项 chip | 胶囊；选中为选中底 + 强调字；放不下时一行横滑 | `Widget.BabyCare.Chip` + `DirectionLockHorizontalScrollView` |
 | 加载指示器 | 主题色圆形进度环；超过 300ms 才出现 | `Widget.BabyCare.Progress` |
-| 分组列表 | 圆角组、从文字处开始的分隔线、首尾行圆角裁切水波纹 | `GroupedInsetDecoration` |
+| 分组列表 | 圆角组、从文字处开始的分隔线、首尾行圆角裁切水波纹；行数固定的页面用静态分组卡片 | `GroupedInsetDecoration`、`GroupLayout` |
 | 表单行 | 左标签右数值，点开编辑；错误写在行下；大字号可纵排 | `FormRowView` |
 | 列表行 | 线条图标 + 标题 / 副标题 + 数值 + 行尾箭头、对勾或开关；当前页面的入口用选中底 + 强调字 | `ListRowView` |
 | 状态标签 | 填充色胶囊 + 二级文字，只写状态（如「计时中」），不用主题色或类别色 | `Widget.BabyCare.Tag` |
@@ -508,6 +508,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾 | `BabyCareChoiceSheet` |
 | 动作面板 | 2–4 个填充色圆角方块，点按即执行，可带类别图标和一行提示 | `BabyCareActionSheet` |
 | 日期时间面板 | 日期 chip + 时、分两列滚轮；另有只选时间等模式 | `BabyCareDateTimeSheet` |
+| 长文本面板 | 抓手 + 居中标题 + 可滚动正文，先半屏、上拉全高；隐私政策、开源许可 | `BabyCareTextSheet` |
 | 提示框 | 只用于不可逆操作；标题左对齐，按钮全宽上下排列，破坏性按钮红字 | `BabyCareAlertDialog` |
 | 胶囊提示 | 深色胶囊 + 一个动作，停留 4–5 秒，出现在导航栏上方 | `BabyCareSnackbar` |
 | 大标题顶栏 | 大标题 ↔ 顶栏小标题，滚动底半透明 + 下缘渐隐 | `BaseToolbar.bindLargeTitle` |

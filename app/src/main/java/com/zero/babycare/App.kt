@@ -3,6 +3,7 @@ package com.zero.babycare
 import android.app.Application
 import android.content.Context
 import com.zero.babycare.reminder.ReminderScheduler
+import com.zero.common.theme.DarkModeSetting
 import com.zero.common.util.LanguageManager
 import com.zero.common.util.TimerClock
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,8 @@ class App : Application() {
         }
         // 应用语言设置需要尽早生效，避免首屏语言闪烁
         LanguageManager.applySavedLanguage()
+        // App 内深色设置在任何 Activity 创建前生效，冷启动不先闪白
+        DarkModeSetting.apply(this)
         // 统一恢复提醒调度，避免重启后丢失
         ReminderScheduler.ensureScheduled(this)
     }

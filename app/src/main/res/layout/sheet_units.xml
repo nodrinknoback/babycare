@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 单位面板：奶量、体重、身高三行分段控件，即改即生效 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/group_spacing">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvUnitsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/settings_units"
+        android:textAppearance="@style/TextAppearance.BabyCare.Heading2" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_gap_large"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/list_row_min_height"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding">
+
+        <TextView
+            android:id="@+id/tvUnitFeeding"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/feeding_amount"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+        <com.zero.components.widget.SegmentedControlView
+            android:id="@+id/segUnitFeeding"
+            android:layout_width="@dimen/segmented_compact_width"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/separator_width"
+        android:layout_marginStart="@dimen/page_horizontal_padding"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:layout_marginBottom="@dimen/content_gap_small"
+        android:background="?attr/colorSeparator" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/list_row_min_height"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding">
+
+        <TextView
+            android:id="@+id/tvUnitWeight"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/event_growth_weight"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+        <com.zero.components.widget.SegmentedControlView
+            android:id="@+id/segUnitWeight"
+            android:layout_width="@dimen/segmented_compact_width"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/separator_width"
+        android:layout_marginStart="@dimen/page_horizontal_padding"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:layout_marginBottom="@dimen/content_gap_small"
+        android:background="?attr/colorSeparator" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/list_row_min_height"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingEnd="@dimen/page_horizontal_padding">
+
+        <TextView
+            android:id="@+id/tvUnitHeight"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/event_growth_height"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+        <com.zero.components.widget.SegmentedControlView
+            android:id="@+id/segUnitHeight"
+            android:layout_width="@dimen/segmented_compact_width"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+</LinearLayout>

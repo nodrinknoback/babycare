@@ -1824,26 +1824,6 @@
         }
       },
       {
-        "codeKey": "settings_general",
-        "language": {
-          "zh-Hans": "通用",
-          "en": "General",
-          "zh-Hant": "一般",
-          "ja": "一般",
-          "ko": "일반"
-        }
-      },
-      {
-        "codeKey": "settings_reminder",
-        "language": {
-          "zh-Hans": "提醒",
-          "en": "Reminders",
-          "zh-Hant": "提醒",
-          "ja": "リマインダー",
-          "ko": "알림"
-        }
-      },
-      {
         "codeKey": "settings_about",
         "language": {
           "zh-Hans": "关于",
@@ -1884,13 +1864,13 @@
         }
       },
       {
-        "codeKey": "settings_notification_permission_denied",
+        "codeKey": "notification_allow_action",
         "language": {
-          "zh-Hans": "未授予通知权限，提醒已保持关闭",
-          "en": "Notification permission denied. Reminders stay off.",
-          "zh-Hant": "未授予通知權限，提醒已保持關閉",
-          "ja": "通知許可が付与されていないため、リマインダーは閉じられたままです",
-          "ko": "알림 권한이 부여되지 않았으며 알림이 닫힌 상태로 유지됩니다."
+          "zh-Hans": "允许通知",
+          "en": "Allow notifications",
+          "zh-Hant": "允許通知",
+          "ja": "通知を許可",
+          "ko": "알림 허용"
         }
       },
       {
@@ -1931,16 +1911,6 @@
           "zh-Hant": "版本",
           "ja": "バージョン",
           "ko": "버전"
-        }
-      },
-      {
-        "codeKey": "settings_more",
-        "language": {
-          "zh-Hans": "更多",
-          "en": "More",
-          "zh-Hant": "更多",
-          "ja": "もっと見る",
-          "ko": "더보기"
         }
       },
       {
@@ -1994,13 +1964,23 @@
         }
       },
       {
-        "codeKey": "settings_backup_summary",
+        "codeKey": "backup_last_export_format",
         "language": {
-          "zh-Hans": "导出数据到文件",
-          "en": "Export data to a file",
-          "zh-Hant": "匯出資料到文件",
-          "ja": "データをファイルにエクスポート",
-          "ko": "데이터를 파일로 내보내기"
+          "zh-Hans": "上次导出：%1$s",
+          "en": "Last exported %1$s",
+          "zh-Hant": "上次匯出：%1$s",
+          "ja": "前回のエクスポート：%1$s",
+          "ko": "마지막 내보내기: %1$s"
+        }
+      },
+      {
+        "codeKey": "backup_never_exported",
+        "language": {
+          "zh-Hans": "还没有导出过",
+          "en": "Not exported yet",
+          "zh-Hant": "還沒有匯出過",
+          "ja": "まだエクスポートしていません",
+          "ko": "아직 내보내지 않았어요"
         }
       },
       {
@@ -6303,6 +6283,286 @@
           "zh-Hant": "記一次尿布",
           "ja": "おむつ替えを記録",
           "ko": "기저귀 교체 기록"
+        }
+      },
+      {
+        "codeKey": "settings_group_appearance",
+        "language": {
+          "zh-Hans": "外观",
+          "en": "Appearance",
+          "zh-Hant": "外觀",
+          "ja": "外観",
+          "ko": "화면"
+        }
+      },
+      {
+        "codeKey": "settings_group_notifications",
+        "language": {
+          "zh-Hans": "锁屏与通知",
+          "en": "Lock screen & notifications",
+          "zh-Hant": "鎖定畫面與通知",
+          "ja": "ロック画面と通知",
+          "ko": "잠금 화면 및 알림"
+        }
+      },
+      {
+        "codeKey": "settings_group_records",
+        "language": {
+          "zh-Hans": "记录",
+          "en": "Records",
+          "zh-Hant": "記錄",
+          "ja": "記録",
+          "ko": "기록"
+        }
+      },
+      {
+        "codeKey": "settings_group_data",
+        "language": {
+          "zh-Hans": "数据",
+          "en": "Data",
+          "zh-Hant": "資料",
+          "ja": "データ",
+          "ko": "데이터"
+        }
+      },
+      {
+        "codeKey": "settings_theme_color",
+        "language": {
+          "zh-Hans": "主题色",
+          "en": "Theme color",
+          "zh-Hant": "主題色",
+          "ja": "テーマカラー",
+          "ko": "테마 색상"
+        }
+      },
+      {
+        "codeKey": "theme_color_follow_gender",
+        "language": {
+          "zh-Hans": "跟随宝宝性别",
+          "en": "Match baby's gender",
+          "zh-Hant": "跟隨寶寶性別",
+          "ja": "赤ちゃんの性別に合わせる",
+          "ko": "아기 성별에 맞춤"
+        }
+      },
+      {
+        "codeKey": "theme_color_ocean",
+        "language": {
+          "zh-Hans": "海蓝",
+          "en": "Ocean",
+          "zh-Hant": "海藍",
+          "ja": "オーシャン",
+          "ko": "오션"
+        }
+      },
+      {
+        "codeKey": "theme_color_rose",
+        "language": {
+          "zh-Hans": "玫瑰",
+          "en": "Rose",
+          "zh-Hant": "玫瑰",
+          "ja": "ローズ",
+          "ko": "로즈"
+        }
+      },
+      {
+        "codeKey": "theme_color_sage",
+        "language": {
+          "zh-Hans": "鼠尾草",
+          "en": "Sage",
+          "zh-Hant": "鼠尾草",
+          "ja": "セージ",
+          "ko": "세이지"
+        }
+      },
+      {
+        "codeKey": "theme_color_graphite",
+        "language": {
+          "zh-Hans": "石墨",
+          "en": "Graphite",
+          "zh-Hant": "石墨",
+          "ja": "グラファイト",
+          "ko": "그래파이트"
+        }
+      },
+      {
+        "codeKey": "settings_dark_mode",
+        "language": {
+          "zh-Hans": "深色模式",
+          "en": "Dark mode",
+          "zh-Hant": "深色模式",
+          "ja": "ダークモード",
+          "ko": "다크 모드"
+        }
+      },
+      {
+        "codeKey": "dark_mode_system",
+        "language": {
+          "zh-Hans": "跟随系统",
+          "en": "System default",
+          "zh-Hant": "跟隨系統",
+          "ja": "システムに合わせる",
+          "ko": "시스템 설정"
+        }
+      },
+      {
+        "codeKey": "dark_mode_light",
+        "language": {
+          "zh-Hans": "浅色",
+          "en": "Light",
+          "zh-Hant": "淺色",
+          "ja": "ライト",
+          "ko": "라이트"
+        }
+      },
+      {
+        "codeKey": "dark_mode_dark",
+        "language": {
+          "zh-Hans": "深色",
+          "en": "Dark",
+          "zh-Hant": "深色",
+          "ja": "ダーク",
+          "ko": "다크"
+        }
+      },
+      {
+        "codeKey": "settings_night_dimming",
+        "language": {
+          "zh-Hans": "深夜护眼调光",
+          "en": "Night dimming",
+          "zh-Hant": "深夜護眼調光",
+          "ja": "夜間の減光",
+          "ko": "야간 화면 어둡게"
+        }
+      },
+      {
+        "codeKey": "settings_night_dimming_period",
+        "language": {
+          "zh-Hans": "调光时段",
+          "en": "Dimming hours",
+          "zh-Hant": "調光時段",
+          "ja": "減光する時間帯",
+          "ko": "어둡게 할 시간"
+        }
+      },
+      {
+        "codeKey": "settings_night_dimming_footer",
+        "language": {
+          "zh-Hans": "只在计时页生效：调暗屏幕、加上暖色，按钮更大；浅色模式下计时页也会换成深色。",
+          "en": "Only affects timer screens: dims the screen, adds a warm tint and enlarges buttons. Timer screens also turn dark in light mode.",
+          "zh-Hant": "只在計時頁生效：調暗螢幕、加上暖色，按鈕更大；淺色模式下計時頁也會換成深色。",
+          "ja": "タイマー画面だけに適用：画面を暗くして暖色をかけ、ボタンを大きくします。ライトモードでもタイマー画面は暗い表示になります。",
+          "ko": "타이머 화면에만 적용돼요. 화면을 어둡게 하고 따뜻한 색을 더하며 버튼을 크게 보여 줘요. 라이트 모드에서도 타이머 화면은 어둡게 바뀌어요."
+        }
+      },
+      {
+        "codeKey": "night_dimming_start",
+        "language": {
+          "zh-Hans": "开始",
+          "en": "Starts",
+          "zh-Hant": "開始",
+          "ja": "開始",
+          "ko": "시작"
+        }
+      },
+      {
+        "codeKey": "night_dimming_end",
+        "language": {
+          "zh-Hans": "结束",
+          "en": "Ends",
+          "zh-Hant": "結束",
+          "ja": "終了",
+          "ko": "종료"
+        }
+      },
+      {
+        "codeKey": "night_dimming_all_day",
+        "language": {
+          "zh-Hans": "全天",
+          "en": "All day",
+          "zh-Hant": "全天",
+          "ja": "終日",
+          "ko": "하루 종일"
+        }
+      },
+      {
+        "codeKey": "settings_live_timer",
+        "language": {
+          "zh-Hans": "锁屏实时计时",
+          "en": "Live timer on lock screen",
+          "zh-Hant": "鎖定畫面即時計時",
+          "ja": "ロック画面のライブタイマー",
+          "ko": "잠금 화면 실시간 타이머"
+        }
+      },
+      {
+        "codeKey": "settings_live_timer_summary",
+        "language": {
+          "zh-Hans": "计时时在锁屏和通知栏显示走秒，可以直接结束",
+          "en": "Shows the running timer on the lock screen and in notifications, with a button to stop it",
+          "zh-Hant": "計時時在鎖定畫面和通知列顯示走秒，可以直接結束",
+          "ja": "計測中はロック画面と通知に経過時間を表示し、そのまま終了できます",
+          "ko": "타이머를 잠금 화면과 알림에 보여 주고 바로 끝낼 수 있어요"
+        }
+      },
+      {
+        "codeKey": "settings_show_name_outside",
+        "language": {
+          "zh-Hans": "通知和小组件显示名字",
+          "en": "Show name in notifications and widgets",
+          "zh-Hant": "通知和小工具顯示名字",
+          "ja": "通知とウィジェットに名前を表示",
+          "ko": "알림과 위젯에 이름 표시"
+        }
+      },
+      {
+        "codeKey": "settings_show_name_outside_summary",
+        "language": {
+          "zh-Hans": "关闭时只显示「喂奶计时」这类标题，锁屏上看不到宝宝的名字",
+          "en": "When off, titles read like \"Feeding timer\" and the name never shows on the lock screen",
+          "zh-Hant": "關閉時只顯示「餵奶計時」這類標題，鎖定畫面上看不到寶寶的名字",
+          "ja": "オフのときは「授乳タイマー」のような表示だけで、ロック画面に名前は出ません",
+          "ko": "끄면 '수유 타이머'처럼만 표시되고 잠금 화면에 아기 이름이 나오지 않아요"
+        }
+      },
+      {
+        "codeKey": "settings_units",
+        "language": {
+          "zh-Hans": "单位",
+          "en": "Units",
+          "zh-Hant": "單位",
+          "ja": "単位",
+          "ko": "단위"
+        }
+      },
+      {
+        "codeKey": "settings_backup_restore",
+        "language": {
+          "zh-Hans": "备份与恢复",
+          "en": "Backup & restore",
+          "zh-Hant": "備份與還原",
+          "ja": "バックアップと復元",
+          "ko": "백업 및 복원"
+        }
+      },
+      {
+        "codeKey": "settings_licenses",
+        "language": {
+          "zh-Hans": "开源许可",
+          "en": "Open-source licenses",
+          "zh-Hant": "開源授權",
+          "ja": "オープンソースライセンス",
+          "ko": "오픈소스 라이선스"
+        }
+      },
+      {
+        "codeKey": "licenses_intro",
+        "language": {
+          "zh-Hans": "这个 App 使用了下面这些开源项目，感谢它们的作者。许可原文保持英文。",
+          "en": "This app uses the following open-source projects. Thanks to their authors.",
+          "zh-Hant": "這個 App 使用了下面這些開源專案，感謝它們的作者。授權原文保持英文。",
+          "ja": "このアプリは次のオープンソースプロジェクトを使用しています。作者の皆さんに感謝します。ライセンス原文は英語のままです。",
+          "ko": "이 앱은 아래 오픈소스 프로젝트를 사용해요. 만든 분들께 감사드려요. 라이선스 원문은 영어로 표시돼요."
         }
       }
     ],

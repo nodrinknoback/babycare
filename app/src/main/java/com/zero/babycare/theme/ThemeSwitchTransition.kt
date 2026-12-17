@@ -3,6 +3,7 @@ package com.zero.babycare.theme
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.core.view.doOnLayout
@@ -22,21 +23,33 @@ import com.zero.components.motion.BabyCareMotion
  */
 object ThemeSwitchTransition {
 
-    private class Snapshot(val bitmap: Bitmap, val width: Int, val height: Int)
+    private class Snapshot(val bitmap: Bitmap, val width: Int, val height: Int, val capturedAt: Long)
 
     private var pending: Snapshot? = null
 
     /** 截图后重建。截图失败（如内存不足）只是没有淡出，不影响换主题。 */
     fun recreateWithFade(activity: Activity) {
+        captureForRecreate(activity)
+        activity.recreate()
+    }
+
+    /**
+     * 只截图，重建由系统发起（如切换深色模式后的配置变化）。调用方要确定接下来确实会重建；
+     * 截图超过 [PENDING_TIMEOUT_MS] 没被取走就作废，不会在之后某次旋转时盖上旧画面。
+     */
+    fun captureForRecreate(activity: Activity) {
         pending?.bitmap?.recycle()
         pending = if (BabyCareMotion.areAnimationsEnabled(activity)) capture(activity) else null
-        activity.recreate()
     }
 
     /** 新 Activity 在 setContentView 之后调用：有待用的截图就盖上并淡出。 */
     fun playIfPending(activity: ComponentActivity) {
         val snapshot = pending ?: return
         pending = null
+        if (SystemClock.uptimeMillis() - snapshot.capturedAt > PENDING_TIMEOUT_MS) {
+            snapshot.bitmap.recycle()
+            return
+        }
         val decor = activity.window.decorView as ViewGroup
         val cover = ImageView(activity).apply {
             setImageBitmap(snapshot.bitmap)
@@ -73,11 +86,12 @@ object ThemeSwitchTransition {
         return try {
             val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
             decor.draw(Canvas(bitmap))
-            Snapshot(bitmap, decor.width, decor.height)
+            Snapshot(bitmap, decor.width, decor.height, SystemClock.uptimeMillis())
         } catch (_: OutOfMemoryError) {
             null
         }
     }
 
     private const val FADE_DURATION_MS = 200L
+    private const val PENDING_TIMEOUT_MS = 2_000L
 }

@@ -6,13 +6,18 @@ import com.zero.common.mmkv.MMKVStore
 import com.zero.components.base.vm.BaseViewModel
 import com.zero.babycare.reminder.ReminderScheduler
 import com.blankj.utilcode.util.Utils
+import com.zero.common.theme.DarkModeSetting
+import com.zero.common.theme.NightDimmingSetting
+import com.zero.common.theme.ThemeManager
 import com.zero.common.util.LanguageManager
+import com.zero.common.util.OutsideDisplaySetting
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 设置页 ViewModel
  * 负责读取与持久化轻量设置项，避免 View 层直接操作存储。
+ * 主题色、深色模式的「生效」（重建 Activity）由页面在拿到新状态后处理，这里只保存。
  */
 class SettingsViewModel : BaseViewModel() {
 
@@ -25,17 +30,26 @@ class SettingsViewModel : BaseViewModel() {
     private fun loadState(): SettingsUiState {
         // 提醒必须由用户明确开启，首次安装不主动调度或发送通知。
         val reminderEnabled = MMKVStore.getBoolean(MMKVKeys.SETTINGS_REMINDER_ENABLED, false)
-        val feedingUnit = FeedingUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_FEEDING_UNIT, null))
-        val weightUnit = WeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_WEIGHT_UNIT, null))
-        val heightUnit = HeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_HEIGHT_UNIT, null))
-        val languageOption = LanguageOption.fromValue(LanguageManager.getSavedLanguage())
         return SettingsUiState(
             reminderEnabled = reminderEnabled,
-            feedingUnit = feedingUnit,
-            weightUnit = weightUnit,
-            heightUnit = heightUnit,
-            languageOption = languageOption
+            feedingUnit = FeedingUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_FEEDING_UNIT, null)),
+            weightUnit = WeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_WEIGHT_UNIT, null)),
+            heightUnit = HeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_HEIGHT_UNIT, null)),
+            languageOption = LanguageOption.fromValue(LanguageManager.getSavedLanguage()),
+            themeColor = ThemeManager.getFixedColor(),
+            darkMode = DarkModeSetting.get(),
+            nightDimmingEnabled = NightDimmingSetting.isEnabled(),
+            dimmingStartMinutes = NightDimmingSetting.startMinutes(),
+            dimmingEndMinutes = NightDimmingSetting.endMinutes(),
+            liveTimerEnabled = OutsideDisplaySetting.isLiveTimerEnabled(),
+            showNameOutside = OutsideDisplaySetting.isShowNameEnabled(),
+            lastBackupExportAt = MMKVStore.getLong(MMKVKeys.SETTINGS_BACKUP_LAST_EXPORT_AT, 0L).takeIf { it > 0L }
         )
+    }
+
+    /** 从备份页返回时刷新「上次导出」，从系统设置返回时刷新提醒的权限说明。 */
+    fun reload() {
+        _settingsState.value = loadState()
     }
 
     /**
@@ -48,36 +62,59 @@ class SettingsViewModel : BaseViewModel() {
         _settingsState.value = _settingsState.value.copy(reminderEnabled = enabled)
     }
 
-    /**
-     * 更新喂养单位
-     */
     fun setFeedingUnit(unit: FeedingUnit) {
         MMKVStore.put(MMKVKeys.SETTINGS_FEEDING_UNIT, unit.storeValue)
         _settingsState.value = _settingsState.value.copy(feedingUnit = unit)
     }
 
-    /**
-     * 更新体重单位
-     */
     fun setWeightUnit(unit: WeightUnit) {
         MMKVStore.put(MMKVKeys.SETTINGS_WEIGHT_UNIT, unit.storeValue)
         _settingsState.value = _settingsState.value.copy(weightUnit = unit)
     }
 
-    /**
-     * 更新身高单位
-     */
     fun setHeightUnit(unit: HeightUnit) {
         MMKVStore.put(MMKVKeys.SETTINGS_HEIGHT_UNIT, unit.storeValue)
         _settingsState.value = _settingsState.value.copy(heightUnit = unit)
     }
 
-    /**
-     * 更新语言设置
-     */
     fun setLanguage(option: LanguageOption) {
         LanguageManager.updateLanguage(option.storeValue)
         _settingsState.value = _settingsState.value.copy(languageOption = option)
+    }
+
+    /** 主题色：null 表示跟随宝宝性别。 */
+    fun setThemeColor(color: ThemeManager.ThemeColor?) {
+        ThemeManager.setFixedColor(color)
+        _settingsState.value = _settingsState.value.copy(themeColor = color)
+    }
+
+    /** 深色设置写入后立即生效，深浅真的变了时由系统或 AppCompat 重建 Activity。 */
+    fun setDarkMode(mode: DarkModeSetting.Mode) {
+        DarkModeSetting.set(Utils.getApp(), mode)
+        _settingsState.value = _settingsState.value.copy(darkMode = mode)
+    }
+
+    fun setNightDimmingEnabled(enabled: Boolean) {
+        NightDimmingSetting.setEnabled(enabled)
+        _settingsState.value = _settingsState.value.copy(nightDimmingEnabled = enabled)
+    }
+
+    fun setDimmingPeriod(startMinutes: Int, endMinutes: Int) {
+        NightDimmingSetting.setPeriod(startMinutes, endMinutes)
+        _settingsState.value = _settingsState.value.copy(
+            dimmingStartMinutes = NightDimmingSetting.startMinutes(),
+            dimmingEndMinutes = NightDimmingSetting.endMinutes()
+        )
+    }
+
+    fun setLiveTimerEnabled(enabled: Boolean) {
+        OutsideDisplaySetting.setLiveTimerEnabled(enabled)
+        _settingsState.value = _settingsState.value.copy(liveTimerEnabled = enabled)
+    }
+
+    fun setShowNameOutside(enabled: Boolean) {
+        OutsideDisplaySetting.setShowNameEnabled(enabled)
+        _settingsState.value = _settingsState.value.copy(showNameOutside = enabled)
     }
 }
 
@@ -89,7 +126,16 @@ data class SettingsUiState(
     val feedingUnit: FeedingUnit,
     val weightUnit: WeightUnit,
     val heightUnit: HeightUnit,
-    val languageOption: LanguageOption
+    val languageOption: LanguageOption,
+    /** null 表示跟随宝宝性别 */
+    val themeColor: ThemeManager.ThemeColor?,
+    val darkMode: DarkModeSetting.Mode,
+    val nightDimmingEnabled: Boolean,
+    val dimmingStartMinutes: Int,
+    val dimmingEndMinutes: Int,
+    val liveTimerEnabled: Boolean,
+    val showNameOutside: Boolean,
+    val lastBackupExportAt: Long?
 )
 
 /**

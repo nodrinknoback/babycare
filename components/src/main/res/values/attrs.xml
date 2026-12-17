@@ -58,6 +58,11 @@
         </attr>
     </declare-styleable>
 
+    <!-- 静态分组卡片：分隔线从文字处开始的缩进 -->
+    <declare-styleable name="GroupLayout">
+        <attr name="separatorInset" format="dimension" />
+    </declare-styleable>
+
     <!-- 一行放得下就并排、放不下就上下排的文字组 -->
     <declare-styleable name="InlineOrStackLayout">
         <attr name="inlineGap" format="dimension" />

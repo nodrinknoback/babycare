@@ -1,28 +1,23 @@
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置：大标题 + 外观、锁屏与通知、记录、数据、关于五组 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorBackground">
+    android:background="?attr/colorBackground"
+    android:orientation="vertical">
 
     <com.zero.components.widget.BaseToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_height="wrap_content" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollSettings"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        android:paddingBottom="@dimen/settings_content_bottom_padding"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
-        app:layout_constraintWidth_max="@dimen/settings_content_max_width">
+        android:overScrollMode="never">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -30,156 +25,167 @@
             android:orientation="vertical"
             android:paddingStart="@dimen/page_horizontal_padding"
             android:paddingEnd="@dimen/page_horizontal_padding"
-            android:paddingTop="@dimen/page_vertical_padding">
+            android:paddingBottom="@dimen/group_spacing">
 
-            <!-- 设置页采用内嵌分组标题，保持和宝宝资料页一致的轻量列表层级。 -->
-            <LinearLayout
-                android:id="@+id/cardGeneral"
+            <TextView
+                android:id="@+id/tvLargeTitle"
+                style="@style/Widget.BabyCare.LargeTitle"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="@string/settings" />
+
+            <!-- 外观：调光的说明紧跟在调光两行下面，所以语言排在调光前面 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:text="@string/settings_group_appearance" />
+
+            <com.zero.components.widget.GroupLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_settings_group_surface_border"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/settings_group_vertical_padding"
-                android:paddingBottom="@dimen/settings_group_vertical_padding">
+                android:layout_height="wrap_content">
 
-                <TextView
-                    android:id="@+id/tvGeneralTitle"
-                    style="@style/TextAppearance.BabyCare.Label"
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowThemeColor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/card_padding"
-                    android:paddingTop="@dimen/settings_section_label_padding_top"
-                    android:paddingEnd="@dimen/card_padding"
-                    android:paddingBottom="@dimen/settings_section_label_padding_bottom"
-                    android:text="@string/settings_general"
-                    android:textColor="?attr/colorTextSecondary" />
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_theme_color" />
 
-                <include
-                    android:id="@+id/rowFeedingUnit"
-                    layout="@layout/item_setting_row" />
-
-                <View
-                    style="@style/divide_horizontal_line"
-                    android:layout_marginStart="@dimen/card_padding"
-                    android:layout_marginEnd="@dimen/card_padding" />
-
-                <include
-                    android:id="@+id/rowWeightUnit"
-                    layout="@layout/item_setting_row" />
-
-                <View
-                    style="@style/divide_horizontal_line"
-                    android:layout_marginStart="@dimen/card_padding"
-                    android:layout_marginEnd="@dimen/card_padding" />
-
-                <include
-                    android:id="@+id/rowHeightUnit"
-                    layout="@layout/item_setting_row" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardReminder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/settings_group_gap"
-                android:background="@drawable/bg_settings_group_surface_border"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/settings_group_vertical_padding"
-                android:paddingBottom="@dimen/settings_group_vertical_padding">
-
-                <TextView
-                    android:id="@+id/tvReminderTitle"
-                    style="@style/TextAppearance.BabyCare.Label"
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowDarkMode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/card_padding"
-                    android:paddingTop="@dimen/settings_section_label_padding_top"
-                    android:paddingEnd="@dimen/card_padding"
-                    android:paddingBottom="@dimen/settings_section_label_padding_bottom"
-                    android:text="@string/settings_reminder"
-                    android:textColor="?attr/colorTextSecondary" />
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_dark_mode" />
 
-                <include
-                    android:id="@+id/rowReminder"
-                    layout="@layout/item_setting_switch" />
-            </LinearLayout>
-
-            <!-- 关于信息：只展示版本，不使用可点击样式制造错误预期。 -->
-            <LinearLayout
-                android:id="@+id/cardAbout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/settings_group_gap"
-                android:background="@drawable/bg_settings_group_surface_border"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/settings_group_vertical_padding"
-                android:paddingBottom="@dimen/settings_group_vertical_padding">
-
-                <TextView
-                    android:id="@+id/tvAboutTitle"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/card_padding"
-                    android:paddingTop="@dimen/settings_section_label_padding_top"
-                    android:paddingEnd="@dimen/card_padding"
-                    android:paddingBottom="@dimen/settings_section_label_padding_bottom"
-                    android:text="@string/settings_about"
-                    android:textColor="?attr/colorTextSecondary" />
-
-                <include
-                    android:id="@+id/rowVersion"
-                    layout="@layout/item_setting_row" />
-
-                <View
-                    style="@style/divide_horizontal_line"
-                    android:layout_marginStart="@dimen/card_padding"
-                    android:layout_marginEnd="@dimen/card_padding" />
-
-                <include
-                    android:id="@+id/rowPrivacy"
-                    layout="@layout/item_setting_row" />
-            </LinearLayout>
-
-            <!-- 更多入口：把低频功能放在页面末端，减少高频设置的视觉干扰。 -->
-            <LinearLayout
-                android:id="@+id/cardMore"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/settings_group_gap"
-                android:background="@drawable/bg_settings_group_surface_border"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/settings_group_vertical_padding"
-                android:paddingBottom="@dimen/settings_group_vertical_padding">
-
-                <TextView
-                    android:id="@+id/tvMoreTitle"
-                    style="@style/TextAppearance.BabyCare.Label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/card_padding"
-                    android:paddingTop="@dimen/settings_section_label_padding_top"
-                    android:paddingEnd="@dimen/card_padding"
-                    android:paddingBottom="@dimen/settings_section_label_padding_bottom"
-                    android:text="@string/settings_more"
-                    android:textColor="?attr/colorTextSecondary" />
-
-                <include
+                <com.zero.components.widget.ListRowView
                     android:id="@+id/rowLanguage"
-                    layout="@layout/item_setting_row" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_language" />
 
-                <View
-                    style="@style/divide_horizontal_line"
-                    android:layout_marginStart="@dimen/card_padding"
-                    android:layout_marginEnd="@dimen/card_padding" />
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowNightDimming"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="toggle"
+                    app:rowTitle="@string/settings_night_dimming" />
 
-                <include
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowDimmingPeriod"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_night_dimming_period" />
+            </com.zero.components.widget.GroupLayout>
+
+            <TextView
+                style="@style/Widget.BabyCare.GroupFooter"
+                android:text="@string/settings_night_dimming_footer" />
+
+            <!-- 锁屏与通知：全 App 唯一的提醒开关在这里 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="@string/settings_group_notifications" />
+
+            <com.zero.components.widget.GroupLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowLiveTimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="toggle"
+                    app:rowSubtitle="@string/settings_live_timer_summary"
+                    app:rowTitle="@string/settings_live_timer" />
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowShowName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="toggle"
+                    app:rowSubtitle="@string/settings_show_name_outside_summary"
+                    app:rowTitle="@string/settings_show_name_outside" />
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowReminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="toggle"
+                    app:rowSubtitle="@string/settings_reminder_switch_summary"
+                    app:rowTitle="@string/settings_reminder_switch_title" />
+            </com.zero.components.widget.GroupLayout>
+
+            <!-- 记录 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="@string/settings_group_records" />
+
+            <com.zero.components.widget.GroupLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowUnits"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_units" />
+            </com.zero.components.widget.GroupLayout>
+
+            <!-- 数据 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="@string/settings_group_data" />
+
+            <com.zero.components.widget.GroupLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.zero.components.widget.ListRowView
                     android:id="@+id/rowBackup"
-                    layout="@layout/item_setting_row" />
-            </LinearLayout>
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_backup_restore" />
+            </com.zero.components.widget.GroupLayout>
 
+            <!-- 关于 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="@string/settings_about" />
+
+            <com.zero.components.widget.GroupLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowPrivacy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/privacy_policy_title" />
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowLicenses"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="chevron"
+                    app:rowTitle="@string/settings_licenses" />
+
+                <com.zero.components.widget.ListRowView
+                    android:id="@+id/rowVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowAccessory="none"
+                    app:rowTitle="@string/settings_about_version" />
+            </com.zero.components.widget.GroupLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
-
+</LinearLayout>

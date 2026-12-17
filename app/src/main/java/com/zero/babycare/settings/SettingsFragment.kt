@@ -3,34 +3,49 @@ package com.zero.babycare.settings
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.AppUtils
-import com.blankj.utilcode.util.ToastUtils
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.R
 import com.zero.babycare.databinding.FragmentSettingsBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.reminder.ReminderNotifier
+import com.zero.babycare.theme.ThemeSwitchTransition
 import com.zero.common.ext.launchInLifecycle
+import com.zero.common.theme.DarkModeSetting
+import com.zero.common.theme.ThemeManager
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
+import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.BabyCareTextSheet
 import com.zero.components.dialog.ChoiceOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
- * 设置页面
- * 展示基础偏好项，并通过 ViewModel 做持久化同步。
+ * 设置：外观（主题色、深色模式、语言、深夜护眼调光）、锁屏与通知（锁屏实时计时、显示名字、唯一的提醒开关）、
+ * 记录（单位面板）、数据（备份与恢复）、关于（隐私政策、开源许可、版本）。
+ *
+ * 页面只渲染 [SettingsViewModel] 的状态并转发点击；主题色和深色变化需要重建 Activity，
+ * 由这里截图后交给 [ThemeSwitchTransition] 淡出，页面栈随 SavedStateHandle 恢复，重建后仍停在设置页。
  */
 class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandler {
 
@@ -40,24 +55,15 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     private val vm by viewModels<SettingsViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
+    private var sheet: BabyCareDialogHandle? = null
 
-    // Fragment 的 View 可以独立重建，不能用 lazy 长期持有第一次创建的行绑定。
-    private val reminderRow get() = binding.rowReminder
-    private val feedingUnitRow get() = binding.rowFeedingUnit
-    private val weightUnitRow get() = binding.rowWeightUnit
-    private val heightUnitRow get() = binding.rowHeightUnit
-    private val versionRow get() = binding.rowVersion
-    private val privacyRow get() = binding.rowPrivacy
-    private var privacyPopup: com.zero.components.dialog.BabyCareDialogHandle? = null
-    private val languageRow get() = binding.rowLanguage
-    private val backupRow get() = binding.rowBackup
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            // 通知权限结果决定是否真正开启提醒，避免无权限时“假开启”
+            // 通知权限结果决定是否真正开启提醒，避免无权限时「假开启」。
             if (granted && ReminderNotifier.canPostNotifications(requireContext())) {
                 vm.setReminderEnabled(true)
             } else {
-                bindReminderSwitch(false)
+                render(vm.settingsState.value)
                 showNotificationSettingsDialog()
             }
         }
@@ -66,339 +72,266 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         super.initView(view, savedInstanceState)
         // Edge-to-edge：贴到屏幕底部的内容让出导航栏高度，滚动内容可以滑到导航栏后面。
         binding.scrollSettings.applyNavigationBarPadding()
-        setupToolbar()
+        binding.toolbar.title = getString(com.zero.common.R.string.settings)
+        binding.toolbar.showBackButton { mainVm.navigateBack() }
+        binding.toolbar.hideAction()
+        binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollSettings)
         setupRows()
-        observeState()
+    }
+
+    override fun initData(view: View, savedInstanceState: Bundle?) {
+        super.initData(view, savedInstanceState)
+        launchInLifecycle {
+            vm.settingsState.collect(::render)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        // 从系统通知设置返回后重读权限，保留用户的提醒偏好并如实说明被系统阻止的状态。
-        if (view != null) bindRowTexts()
+        // 从系统通知设置、备份页返回后重读：提醒的权限说明和「上次导出」可能变了。
+        vm.reload()
     }
 
-    /**
-     * 初始化工具栏
-     */
-    private fun setupToolbar() {
-        binding.toolbar.title = localizedString(com.zero.common.R.string.settings)
-        binding.toolbar.showBackButton { handleBack() }
-        binding.toolbar.hideAction()
+    override fun onDestroyView() {
+        sheet?.dismiss()
+        sheet = null
+        super.onDestroyView()
     }
 
-    /**
-     * 初始化列表项与点击逻辑
-     */
     private fun setupRows() {
-        bindGroupedRowBackgrounds()
-
-        reminderRow.switchToggle.isChecked = vm.settingsState.value.reminderEnabled
-
-        feedingUnitRow.tvSummary.visibility = View.GONE
-        feedingUnitRow.root.setOnClickListener {
-            showFeedingUnitPicker(vm.settingsState.value.feedingUnit)
+        binding.rowThemeColor.setOnClickListener { showThemeColorPicker() }
+        binding.rowDarkMode.setOnClickListener { showDarkModePicker() }
+        binding.rowLanguage.setOnClickListener { showLanguagePicker() }
+        binding.rowNightDimming.onCheckedChange = vm::setNightDimmingEnabled
+        binding.rowDimmingPeriod.setOnClickListener { showDimmingPeriodSheet() }
+        binding.rowLiveTimer.onCheckedChange = vm::setLiveTimerEnabled
+        binding.rowShowName.onCheckedChange = vm::setShowNameOutside
+        binding.rowReminder.onCheckedChange = ::handleReminderToggle
+        binding.rowUnits.setOnClickListener { showUnitsSheet() }
+        binding.rowBackup.setOnClickListener { mainVm.navigateTo(NavTarget.Backup()) }
+        binding.rowPrivacy.setOnClickListener {
+            showSheet(BabyCareTextSheet.show(requireContext(), getString(com.zero.common.R.string.privacy_policy_title),
+                getString(com.zero.common.R.string.privacy_policy_body)))
         }
-
-        weightUnitRow.tvSummary.visibility = View.GONE
-        weightUnitRow.root.setOnClickListener {
-            showWeightUnitPicker(vm.settingsState.value.weightUnit)
-        }
-
-        heightUnitRow.tvSummary.visibility = View.GONE
-        heightUnitRow.root.setOnClickListener {
-            showHeightUnitPicker(vm.settingsState.value.heightUnit)
-        }
-
-        versionRow.tvSummary.visibility = View.GONE
-        versionRow.ivArrow.visibility = View.GONE
-        versionRow.root.isClickable = false
-        // 政策全文随安装包提供，离线也能查看；与公开网页使用同一份多语言源数据。
-        privacyRow.root.setOnClickListener {
-            privacyPopup?.dismiss()
-            privacyPopup = BabyCareAlertDialog.showAlert(requireContext(),
-                localizedString(com.zero.common.R.string.privacy_policy_title),
-                localizedString(com.zero.common.R.string.privacy_policy_body),
-                contentGravity = android.view.Gravity.START)
-        }
-        versionRow.root.isFocusable = false
-        versionRow.tvValue.text = AppUtils.getAppVersionName()
-
-        languageRow.tvSummary.visibility = View.GONE
-        languageRow.root.setOnClickListener {
-            showLanguagePicker(vm.settingsState.value.languageOption)
-        }
-
-        setupBackupRow()
-
-        bindRowTexts()
+        binding.rowLicenses.setOnClickListener { showLicenses() }
+        binding.rowVersion.value = AppUtils.getAppVersionName()
+        // 版本行只读：读屏能读到，但不是按钮。
+        binding.rowVersion.isClickable = false
+        binding.rowVersion.foreground = null
     }
 
-    /**
-     * 分组首尾行需要和外层 16dp 圆角一致，否则按压态会露出矩形边界。
-     */
-    private fun bindGroupedRowBackgrounds() {
-        feedingUnitRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-        weightUnitRow.root.setBackgroundResource(R.drawable.bg_setting_item_middle_ripple)
-        heightUnitRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
-
-        reminderRow.root.setBackgroundResource(R.drawable.bg_setting_item_single_ripple)
-        versionRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-        privacyRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
-
-        languageRow.root.setBackgroundResource(R.drawable.bg_setting_item_top_ripple)
-        backupRow.root.setBackgroundResource(R.drawable.bg_setting_item_bottom_ripple)
+    private fun render(state: SettingsUiState) {
+        binding.rowThemeColor.value = themeColorLabel(state.themeColor)
+        binding.rowDarkMode.value = getString(darkModeLabel(state.darkMode))
+        binding.rowLanguage.value = getString(state.languageOption.labelResId)
+        binding.rowNightDimming.isChecked = state.nightDimmingEnabled
+        binding.rowDimmingPeriod.isEnabled = state.nightDimmingEnabled
+        binding.rowDimmingPeriod.value = periodLabel(state.dimmingStartMinutes, state.dimmingEndMinutes)
+        binding.rowLiveTimer.isChecked = state.liveTimerEnabled
+        binding.rowShowName.isChecked = state.showNameOutside
+        // 打开了但系统通知被关掉时如实说明，开关保持用户的选择。
+        val blocked = state.reminderEnabled && !ReminderNotifier.canPostNotifications(requireContext())
+        binding.rowReminder.isChecked = state.reminderEnabled
+        binding.rowReminder.subtitle = getString(
+            if (blocked) com.zero.common.R.string.settings_notifications_blocked
+            else com.zero.common.R.string.settings_reminder_switch_summary
+        )
+        binding.rowUnits.value = listOf(state.feedingUnit.labelResId, state.weightUnit.labelResId, state.heightUnit.labelResId)
+            .joinToString(getString(com.zero.common.R.string.list_separator_dot)) { getString(it) }
+        binding.rowBackup.subtitle = state.lastBackupExportAt?.let {
+            getString(com.zero.common.R.string.backup_last_export_format, DateUtils.formatDateTime(requireContext(), it,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
+        } ?: getString(com.zero.common.R.string.backup_never_exported)
     }
 
-    /**
-     * 观察并渲染状态
-     */
-    private fun observeState() {
-        launchInLifecycle {
-            vm.settingsState.collect { state ->
-                bindReminderSwitch(state.reminderEnabled)
-                feedingUnitRow.tvValue.text = localizedString(state.feedingUnit.labelResId)
-                weightUnitRow.tvValue.text = localizedString(state.weightUnit.labelResId)
-                heightUnitRow.tvValue.text = localizedString(state.heightUnit.labelResId)
-                languageRow.tvValue.text = localizedString(state.languageOption.labelResId)
-                bindRowTexts()
+    // ==================== 外观 ====================
+
+    private fun themeColorLabel(color: ThemeManager.ThemeColor?): String = getString(when (color) {
+        null -> R.string.theme_color_follow_gender
+        ThemeManager.ThemeColor.OCEAN -> R.string.theme_color_ocean
+        ThemeManager.ThemeColor.ROSE -> R.string.theme_color_rose
+        ThemeManager.ThemeColor.SAGE -> R.string.theme_color_sage
+        ThemeManager.ThemeColor.GRAPHITE -> R.string.theme_color_graphite
+    })
+
+    private fun darkModeLabel(mode: DarkModeSetting.Mode): Int = when (mode) {
+        DarkModeSetting.Mode.SYSTEM -> R.string.dark_mode_system
+        DarkModeSetting.Mode.LIGHT -> R.string.dark_mode_light
+        DarkModeSetting.Mode.DARK -> R.string.dark_mode_dark
+    }
+
+    private fun showThemeColorPicker() {
+        // 选项值包一层：「跟随宝宝性别」是 null，和面板「没有指定选中项」的默认值区分开。
+        val options = listOf<ThemeManager.ThemeColor?>(null) + ThemeManager.ThemeColor.entries
+        showSheet(BabyCareChoiceSheet.show(
+            context = requireContext(),
+            title = getString(R.string.settings_theme_color),
+            options = options.map { ChoiceOption(ThemeChoice(it), themeColorLabel(it)) },
+            selectedValue = ThemeChoice(vm.settingsState.value.themeColor),
+            onSelected = { choice ->
+                if (choice.color == vm.settingsState.value.themeColor) return@show
+                vm.setThemeColor(choice.color)
+                // 颜色真的变了才重建；跟随性别时按当前宝宝解析。
+                if (ThemeManager.updateAppliedColor(mainVm.currentBaby.value?.gender)) {
+                    ThemeSwitchTransition.recreateWithFade(requireActivity())
+                }
             }
+        ))
+    }
+
+    private fun showDarkModePicker() {
+        showSheet(BabyCareChoiceSheet.show(
+            context = requireContext(),
+            title = getString(R.string.settings_dark_mode),
+            options = DarkModeSetting.Mode.entries.map { ChoiceOption(it, getString(darkModeLabel(it))) },
+            selectedValue = vm.settingsState.value.darkMode,
+            onSelected = { mode ->
+                if (mode == vm.settingsState.value.darkMode) return@show
+                val nightNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+                // 深浅真的会变时，系统会重建 Activity：先截图，新 Activity 盖上它再淡出。
+                if (DarkModeSetting.resolvesToNight(mode) != nightNow) {
+                    ThemeSwitchTransition.captureForRecreate(requireActivity())
+                }
+                vm.setDarkMode(mode)
+            }
+        ))
+    }
+
+    private fun showLanguagePicker() {
+        val current = vm.settingsState.value.languageOption
+        showSheet(BabyCareChoiceSheet.show(
+            context = requireContext(),
+            title = getString(com.zero.common.R.string.settings_language),
+            options = LanguageOption.entries.map { ChoiceOption(it, getString(it.labelResId)) },
+            selectedValue = current,
+            onSelected = { selected -> if (selected != current) vm.setLanguage(selected) }
+        ))
+    }
+
+    private fun showDimmingPeriodSheet() {
+        val state = vm.settingsState.value
+        if (!state.nightDimmingEnabled) return
+        showSheet(NightDimmingSheet.show(
+            context = requireContext(),
+            startMinutes = state.dimmingStartMinutes,
+            endMinutes = state.dimmingEndMinutes,
+            formatMinutes = ::formatMinutes,
+            onChanged = vm::setDimmingPeriod
+        ))
+    }
+
+    private fun periodLabel(start: Int, end: Int): String =
+        if (start == end) getString(R.string.night_dimming_all_day)
+        else getString(com.zero.common.R.string.time_range_format, formatMinutes(start), formatMinutes(end))
+
+    /** 按系统的 12 / 24 小时制格式化一天中的某个时刻。 */
+    private fun formatMinutes(minutes: Int): String {
+        val time = LocalTime.of(minutes / 60, minutes % 60)
+        return if (android.text.format.DateFormat.is24HourFormat(requireContext())) {
+            time.format(DateTimeFormatter.ofPattern("HH:mm"))
+        } else {
+            time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
         }
     }
 
-    /**
-     * 同步 Switch 状态并避免重复触发
-     */
-    private fun bindReminderSwitch(checked: Boolean) {
-        reminderRow.switchToggle.setOnCheckedChangeListener(null)
-        reminderRow.switchToggle.isChecked = checked
-        reminderRow.switchToggle.setOnCheckedChangeListener { _, isChecked ->
-            handleReminderToggle(isChecked)
-        }
-    }
+    // ==================== 锁屏与通知 ====================
 
-    /**
-     * 处理提醒开关逻辑，必要时先申请通知权限
-     */
+    /** 提醒开关：没有通知权限时先申请，系统通知被关掉时引导去系统设置，避免「假开启」。 */
     private fun handleReminderToggle(enabled: Boolean) {
         if (!enabled) {
             vm.setReminderEnabled(false)
             return
         }
-        if (hasNotificationPermission()) {
-            if (!ReminderNotifier.canPostNotifications(requireContext())) {
-                bindReminderSwitch(false)
-                showNotificationSettingsDialog()
-                return
-            }
-            vm.setReminderEnabled(true)
-            return
+        // 开关先回到真实状态，权限结果出来后再由状态刷新。
+        binding.rowReminder.isChecked = vm.settingsState.value.reminderEnabled
+        when {
+            !hasNotificationPermission() -> requestNotificationPermission()
+            !ReminderNotifier.canPostNotifications(requireContext()) -> showNotificationSettingsDialog()
+            else -> vm.setReminderEnabled(true)
         }
-        // 无权限时先恢复为关闭态，再引导系统权限弹窗
-        bindReminderSwitch(false)
-        requestNotificationPermission()
     }
 
-    /** 系统总开关、渠道关闭或永久拒绝均提供可恢复入口，避免出现无法生效的“已开启”。 */
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            // 用户拒绝过一次：先说明用途，再交给系统弹窗。
+            showSheet(BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(com.zero.common.R.string.settings_reminder_switch_title),
+                content = getString(com.zero.common.R.string.settings_notification_permission_rationale),
+                confirmText = getString(com.zero.common.R.string.notification_allow_action),
+                onConfirm = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            ))
+        } else {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /** 系统总开关、渠道关闭或永久拒绝都给一个能恢复的入口。 */
     private fun showNotificationSettingsDialog() {
-        BabyCareAlertDialog.showConfirm(
+        showSheet(BabyCareAlertDialog.showConfirm(
             context = requireContext(),
-            title = getString(com.zero.common.R.string.settings_reminder),
+            title = getString(com.zero.common.R.string.settings_reminder_switch_title),
             content = getString(com.zero.common.R.string.settings_notifications_blocked),
             confirmText = getString(com.zero.common.R.string.settings_open_notification_settings),
-            onConfirm = {
-                val settingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
-                } else {
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(Uri.parse("package:${requireContext().packageName}"))
-                }
-                startActivity(settingsIntent)
-            }
-        )
+            onConfirm = { startActivity(notificationSettingsIntent()) }
+        ))
     }
 
-    /**
-     * Android 13+ 通知权限判断
-     */
-    private fun hasNotificationPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true
+    private fun notificationSettingsIntent(): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:${requireContext().packageName}"))
         }
-        return ContextCompat.checkSelfPermission(
-            requireContext(),
-            Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
-    }
 
-    /**
-     * 触发通知权限申请
-     */
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return
-        }
-        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            ToastUtils.showShort(localizedString(com.zero.common.R.string.settings_notification_permission_rationale))
-        }
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
+    // ==================== 记录、关于 ====================
 
-    /**
-     * 喂养单位选择
-     */
-    private fun showFeedingUnitPicker(current: FeedingUnit) {
-        showUnitPicker(
-            title = localizedString(com.zero.common.R.string.settings_unit_feeding_title),
-            options = FeedingUnit.values().toList(),
-            current = current,
-            onSelected = { vm.setFeedingUnit(it) }
-        )
-    }
-
-    /**
-     * 体重单位选择
-     */
-    private fun showWeightUnitPicker(current: WeightUnit) {
-        showUnitPicker(
-            title = localizedString(com.zero.common.R.string.settings_unit_weight_title),
-            options = WeightUnit.values().toList(),
-            current = current,
-            onSelected = { vm.setWeightUnit(it) }
-        )
-    }
-
-    /**
-     * 身高单位选择
-     */
-    private fun showHeightUnitPicker(current: HeightUnit) {
-        showUnitPicker(
-            title = localizedString(com.zero.common.R.string.settings_unit_height_title),
-            options = HeightUnit.values().toList(),
-            current = current,
-            onSelected = { vm.setHeightUnit(it) }
-        )
-    }
-
-    /**
-     * 语言选择
-     */
-    private fun showLanguagePicker(current: LanguageOption) {
-        val options = LanguageOption.values().toList()
-        BabyCareChoiceSheet.show(
+    private fun showUnitsSheet() {
+        showSheet(UnitsSheet.show(
             context = requireContext(),
-            title = localizedString(com.zero.common.R.string.settings_language),
-            options = options.map {
-                ChoiceOption(
-                    value = it,
-                    label = localizedString(it.labelResId)
-                )
-            },
-            selectedValue = current,
-            onSelected = { selected ->
-                if (selected != current) {
-                    vm.setLanguage(selected)
+            state = vm.settingsState.value,
+            onFeeding = vm::setFeedingUnit,
+            onWeight = vm::setWeightUnit,
+            onHeight = vm::setHeightUnit
+        ))
+    }
+
+    /** 开源许可：一句致谢（随语言）+ 许可原文（英文，随安装包提供）。 */
+    private fun showLicenses() {
+        val context = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val notices = withContext(Dispatchers.IO) {
+                LICENSE_ASSETS.joinToString("\n\n") { name ->
+                    runCatching { context.assets.open(name).bufferedReader().use { it.readText().trim() } }.getOrDefault("")
                 }
             }
-        )
+            showSheet(BabyCareTextSheet.show(context, getString(R.string.settings_licenses),
+                getString(R.string.licenses_intro) + "\n\n" + notices))
+        }
     }
 
-    /**
-     * 通用单位选择弹窗
-     */
-    private fun <T> showUnitPicker(
-        title: String,
-        options: List<T>,
-        current: T,
-        onSelected: (T) -> Unit
-    ) where T : Enum<T> {
-        BabyCareChoiceSheet.show(
-            context = requireContext(),
-            title = title,
-            options = options.map { option ->
-                val labelResId = when (option) {
-                    is FeedingUnit -> option.labelResId
-                    is WeightUnit -> option.labelResId
-                    is HeightUnit -> option.labelResId
-                    else -> null
-                }
-                ChoiceOption(
-                    value = option,
-                    label = labelResId?.let { localizedString(it) } ?: ""
-                )
-            },
-            selectedValue = current,
-            onSelected = onSelected
-        )
+    private fun showSheet(handle: BabyCareDialogHandle) {
+        sheet?.dismiss()
+        sheet = handle
     }
 
     /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
     override fun interceptsSystemBack(): Boolean = false
 
     override fun onSystemBackPressed(): Boolean {
-        handleBack()
+        mainVm.navigateBack()
         return true
     }
 
-    private fun handleBack() {
-        mainVm.navigateTo(getReturnTarget())
-    }
-
-    private fun getReturnTarget(): NavTarget {
-        return (mainVm.navTarget.value as? NavTarget.Settings)?.returnTarget ?: NavTarget.Dashboard
-    }
-
-    /**
-     * 数据备份入口
-     */
-    private fun setupBackupRow() {
-        backupRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_backup)
-        backupRow.tvSummary.text = localizedString(com.zero.common.R.string.settings_backup_summary)
-        backupRow.tvSummary.visibility = View.VISIBLE
-        backupRow.tvValue.text = ""
-        backupRow.root.setOnClickListener {
-            mainVm.navigateTo(NavTarget.Backup(returnTarget = NavTarget.Settings(returnTarget = getReturnTarget())))
-        }
-    }
-
-    /**
-     * 统一刷新行文案，保证语言切换后即时更新
-     */
-    private fun bindRowTexts() {
-        binding.tvGeneralTitle.text = localizedString(com.zero.common.R.string.settings_general)
-        binding.tvReminderTitle.text = localizedString(com.zero.common.R.string.settings_reminder)
-        binding.tvAboutTitle.text = localizedString(com.zero.common.R.string.settings_about)
-        binding.tvMoreTitle.text = localizedString(com.zero.common.R.string.settings_more)
-
-        reminderRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_reminder_switch_title)
-        reminderRow.tvSummary.text = localizedString(
-            if (vm.settingsState.value.reminderEnabled &&
-                !ReminderNotifier.canPostNotifications(requireContext()))
-                com.zero.common.R.string.settings_notifications_blocked
-            else com.zero.common.R.string.settings_reminder_switch_summary
-        )
-        reminderRow.tvSummary.visibility = View.VISIBLE
-        feedingUnitRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_unit_feeding_title)
-        weightUnitRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_unit_weight_title)
-        heightUnitRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_unit_height_title)
-        versionRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_about_version)
-        privacyRow.tvTitle.text = localizedString(com.zero.common.R.string.privacy_policy_title)
-        languageRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_language)
-        backupRow.tvTitle.text = localizedString(com.zero.common.R.string.settings_backup)
-        backupRow.tvSummary.text = localizedString(com.zero.common.R.string.settings_backup_summary)
-        backupRow.tvSummary.visibility = View.VISIBLE
-    }
-
-    /**
-     * 使用当前 Fragment context 获取资源，避免全局 App context 绕过 AppCompat 的应用内语言。
-     */
-    private fun localizedString(@StringRes resId: Int, vararg args: Any): String {
-        return if (args.isEmpty()) getString(resId) else getString(resId, *args)
-    }
-
-    override fun onDestroyView() {
-        privacyPopup?.dismiss()
-        privacyPopup = null
-        super.onDestroyView()
-    }
+    /** 选项面板的值：包一层让「跟随宝宝性别」（null）也能参与选中比较。 */
+    private data class ThemeChoice(val color: ThemeManager.ThemeColor?)
 }
+
+private val LICENSE_ASSETS = listOf("licenses/lucide.txt", "licenses/third_party.txt")

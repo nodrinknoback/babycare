@@ -18,6 +18,17 @@ object MMKVKeys {
     const val SETTINGS_WEIGHT_UNIT = "settings_weight_unit"
     const val SETTINGS_HEIGHT_UNIT = "settings_height_unit"
     const val SETTINGS_BACKUP_DEDUP_MINUTES = "settings_backup_dedup_minutes"
+    // 上次成功导出备份的时间（毫秒），设置页和备份页显示「上次导出」
+    const val SETTINGS_BACKUP_LAST_EXPORT_AT = "settings_backup_last_export_at"
+    // App 内深色设置：DarkModeSetting.Mode 的 storeValue，不存在表示跟随系统
+    const val SETTINGS_DARK_MODE = "settings_dark_mode"
+    // 深夜护眼调光：开关（默认开）与起止时刻（一天中的分钟数，默认 20:00–07:00）
+    const val SETTINGS_NIGHT_DIMMING_ENABLED = "settings_night_dimming_enabled"
+    const val SETTINGS_NIGHT_DIMMING_START = "settings_night_dimming_start"
+    const val SETTINGS_NIGHT_DIMMING_END = "settings_night_dimming_end"
+    // 锁屏实时计时（默认开）与「通知和小组件显示名字」（默认关）
+    const val SETTINGS_LIVE_TIMER_ENABLED = "settings_live_timer_enabled"
+    const val SETTINGS_SHOW_NAME_OUTSIDE = "settings_show_name_outside"
     const val SETTINGS_FEEDING_REMINDER_LAST_PREFIX = "settings_feeding_reminder_last_"
     const val SETTINGS_SLEEP_REMINDER_LAST_PREFIX = "settings_sleep_reminder_last_"
     const val SETTINGS_FEEDING_REMINDER_SOURCE_PREFIX = "settings_feeding_reminder_source_"

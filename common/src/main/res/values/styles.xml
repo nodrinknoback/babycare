@@ -352,6 +352,17 @@
         <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
 
+    <!-- 分组下方的说明文字：和组标题同样缩进，二级文字色 -->
+    <style name="Widget.BabyCare.GroupFooter" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingTop">@dimen/group_title_gap</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Label</item>
+        <item name="android:textColor">?attr/colorTextSecondary</item>
+    </style>
+
     <style name="divide_horizontal_line">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">0.5dp</item>
