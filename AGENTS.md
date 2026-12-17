@@ -102,7 +102,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 - 同一含义只有一种选中样式：选中底（`?attr/colorBrandContainer`）配强调字（`?attr/colorBrandForeground`），不用描边表达选中；分组列表和选项面板里的单选在行尾打勾。`?attr/colorBrand` 实色底配 `?attr/colorOnBrand` 文字只给主按钮和保存按钮。
 - 层级用页面底与卡片的底色差、留白和组标题表达，卡片不加描边；0.5dp 分隔线只作装饰；阴影只出现在 `components` 提供的 Dialog、BottomSheet 等浮层上。
 - 页面骨架复用现有组件：Toolbar 用 `BaseToolbar`（二级页面用大标题模式），页面级加载 / 错误 / 空态用 `PageStateView`，列表用 `baby_recyclerview`，独立滚动容器设置 `android:overScrollMode="never"`。
-- UI 改动同时检查浅色 / 深色模式和 4 种主题色；新增可复用的 UI 模式时同步更新 `DESIGN.md` 或 `docs/ui-guidelines.md`。
+- UI 改动同时检查浅色 / 深色模式和 4 种主题色；通用组件、颜色和图标先在 Debug 组件展示页（`app/src/debug` 的 `ComponentShowcaseActivity`）切换核对。新增可复用的 UI 模式时同步更新 `DESIGN.md` 或 `docs/ui-guidelines.md`。
 - 通用 UI 设计工具（如 ui-ux-pro-max）的建议只作参考，与 `DESIGN.md` 不一致时以 `DESIGN.md` 为准。
 
 ## 按需阅读
