@@ -1,278 +1,229 @@
 # BabyCare Android UI 开发规范
 
-本文档是 BabyCare 当前 UI 优化的落地规范。视觉源头以根目录 `DESIGN.md` 为准，Android 资源以 `common` 模块的 theme、color、style、dimen 为准。模块边界、MVVM 分层与多语言流程见 `AGENTS.md`，本文不重复。
+视觉源头是根目录 `DESIGN.md`（颜色、字阶、形状、动效、组件外观）；本文写 Android 上怎么落地：用哪个属性、样式和组件，交互和无障碍怎么做，页面有哪些不能破坏的行为。资源以 `common` 的 theme、color、style、dimen 为准；模块边界、MVVM 分层与多语言流程见 `AGENTS.md`，本文不重复。
 
-当前执行版本为 **Soft Utility 2.0**：在 Soft Care + Data Clarity 基线下，配色必须温暖、活泼、干净，禁止回退到老式糖果图标、脏粉控件底、沉闷灰紫或高饱和旧蓝。
-
-## 产品定位
-
-BabyCare 的产品理念是不可改变且具有最高优先级的基础：记录婴儿生活，服务持续记录婴儿生活习惯的家长，帮助家长理解孩子的喂养、睡眠、排泄、健康与成长规律，并基于记录预测孩子后续可能的活动，从而减轻父母带娃难度，让孩子更健康地成长。不管是交互逻辑还是 UI 设计，都必须首先服务这一理念。
-
-BabyCare 是婴儿生活记录与规律洞察工具，不是装饰型相册应用。所有页面结构、视觉层级、交互反馈和数据表达，都必须优先支持持续记录、规律理解、活动预测、减轻父母带娃难度与健康成长。
-
-核心体验顺序：
-
-1. 持续记录婴儿生活。
-2. 理解今日与近期生活规律。
-3. 预测后续可能活动。
-4. 减轻父母带娃难度并支持健康成长。
+UI 重构期间（`ui-refactor` 分支），页面按 `docs/product-audit-2026-12-15/index.html` 的 P2–P5 逐步迁移，还没迁移的页面仍有旧实现。新写或改动的代码一律按本文，不照抄旧页面。
 
 ## 视觉判断与审查顺序
 
-UI 修改的目标是整屏看起来舒适、协调，信息清楚、操作自然。以下顺序适用于每一个受影响页面：
+UI 修改的目标是整屏舒适、协调，信息清楚，操作自然。每个受影响页面按这个顺序检查：
 
-1. 查看实际完整画面，先确认主任务、信息主次、内容分组、视觉重心、颜色关系和留白是否合理。单个控件和数值要放回所在页面判断。
-2. 针对已经看到的问题调整布局与组件，保留原有清楚、自然的部分。不能从一个局部问题推导全 App 应统一增高、放大、去色或套卡。
-3. 在相同窗口、字号、主题和数据状态下比较修改前后整屏；长页同时检查首屏与后续内容。原型须标明原型，不能当作 Android 实测截图；未查看的页面和状态不得宣称已验证。
-4. 实际检查操作、可读性、大字适配和读屏能力。构建、测试和数值检查用于发现具体问题，不能代替视觉判断；局部合规但整屏失衡时，应继续修正设计。
+1. 先看真实的整屏画面：主任务、信息主次、分组、视觉重心、颜色关系和留白。单个控件和数值放回所在页面判断。
+2. 针对看到的问题调整，保留原本清楚自然的部分；不从一个局部问题推出全 App 统一增高、放大、去色或套卡。
+3. 在相同窗口、字号、主题和数据下对比改前改后的整屏；长页同时看首屏和后面的内容。原型标明是原型，没看过的页面和状态标为「未验证」。
+4. 实际操作，检查可读性、大字号和读屏。构建、测试和数值检查只能发现具体问题，不能代替视觉判断。
 
-尺寸与间距是设计手段，不是视觉质量评分。禁止机械统一输入、选择和操作的高度，也不能为了某个尺寸放大图标、背景或增加空白。规范修订、界面实现和实际验证必须分别如实记录。
+尺寸与间距是设计手段，不是评分：不机械统一输入、选择和操作的高度，不为了凑尺寸放大图标、背景或留白。报告里分别写规范修订、代码实现和实际画面验证。
 
-## 主题规则
+## 主题与颜色
 
-只保留两套宝宝主题：
+`ThemeManager.applyTheme` 在 Activity 创建前先 `setTheme(AppTheme)`，再把主题色 overlay（`ThemeOverlay.BabyCare.Ocean` / `Rose` / `Sage` / `Graphite`）叠上去。主题色全局一个，默认跟随宝宝性别（男孩和性别未知用海蓝，女孩用玫瑰）；设置里的主题色选项在 P2 接入，鼠尾草、石墨两个 overlay 已就位。不新增主题、不开动态取色。
 
-- 男孩主题：`AppTheme.Boy`，可读的海洋蓝。
-- 女孩主题：`AppTheme.Girl`，低饱和花瓣玫瑰色。
+布局只用语义属性取色：
 
-默认主题 `AppTheme` 只作为 Android 样式父主题，不作为第三套宝宝视觉风格设计。未设置宝宝或无法识别性别时，使用男孩主题作为兜底。禁止新增 `Neutral`、`中性主题`、`Default baby theme` 或新的性别颜色分支。
+| 用途 | 属性 |
+|---|---|
+| 页面底 / 卡片、面板 | `?attr/colorBackground` / `?attr/colorSurface` |
+| 填充（分段轨道、圆形图标按钮、未选中 chip、进度槽） | `?attr/colorFill` |
+| 装饰分隔线 / 需要边界的控件描边 | `?attr/colorSeparator` / `?attr/colorControlBorder` |
+| 文字：主 / 二级 / 三级（提示、刻度） | `?attr/colorTextPrimary` / `?attr/colorTextSecondary` / `?attr/colorTextHint` |
+| 主按钮与保存按钮的实色底、上面的白字 | `?attr/colorBrand`、`?attr/colorOnBrand` |
+| 强调文字、文字按钮、选中字 | `?attr/colorBrandForeground` |
+| 选中底、浅色按钮底 | `?attr/colorBrandContainer` |
+| 深色胶囊提示里的动作字 | `?attr/colorBrandInverse` |
+| 危险 / 提醒（`colorError` 指向危险） | `?attr/colorDanger` / `?attr/colorWarning` |
+| 图标着色：中性 / 二级 / 强调 | `?attr/iconColorPrimary` / `?attr/iconColorSecondary` / `?attr/iconColorBrand` |
 
-主题色只用于品牌强调、主操作、选中态和少量视觉提示。喂养、睡眠、排泄、健康、成长、里程碑等业务类型必须使用固定功能色，不能跟随男孩/女孩主题变化。
+- 类别色是固定颜色资源 `@color/category_<类别>`（线条）与 `@color/category_<类别>_bg`（浅底），9 个类别：feeding、sleep、diaper、care、activity、health、growth、milestone、other。只给 `CategoryIconView` 和图表用，代码里通过 `CategoryIconView.Tone` 取，不跟随主题。
+- 光标、选择手柄、文字选中高亮、水波纹和焦点环都由主题映射到品牌色，控件不要单独覆盖。
+- 页面 XML 不写 `#RRGGBB`。需要新颜色时先判断它是中性、主题、类别还是状态，放进 `common` 的 `values/colors.xml` 与 `values-night/colors.xml`，在浅色、深色 × 4 种主题色下都核对；只在一个模式下碰巧对的现有颜色不要复用，新增语义明确的资源。
+- 同一含义只有一种选中样式：`colorBrandContainer` 底 + `colorBrandForeground` 字，选中项加粗；分组列表和选项面板里的单选在行尾打勾。不用描边、底部色条或白字实色块表达选中，未选中的 chip 也不加描边。
 
-主题色必须区分行动色与柔和背景色：
+## 文字、尺寸与形状
 
-- 男孩行动色：`#2A74B8`，按压 / 深色变体：`#1F5F99`，柔和背景：`#D9EAF8` / `#EEF7FE`。
-- 女孩行动色：`#B8526C`，按压 / 深色变体：`#94394F`，柔和背景：`#FADBE1` / `#FFF7F8`。
-- 行动色用于主按钮、保存按钮、选中 Chip、Tab 选中底和关键强调，叠加白色文字时对比度必须不低于 4.5:1。
-- 柔和背景色只能搭配深色文字或用于头像底、浅卡片、轻量状态与普通选中态，禁止承载白字按钮或白字选中控件。
+- 字号只用 `TextAppearance.BabyCare.*`，布局里不写 `android:textSize`；缺层级时扩展 TextAppearance，不新增 `sp_N`。字阶见 `DESIGN.md`「Typography」。
+- 数字用带 `tnum` 的样式（Timer、Display1、Display2），或给 TextView 设 `android:fontFeatureSettings="tnum"`；时间、时长、数量跳动时宽度不变。
+- 二级页面大标题用 `Widget.BabyCare.LargeTitle`，分组标题用 `Widget.BabyCare.GroupTitle`。
+- 尺寸先用 `common/src/main/res/values/dimens.xml` 的语义 dimen：`page_horizontal_padding`、`card_padding`、`group_spacing`、`group_title_gap`、`list_row_min_height`、`record_row_min_height`、`icon_text_gap`、`min_touch_target`、`button_height`、`chip_height`、`separator_width`、`radius_*`、`category_icon_list` / `category_icon_panel` 等。从设计稿还原且没有可复用语义的几何尺寸用 `dp_N`（如 `@dimen/dp_28`）；同一数值在多个页面出现时提为语义 dimen。
+- 形状用 `ShapeAppearance.BabyCare.*` 与 `radius_*`：分段滑块 8、输入与分段轨道 10、分组 16、卡片 22、提示框与胶囊提示 24、面板 28；按钮、chip、头像全圆角。
 
-品牌前景与按钮底必须分开：`colorBrand` 保留为承载白字的主按钮底色；文字、选择控件描边和浅底操作图标使用 `colorBrandForeground`。该前景在浅色模式使用对应 `brand_dark`，在深色模式使用对应 `accent`，以保证普通控件和暖选中底上的文字对比度均不低于 4.5:1。状态卡的深色辅助文字使用 `status_text_secondary`，不能将深色按钮按压色用作状态时长文字。
+## 层级与浮层
 
-## Soft Utility 2.0 色板
+- 普通页面的卡片、列表项、输入区、统计模块不加阴影（不写 `android:elevation`、`translationZ`、非零 `cardElevation`），也不加描边；层级靠页面底与卡片的底色差、留白和组标题。
+- 阴影和遮罩只出现在 `components` 提供的浮层上：`BabyCareSheet` 系列、`BabyCareAlertDialog`、`BabyCareSnackbar`。页面不自建 Dialog、PopupWindow 或带阴影的浮动条；遮罩深浅由 `scrim_sheet`、`scrim_alert` 控制。
+- 浮层不透明，不做背景模糊。顶栏的半透明底和下缘渐隐由 `BaseToolbar` 大标题模式负责，页面不再画顶栏分隔线。
 
-功能色固定，不随男孩 / 女孩主题变化：
+## 组件用法
 
-- 喂养：`feeding_primary #247BA0`，浅底 `feeding_bg #E8F5F7`。
-- 睡眠：`sleep_primary #6E65B7`，浅底 `sleep_bg #F1EEFB`。
-- 排泄：`event_diaper #F59E32`，浅底 `event_diaper_light #FFE9C7`。
-- 健康：`event_health #1FAE9B`，浅底 `event_health_light #D8F4EE`。
-- 成长：`event_growth #5FAE63`，浅底 `event_growth_light #E1F2DF`。
-- 里程碑：`event_milestone #D95C75`，浅底 `event_milestone_light #FCE2E8`。
-- 护理：`event_care #4E9FE6`，活动：`event_activity #9A72E6`，其他：`event_other #73808C`。
+MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件。改了通用组件就打开 Debug 组件展示页核对（见本节末尾）。
 
-喂养与睡眠卡片上的文字使用各自的 `primary_dark` 和 `secondary`，需在对应 `bg` 上满足至少 4.5:1；`primary` 保留用于图标，不能因配色柔和而降低“距上次”和今日总量等辅助信息的可读性。
+### 按钮、开关、chip、加载
 
-记录控件底色固定使用：
+- 按钮四款：`Widget.BabyCare.Button.Filled`（主按钮，一屏最多一个，保存也用它）、`.Tinted`（次要操作）、`.Plain`（文字按钮）、`.Destructive`（破坏性操作）。按钮文字写动词。
+- 圆形图标按钮用 `Widget.BabyCare.Button.Icon`：视觉 34dp，布局宽高写 `@dimen/min_touch_target`（48dp），不要 `wrap_content`，否则会被拉成横向胶囊；必须有 `contentDescription`。
+- 按下缩小回弹：`BabyCareMotion.attachPressFeedback(view)`，用在卡片、记录行这类整块可点的区域，按钮自带水波纹，不再叠加。
+- 开关用 `Widget.BabyCare.Switch`，只放在列表行里，开关与行标题用 `labelFor` 关联，整行可点。
+- 选项 chip 用 `Widget.BabyCare.Chip` + `ChipGroup`（`singleSelection`）。一行放不下时外面包 `DirectionLockHorizontalScrollView` 横滑，不折成多行；横向 RecyclerView 调 `HorizontalNestedScrollTouchDelegate.attachTo`。原理见 `docs/tech/horizontal-nested-scroll-conflict.md`。
+- 加载指示器用 `Widget.BabyCare.Progress`，超过 300ms 才出现（`PageStateView.showLoading(msg, delayMillis)`）。
 
-- `control_surface_default #FFFDFC`：未选中控件、输入框、普通记录控件。
-- `control_surface_selected #FFF3E8`：普通选择控件、按压态和轻量当前态的统一浅暖底。
-- `control_border_default #E3ECEB`：未选中控件和输入框 hairline 边框，统一使用 `@dimen/surface_stroke_width`（0.1dp）。
-- `event_icon_surface #FFF2D9`：通用事件图标承托面。
+### 分段控件
 
-普通选择控件统一采用 **Quiet Selection**：`control_surface_selected` 浅暖底 + 0.1dp 品牌描边 + 品牌文字，不做白字实色块、底部粗色条或多层浅色填充。业务功能色只用于图标、图表和数据语义，不能同时参与选中边框或选中文字。保存按钮和真正主行动按钮例外，继续使用品牌实色底。
+`SegmentedControlView`：`setSegments` 设文字，`setSelectedIndex(index, animate, notify)` 改选中，`onSegmentSelected` 收回调。最多 5 段、等宽、只放文字；切换动画、触感和「单选组」读屏已内置。不要用 RadioGroup 或 TabLayout 拼分段效果。
 
-喂养页的辅食分类和子类型位于喂养类型下方，选中态必须参考上方喂养类型分段控件：`control_surface_selected` 浅暖底、`?attr/colorBrandForeground` 描边、`?attr/colorBrandForeground` 文字。辅食 Chip 文字复用 `selector_radio_text_color`，不得另建一套 `feeding_primary`、业务色描边或固定蓝色选中态，避免同页出现两套状态色。
+### 分组列表与表单行
 
-确认弹窗按钮必须清楚区分主次操作：确认按钮使用 `?attr/colorBrand` 实色底和 `?attr/colorOnBrand` 文字；取消按钮使用 `control_surface_default` 浅底、`control_border_default` 边框、`?attr/colorBrandForeground` 文字，按压态切到 `control_surface_selected` + 品牌前景描边。取消按钮不能做成接近空白或禁用态，也不能在按压态写死旧蓝色。
+- 设置、资料、抽屉、备份等列表用 RecyclerView（`baby_recyclerview`）+ `GroupedInsetDecoration(context, groupKeyOf)`：同一 key 的连续行画成一组，首尾圆角、组间 24dp、分隔线从文字处开始。行背景透明，按压用 `?attr/selectableItemBackground`；数据变化导致首尾行改变时调用 `invalidateItemDecorations()`。
+- 组标题是独立的行，用 `Widget.BabyCare.GroupTitle`。
+- 表单字段用 `FormRowView`：`SELECT` 模式左标签右数值、点开面板编辑；`INPUT` 模式直接输入（`editText` 暴露给页面）。空值显示提示色的 `hint`，错误用 `setError` 写在行下，大字号时标签和值可以纵排。不用假输入框 EditText 或原生 Spinner。
 
-## 层级与阴影
+### 底部面板与提示框
 
-普通页面 View 默认不设计阴影效果。卡片、列表项、输入框、统计模块、记录表单区必须通过背景、边框、留白和标题层级表达结构，不使用 `android:elevation`、`translationZ`、非零 `cardElevation` 或伪阴影色块。
+- 所有面板都继承 `BabyCareSheet`（`BottomSheetDialogFragment`）：子类实现 `hasContent()` 与 `onCreateSheetView()`，用 `bindHeader` 生成「取消 · 标题 · 确定」顶栏，通过 `showIn(context)` 显示。回调只存在内存里，系统重建恢复出来的实例会自己关掉，页面重建后按状态重新弹出。app 模块的页面专属面板也继承它。
+- 面板高度：`Detent.FIT` 按内容高度；`Detent.LARGE` 先停半屏、可上拉到全高，长内容放在面板内的 NestedScrollView 里滚动。
+- 面板里有滚轮、可滚列表等需要竖向拖动的内容时，用 `protectFromSheetDrag(view)` 包起来，手指在上面时面板不跟着下拉，只能拖抓手和顶栏关闭。
+- 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。
+- 时间用 `BabyCareDateTimeSheet.show(context, title, initialTime, mode, minTime, maxTime, …)`。记录时间默认 `DateTimeMode.DAY_CHIP_TIME`（今天、昨天等日期 chip + 时、分两列滚轮）；只选时间用 `TIME`。结束时间用 `minTime` 限制不早于开始，不在确认后再报错。
+- 提示框只给不可逆操作：`BabyCareAlertDialog.showConfirm(…)`，破坏性操作传 `isDestructive = true`，`confirmText` 写明确动词（「删除」「恢复」「放弃」），不写「确定」；纯说明用 `showAlert`。
+- 宽窗口里面板限宽 `picker_sheet_max_width` 居中贴底；面板底色会铺到导航栏后面，页面不要再给面板加底部 padding 色块。
 
-只有 Dialog、BottomSheet、系统浮层等临时覆盖容器允许使用轻量阴影或遮罩，并且应由组件层统一提供。页面 XML 不单独声明阴影。
+### 胶囊提示
 
-`elevationSmall`、`elevationMedium` 等历史 token 保留为兼容入口，但默认值必须为 `0dp`。如果确实需要浮层阴影，先扩展组件层能力，不在业务页面临时加。
+`BabyCareSnackbar.show(anchor, message, actionText, onAction, onDismissed)` 替代 Toast：只有消息时停留 4 秒，带动作时 5 秒，只能有一个动作（「撤销」或「继续计时」）。它出现在导航栏上方，TalkBack 会朗读。延迟提交的删除在 `onDismissed(actionTaken = false)` 时才真正落库。
 
-## 页面层级语言
+### 页面骨架
 
-页面的第一层应表达当前用户正在处理的主任务或同一业务对象。主任务区可以使用整块分组容器承载连续内容，例如统计页中选中某一天的日期、年龄、摘要和时间轴；这类内容属于同一天的事件记录，应保持视觉连续，而不是拆成多张互不相关的卡片。
+- Toolbar 用 `BaseToolbar`。二级页面开大标题模式：布局里放 `Widget.BabyCare.LargeTitle` 的标题和副标题，调用 `bindLargeTitle(largeTitle, scrollingView)`，滚动后收成顶栏居中小标题；页面销毁时由 BaseToolbar 自己解绑。
+- 页面级加载、错误和可恢复空态用 `PageStateView`：`showLoading`、`showMessage`（一个线性图标 + 一句说明 + 一个浅色按钮）、`hide`；页面只按 `UiState` 切换并转发重试事件。
+- 局部失败或需要用户处理的状态用 `StatusBannerView`：`tone` 选 `WARNING` / `DANGER`，`setIcon`、`text`、`setAction`（最多一个动作，如待核对的「核对」）。
 
-洞察区、汇总区和说明区是第二层，应使用独立区块标题和统一 `surface + stroke` 卡片样式。普通 surface / control surface 描边统一引用 `@dimen/surface_stroke_width`（0.1dp）。间距根据内容关系选择已有 token：同组内容紧密，组间分隔清楚，连续内容自然衔接；不把同一间距强制用于所有区块。
+### 类别图标、记录行与计时环
 
-指标块用于承载短数字、状态和类别占比，统一使用浅底、0.1dp 边框、8dp 圆角。图标可以放在浅色承托面内，数字使用业务语义色，说明文字使用弱化文本色，不能用大面积彩色底或阴影制造层级。
+- `CategoryIconView.bind(tone, glyph)`：浅底圆形 + 类别色线条图形；列表里 `category_icon_list`（32dp），面板里 `category_icon_panel`（44dp），图形大小自动切换。旁边必须有类别文字。
+- 首页记录行 `item_dashboard_record_row`：类别图标 + 等高双行（距上次、今日总量）+ 48dp「+」图标按钮。「+」的 `contentDescription` 要带类别名（如「记录尿布」），不能所有行都读「添加」。
+- `TimerRingView`：`setState(state, elapsedMillis)` 切换 `NOT_STARTED`、`RUNNING`、`PAUSED`、`PENDING_SAVE`；`tone` 选类别，`sideLabel` 写侧别。运行时 60 秒走一圈（第 1 分钟长满、第 2 分钟收回，交替进行），暂停变中性灰并停住，待保存画满一圈；数字放不下时自动缩小。系统关闭动画时每秒跳一格，不连续移动。
 
-同一页面优先通过背景分区、边框、留白、标题层级、语义色和状态色建立结构。普通页面卡片、列表项、统计模块和输入区仍然不使用阴影。统计页的“日主区 + 规律洞察区”是该规则的基准样例。
+### Debug 组件展示页
 
-## 图标规则
+debug 包桌面上有「组件展示」入口（`app/src/debug/.../ComponentShowcaseActivity`），列出全部按钮、分段、开关、chip、分组列表、表单行、记录行、类别图标、全部图标、计时环、提示条、页面状态和各类浮层。顶部两排分段切换 4 种主题色和深浅色，也可以用命令直接打开指定组合：
 
-所有结构性图标使用统一线性风格：24dp viewport、2dp stroke、round linecap / linejoin，颜色通过 `?attr/iconColorPrimary`、`?attr/iconColorSecondary`、`?attr/iconColorBrand` 或业务语义色注入。
+```bash
+adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es overlay sage --es night dark
+```
 
-婴儿生活图标需要表达“记录类型”和“状态”，不要做过度卡通化、emoji 化或厚重填充插画。若现有图标是硬编码黑色、红色或与主题不适配，优先重绘为线性矢量图标并使用 token 着色。
+`overlay` 取 `ocean` / `rose` / `sage` / `graphite`，`night` 取 `system` / `light` / `dark`。改通用组件、颜色或图标后，至少在浅色、深色 × 改动涉及的主题色下滚动截图核对；图标网格加载失败会在 logcat 的 `BabyCareShowcase` 里打印数量。
 
-首页快速记录、记录事件大类和事件子类型必须使用同一套线性图标语言。快速记录和事件子类型图标应放在 48dp 左右的浅色圆形承托面内，图标本体使用对应业务语义色；文字默认使用正文/辅助文字色，不用高饱和彩色文字替代信息层级。
+## 图标
 
-应用识别图形使用圆头与襁褓组成的单色线稿，普通桌面图标固定蓝底与暖白前景，不随当前宝宝切换，也不构成新的页面主题。旧版、圆形与自适应图标复用同一矢量标志；自适应前景保留 108dp 画布的外缘动效区，完整轮廓及线帽处于中心直径 66dp 安全圆内。系统主题图标只使用同一轮廓的 alpha，不带背景、网格或阴影；系统启动屏沿用应用图标，不新增启动 Activity 或人为延时。
+- 应用内图标都在 `common/src/main/res/drawable`：`ic_cat_*` 是 9 个类别图标，`ic_sym_*` 是通用符号。新代码只用这两类，旧页面里的老图标随 P2–P5 迁移替换，不再新增引用。
+- 来源是 Lucide 与 Lucide Lab（ISC，`common/src/main/assets/licenses/lucide.txt`），库里没有的婴儿图形按同一网格补画。新增图标时保持 24×24 viewport、`strokeWidth="2"`、`strokeLineCap` 与 `strokeLineJoin` 为 `round`、不填充；路径颜色写 `#FF000000`，文件头注释写明来源图标名。矢量里不写 `?attr/`。
+- 着色交给调用方：`app:tint` / `imageTintList` 用 `?attr/iconColorPrimary`、`?attr/iconColorSecondary`、`?attr/iconColorBrand`；类别图标交给 `CategoryIconView`。导航和设置里的图标不加底、用中性灰。
+- 方向性图标（chevron-left、chevron-right、rotate-ccw 等）加 `android:autoMirrored="true"`。
+- 系统表层图标在 App 主题之外加载，不能靠 tint：通知小图标 `ic_stat_*`、磁贴 `ic_qs_*` 用纯白单色轮廓；快捷方式 `ic_shortcut_*` 把颜色直接写进矢量。提醒通知按类别用 `ic_stat_feeding` / `ic_stat_sleep`。
+- 纯装饰图标 `contentDescription="@null"`；可点击图标必须有描述。界面不用 emoji 当图标。
 
-### 例外：记录页排泄子类卡片
+## 交互
 
-本节仅适用于记录事件页「小便 / 大便 / 混合 / 干净换尿布」四张卡，以 `docs/product-audit-2026-11-06/subtype/event.svg` 的卡片为依据（2026-11-09 确认），优先于上述通用圆底和功能色规则。其他大类、详情字段与时间轴不随此轮变更。
+### 确认与撤销
 
-- 默认字号使用四列、96dp 最小高度；36dp 透明占位中居中放置 28dp 单色线稿，上内距 8dp、图标占位至标签间距 4dp。名称首行对齐，标签至少预留两行；大字与长翻译允许增高，内容无法完整展示时沿用现有自适应减列。
-- 简繁中文卡片将「干净 / 换尿布」按词分行，其他语言沿用自然换行；读屏、时间轴和记录名称仍使用原来的连续文案。
-- 四卡复用同一套专属 `colorDiaperSubtype*` 主题属性：日间蓝色线稿、淡蓝选中底与较深蓝色选中文字，选中使用稿中的 1dp 描边，未选中仍用细边。夜间提供独立值。男孩、女孩主题继承相同四卡色板，保存按钮继续使用各自主题。
-- 四枚 `ic_record_diaper_*` 图标只用于此记录入口，不替换其他页面共用的排泄图标。所有卡片保留原生 checked/selected 语义，选中加粗但图标和文字的位置不变。
+| 操作 | 反馈 |
+|---|---|
+| 瞬时新增（一键尿布等） | 不弹确认；胶囊「撤销」= 删除这条记录 |
+| 删除单条记录 | 不弹确认；胶囊「撤销」= 校验宝宝仍在、没有被备份覆盖后，按原实体快照和原 ID 重新插入，并经 `BabyRecordChangeBus` 刷新提醒与小组件 |
+| 编辑记录 | 不弹确认；胶囊「撤销」= 回滚到编辑前的完整快照 |
+| 计时「结束并保存」 | 胶囊只给「继续计时」：同一事务里确认该宝宝同一计时槽位没被新计时占用，再把记录改回暂停并换新的 sessionId；槽位已占用时不显示这个动作 |
+| 删除宝宝、恢复备份、清除全部数据、放弃进行中的计时 | 必须用提示框确认，破坏性按钮红字 |
 
-## Token 使用
+- 删除入口以长按菜单和编辑页底部为主，避开右边缘返回手势；列表记录同时用 `ViewCompat.addAccessibilityAction` 注册「编辑」「删除」。
+- 离开页面：计时进行中或暂停中直接离开、不弹窗（状态已落库，首页和通知能回来）；新建且没提交的草稿直接离开；编辑历史记录或宝宝资料并且真的改了字段，才弹「放弃修改？」。只是点了 Tab、没改值不算修改。
+- 一键尿布、开始 / 结束计时、保存统一 500ms 防抖 + 提交中锁，防止半夜双击写出重复记录。通知、小组件、磁贴写入 Room 后经 `BabyRecordChangeBus` 和 Room Flow 同步前台页面。
 
-XML 中优先使用语义属性：
+### 时间输入与校验
 
-- 背景：`?attr/colorBackground`、`?attr/colorSurface`、`?attr/colorSurfaceVariant`。
-- 记录控件：`@color/control_surface_default`、`@color/control_surface_selected`、`@color/control_border_default`、`@color/event_icon_surface`。
-- 文本：`?attr/colorTextPrimary`、`?attr/colorTextSecondary`、`?attr/colorTextHint`。
-- 品牌：`?attr/colorBrand`、`?attr/colorBrandForeground`、`?attr/colorBrandLight`、`?attr/colorBrandDark`、`?attr/colorOnBrand`。
-- 图标：`?attr/iconColorPrimary`、`?attr/iconColorSecondary`、`?attr/iconColorBrand`。
-
-禁止在页面 XML 中新增硬编码 `#RRGGBB`。如需新颜色，先判断它是业务功能色还是主题 token，再放入 `common/src/main/res/values` 与 `values-night` 的对应资源文件。
-
-## 字体与字号
-
-统一使用 `TextAppearance.BabyCare.*`：
+- 时间默认「现在」，快捷 chip：现在、5、15、30 分钟前；日期 chip：今天、昨天。精确调整用时、分两列滚轮，不再有秒列。
+- 没有手动改过的时间戳保留原有的秒级精度；编辑不足 1 分钟的计时记录时，不因分钟截断误判「结束早于开始」。
+- 时间输入未完成时不能沿用旧时间戳；原始文本随草稿恢复，保存时定位到出错字段。
+- 校验错误写在字段下方并说明怎么改。ViewModel 指定出错字段，保存时聚焦并滚动到该字段，重复保存仍能定位；改正输入或切换类型后清掉旧错误。左右喂养时长这类相同提示的输入分别关联语义标签，读屏能区分。
 
-- `Display1`：关键统计数字。
-- `Display2`：首页状态时长、卡片内重要数字。
-- `Heading1`：页面内一级区块标题。
-- `Heading2`：卡片标题、表单主分组。
-- `Heading3`：表单子分组。
-- `Body1`：主要正文、主按钮。
-- `Body2`：普通说明、输入内容。
-- `Label`：标签、辅助信息、短说明。
-- `Action`：文字按钮，用于弹窗与底部弹层的取消 / 确认、工具栏文字操作，默认使用 `colorBrandForeground`。
+### 键盘与滚动
 
-不要在布局中直接写 `android:textSize`。确实需要新层级时，先扩展 `TextAppearance.BabyCare.*`。
+- 每个输入框都设 `imeOptions`：中间字段 `actionNext`，单字段或最后一项 `actionDone` 并直接提交。体温、成长、用药等数值小面板打开即聚焦并弹数字键盘。
+- 输入框被键盘遮挡的处理见 `docs/tech/keyboard-safe-scroll.md`；贴底的保存键用 `applyNavigationBarOrImeMargin()`。
+- 滚动到边界不显示发光、拉伸或回弹：Fragment 的滚动容器由 `BaseFragment` 统一关闭；独立滚动容器和面板里的滚动列表写 `android:overScrollMode="never"`。
+- 横向 chip 行和横向列表嵌在纵向页面或面板里时，按上文接方向锁。
 
-## 间距与尺寸
+### 反馈、动效与触感
 
-复用 4dp / 8dp 间距 token，下列值作为常用起点，具体比例需要结合整屏内容判断：
+- 反馈用胶囊提示 + 字段下的行内错误 + 触感，不用 Toast。
+- 动效走 `BabyCareMotion`：`animate` / `springValue` 用预设弹簧（SMOOTH、SNAPPY、QUICK、BOUNCY），系统关闭动画时直接设值；不用固定时长的补间做弹性效果。页面转场用 AndroidX Transition 或 animator 资源，系统预测性返回才能跟手。
+- 触感走 `BabyCareHaptics.perform(view, Moment.X)`，每种触感只用于 `DESIGN.md`「Motion & Micro-interaction」表里的时机。分段控件已内置。
+- 页面切换调用 `MainViewModel.navigateTo(NavTarget.X)`；系统返回由实现 `BackPressHandler` 的页面处理。不自定义边缘滑动返回，顶栏左侧只放向上图标。
 
-- 页面左右边距：手机 16dp，平板 32dp。
-- 页面顶部内容间距：12dp 或 16dp。
-- 区块之间：按分组关系选择间距，避免关联内容断开或无效空白。
-- 卡片内边距：普通 16dp，重点状态卡 20dp。
-- 表单输入：根据文字、标签与输入方式确定高度，同类字段保持协调。
-- 主按钮：与次级操作清楚区分，按内容自适应，不将其高度套用到所有操作。
-- 图标操作：图形和所在操作区比例协调，实际点击自然，相邻操作不易混淆。
+## 无障碍
 
-新增布局优先使用 `common/src/main/res/values/dimens.xml` 中的语义 dimen，同一数值在多个页面出现时提取为语义 dimen。从设计稿还原时，尺寸先映射到语义 dimen；没有可复用语义的设计稿几何尺寸使用同文件中的 `dp_N`（名称即数值，如 `dp_28`）。字号只映射到 `TextAppearance.BabyCare.*`，设计稿字号没有对应层级时扩展 TextAppearance，不新增 `sp_N`。
+- 触控区 ≥48dp；字号跟随系统到 200% 不截断主内容，不全局禁用字体缩放，也不改 DisplayMetrics 让界面整体变小。窄窗口和大字号靠换行与重排适配，可复用 `AdaptiveRowLayout`、`AdaptiveTrailingLayout`。
+- 可点击图标必须有 `contentDescription`；表单标签用 `labelFor` 关联输入；选中项同步原生 checked / selected 状态，局部刷新保留当前焦点。
+- 自绘视图（计时环、分段控件、日历、24 小时作息图、成长曲线、柱状图）用 `ExploreByTouchHelper` 虚拟节点或 `AccessibilityDelegate` 提供语义，例如计时环读作「左侧，8分20秒，进行中」。开始、暂停、保存等状态变化要朗读。
+- 外接键盘和大屏：所有可交互元素和虚拟节点都能用 Tab 与方向键到达，焦点环 2dp `?attr/colorBrand`。
+- 不只靠颜色表达含义：类别同时有图标形状和文字；作息图用横条与竖线区分睡眠和喂奶；选中有对勾或加粗；体温预警图文并呈。
 
-## 页面结构
+## 页面规则
 
-首页 Dashboard：
+### 首页
 
-1. 当前状态卡。
-2. 距上次喂养 / 睡眠。
-3. 下次预测。
-4. 快速记录。
-5. 统计或时间轴入口。
+- 一屏三组：状态卡、最近记录、「今天的记录」入口；只在有第二条并发计时或待核对会话时，在状态卡下展开次级提示条。不加浮动快速记录条，同一入口不出现两次。
+- 两项预测收在状态卡底部的对称双列里，各自按未结束的会话暂停，不能用顶部单一状态代替会话是否存在。有效、区间已过、尚无依据分开呈现；过期判断与剩余量用同一状态快照时间；区间已过时提示以宝宝实际情况为准并补充记录，不把旧区间顺延成新预测。
+- 状态卡时长、总时长与预测剩余量保留小时、分钟精度（首页按分钟刷新，不显示秒），格式见 `DESIGN.md`「Voice & Content Strategy」；「距上次」超过一天时可以显示整天数。
+- 暂停、待保存、待核对必须有文字说明（「已暂停 8:20」「等待保存」「需核对时间」），不能只靠计时图标。
+- 首页没有打开抽屉时不拦截系统返回，让系统预览真实的返回目的地。
 
-记录页：
+### 记录与计时
 
-1. 开始 / 结束时间。
-2. 记录类型。
-3. 数量、时长或详情。
-4. 备注。
-5. 固定底部保存按钮。
+- 计时规则与数据模型见 `docs/timer-rules-and-data-model-proposal-2026-09-20.md`，本节只写界面表现。
+- 点计时控件后等持久状态写入成功，再切换运行 / 暂停的显示。运行时显示有效累计时长；暂停和结束不再增长；结束后显示待保存，没有普通的继续入口。保存或恢复期间禁用重复命令。
+- 保存期间冻结该会话的输入与计时，导航照常；重建或重新进入时先核验提交结果：已提交只清理原会话，未提交恢复完整输入并允许继续，恢复种子不覆盖用户已编辑的草稿。
+- 睡眠主按钮表达「醒了并保存」，计时环支持可选的「夜间醒了 / 再次入睡」。母乳侧别用分段控件，换侧自动分段，左右汇总在计时期间只读。
+- 开始按钮不能把非法的时间输入自动替换成现在；未完成的原始时间输入在重建后保留。
+- 跨日喂养和睡眠在每个实际覆盖日都能从时间轴回看，日历同步标记；午夜结束不标记次日，次数仍归开始日。跨日时间标明原始开始日期，跨年带年份；点开始终编辑同一条原记录，不能把分日统计片段写回原始起止时间。
+- 深夜护眼调光只作用于计时页：降低窗口亮度并叠浅暖滤镜、放大按钮，浅色模式下这一页改用深色资源；不建第三套主题，不重建页面。
 
-记录页的开始 / 结束时间字段使用 `bg_record_time_field`，时间值使用等宽数字特性，开始与结束列的标题均与字段左边界对齐。时间字段右侧使用统一线性 `ic_time` 图标，不使用通用新增图标或实心圆点。不要把结束时间标题右对齐，也不要使用过大的正文样式承载 `MM-dd HH:mm:ss`。
+### 统计
 
-时间选择图标沿用轻量线性风格，操作应便于发现和点击；时间字段按内容自适应高度，日期与时钟的文本 span 从公共 TextAppearance 读取 sp 字号。窄窗或较大系统字号下开始 / 结束字段按实际内容重排，保证输入、日期和秒级时间完整可读。
+- 日历的浏览周 / 月与已选统计日期分开保存，翻页不改变摘要归属；列表回收、记录点异步返回和页面恢复不能把浏览位置拉回选中日。只有日期标记变化时不重绑时间轴和洞察区；宝宝的首个快照未到时显示加载态，不能提前按「没有宝宝」跳转。
+- 恢复前台和系统时间变化时核验日期与时区，查询与展示用同一上下文；刷新保留已选日期和浏览位置。旧时区的异步结果不能覆盖新结果，原始值没变也要刷新日期说明与读屏节点。
+- 月视图首尾补齐的邻月日期同样可点并加载记录标记。记录提交后按宝宝身份刷新统计，用户提前返回统计页也不能停在提交前的摘要、时间轴或日期标记。
+- 自绘日历读 `TextAppearance.BabyCare.*` 的字号。选中日期用选中底 + 强调字，今天兼选中日时用下划线区分；记录点保持弱提示，选中或今天不叠记录点。每个日期有独立读屏节点（完整日期、今天、有记录、选中），支持键盘选择。星期缩写放不下时用当前语言的窄格式。
+- 时间轴的类型标题与结构化详情完整显示，窄窗或大字号时图标和正文纵排；不用单行省略隐藏记录类型。备注可以有限行预览，点开原记录看全文。
+- 统计摘要的数量文字用正文色，类别色只留在对应图标上。
+- 成长曲线按实际可视宽度分桶，保留首尾与每桶按原顺序的极值，缓存绘制 Path，密集数据不逐点画圆；采样只影响绘制，不改变原始记录、最新百分位、统计值和横轴间距。曲线用成长类别色，参考线用分隔线色。
+- 成长百分位曲线按测量次序等距排列（点间距不代表时间），统一说明 P10 / P50 / P90 参考线；展示最近有效测量次数与带年份的日期范围，读屏包含完整日期和百分位，空态清掉曲线和旧描述。
 
-时间输入未完成时不能保留旧时间戳，原始文本应随草稿恢复，保存时定位到错误字段。记录时间选择器允许跨年补记，按当前窗口和公共字体测量日期、时钟分组；窄窗按内容重排，标签完整、数值操作清楚且便于点击。滚轮节点必须暴露选中状态、支持无障碍点击，确认操作始终可达。
+### 设置、资料与备份
 
-计时记录保存期间冻结该会话的输入与计时，保留导航；重建或重新进入时先核验提交结果，已提交只清理原会话，未提交恢复完整输入并允许继续，恢复种子不得覆盖用户已编辑的页面草稿。
+- 设置、资料、备份的行完整显示标题、说明和当前值，不按固定行数省略；窄窗或大字号时尾部值与开关换到下一行，空值不占行。
+- 宝宝资料的标签和值按可用宽度同行或上下排，不省略；生日保留完整日期和时分。生日草稿保存选择时的时间戳，格式化文本只用于显示，系统时区变化后重新渲染当前值与初始基线，不从显示文本反解析时间。
+- 提示框和报告类弹窗按窗口限高，标题与正文在可滚动区域里，按钮始终留在窗口内。多字段详情（标签、数值、长备注）用起始边对齐。
+- 备份导入 / 导出失败用可关闭的完整说明提示框，写明失败原因以及数据是否改变；离开页面或重建只撤下窗口，回来后继续显示，用户关掉才消费这条失败状态。身份匹配有歧义时拒绝合并并保留记录，不能暗中改成覆盖。
+- 隐私政策在设置「关于」组的版本行下方，用可滚动的说明提示框离线显示全文；正文与网页来自同一份多语言 Excel，维护流程见 `docs/privacy/README.md`。
 
-记录事件详情里的字段标签（如“大便性状”“测量部位”“疫苗名称”“备注”）统一使用 `EventDetailFieldLabel`：12sp、`colorTextSecondary`，标签到输入/选项使用 `event_detail_label_option_gap`，相邻字段组使用 `event_detail_field_gap`。字段标签只承担分组说明，输入内容和选项仍使用正文层级，避免标签与可操作选项层级过近。
+## 本地化与数据显示
 
-统计页：
+文案来源与 Excel 生成流程见 `AGENTS.md`「硬约束」。界面相关的补充：
 
-1. 日期选择。
-2. 当日摘要。
-3. 当日时间轴。
-4. 规律洞察标题。
-5. 趋势与结构。
-6. 成长百分位与健康记录。
+- ViewModel、通知等非页面代码用 `LanguageManager.localizedContext` 或 `getAppString` 按当前语言取文案，不缓存旧语言的 Context；页面因语言重建时，已经格式化好的统计状态也要刷新。
+- 数字、时长与时间的格式统一走字符串资源占位符（规则见 `DESIGN.md`「Voice & Content Strategy」），不在 Kotlin 里拼「h」「m」。
+- 展示时的舍入不改变存储精度：没编辑过的数值保留原始值，输入草稿和输入时的单位一起保存，用药单位存稳定代码，不存翻译后的文字。
 
-日期区域优先调整周期标题、前后翻页与“今天”的整体关系：周期与翻页形成平衡的导航组，“今天”清楚但保持次级权重，其背景和边框不应抢占注意。避免左箭头孤立、右侧拥挤、中间留下大量无效空白。下方展开指示器保持轻量，不以放大它代替整个日期区域的视觉调整。
+## 窗口与系统栏
 
-当前实现：周期标题与前后箭头同排成组，“今天”使用无常驻边框的文字操作并保留按压反馈。
+- 页面 edge-to-edge，系统栏、挖孔和键盘由各 View 自己避让（`components/base/SystemBarInsets.kt`）：`BaseToolbar` 自动让出状态栏；贴到屏幕底部的滚动容器、列表与 `PageStateView` 调 `applyNavigationBarPadding()` 并设 `clipToPadding="false"`；贴底的保存键调 `applyNavigationBarOrImeMargin()`。
+- 按当前窗口宽度适配，不按「手机 / 平板」分支：中大窗口用居中的最大宽度内容列，网格按实际可用宽度重算列数，不截断标签；分屏变化时重新排版，不做等比缩放。
 
-## 交互与无障碍
+## 提交前自检
 
-- 可点击操作应容易发现和点击，相邻操作清楚区分；通过实际操作发现误触或难以点中的问题，不从某个尺寸直接推导控件必须增大。
-- 操作间距同时服务分组关系与点击便利，不以统一间距拆散同一操作组或制造无效空白。
-- 图标按钮必须有 `contentDescription`，纯装饰图标使用 `@null`。
-- 表单错误必须出现在相关字段附近，并提供可恢复说明。
-- 事件详情校验由 ViewModel 指定字段，保存时保留字段错误并聚焦、滚动到对应输入；重复保存仍能重新定位，输入更正或切换类型后清除旧反馈。左右喂养时长等相同提示的输入必须分别关联语义标签，填入相同数值后读屏仍可区分。
-- 动效只用于状态变化、进入退出和按压反馈，时长控制在 150-300ms。
-- 滚动到内容边界时不得显示发光、拉伸或回弹到头动画；页面滚动控件统一通过基类设置 `View.OVER_SCROLL_NEVER`，新增独立滚动控件或弹层滚动列表必须显式设置 `android:overScrollMode="never"` 或复用同等组件能力。
-- 尊重系统字体缩放，不能为了布局稳定全局禁用缩放。
-- dp / sp 保留系统密度，不以固定手机设计宽度修改全局 DisplayMetrics；窄窗口通过换行和重排适配，不能靠整体缩小界面影响阅读与操作。Android 14 及以后由系统处理非线性字体缩放。
-- 记录页单选项使用 `WrappingRadioGroup` 按文字宽度换行，保留互斥选择、完整标签和清楚的操作范围；保存按钮按内容增高。摘要配对块使用 `AdaptiveRowLayout` 在窄窗或大字号下按内容重排，不能靠逐字折行挤进固定列数。
-- 日历标题与前后翻页作为同一导航组，“今天”作为次级操作协调放置；不强制标题与导航分行，也不强制所有窗口挤成一行，只在内容确实放不下时重排。星期缩写超出单元格时使用当前语言的窄格式，完整日期读屏描述不变。快速记录与事件子类型按实际可用宽度和字号减少列数，不截断标签。
-- 统计日历的浏览周/月与已选统计日期分别保存，翻页不改变摘要归属；列表回收、记录点异步返回和页面恢复不能把浏览位置拉回选中日。仅日期标记变化时不重绑时间轴和洞察区；宝宝首个快照未到达时显示加载态，不能提前按“无宝宝”跳转。
-- 统计页恢复前台和收到系统时间变化时核验日期与时区，查询及展示使用同一上下文；刷新保留已选日期和日历浏览位置。旧时区的异步结果不能覆盖新结果，即使原始值未变也要刷新日期说明与读屏节点。
-- 月视图首尾补齐周中的邻月日期同样可点击，必须加载其记录标记。记录提交完成后按宝宝身份刷新统计，即使用户已提前返回统计页，也不能停留在提交前的摘要、时间轴或日期标记；刷新保持已选日期与独立浏览位置。
-- 跨日喂养和睡眠在每个实际覆盖日都能从时间轴回看，日历同步标记；午夜结束不标记次日，次数仍归开始日。跨日时间标明原始开始日期，跨年包含年份；窄窗大字允许完整换行，点击始终编辑同一原记录，不能把分日统计片段写回原始起止时间。
-- 时间轴类型标题与结构化详情完整显示，图标和正文复用 `AdaptiveRowLayout` 在窄窗或大字时纵排；默认宽度保留紧凑横排。不能用单行省略隐藏记录类型，也不能把正文长期限制在图标旁的窄列；备注仍可作为有限行数的预览，点开原记录查看全文。
-- 高密度成长曲线按实际可视宽度分桶，保留首尾与每桶按原顺序排列的极值，缓存绘制 Path；密集数据不逐点画圆。采样仅影响绘制，不能改变原始记录、最新百分位、统计值或原索引的横轴间距；数据和尺寸变化时重建缓存。曲线使用 `event_growth`，参考线复用 `control_border_default` 与 `surface_stroke_width`。
-- 成长百分位曲线明确按测量次序等距排列，点间距不代表时间；统一说明 P10/P50/P90 参考线。每项展示最近有效测量次数与带年份日期范围，读屏包含原顺序的完整日期和百分位，空态清空曲线及旧描述；说明采用公共正文字体并随字号增高。
-- 选择类底部弹层在宽窗口中使用 `picker_sheet_max_width` 居中限宽；读屏需获得弹层用途、单选项选中状态，切换选项不能通过重建列表丢失焦点。
-- 单选弹层按当前窗口安全高度限高，选项独立滚动，确认和取消完整显示且便于点击；长选项换行时不能与勾选图标重叠。系统返回统一交给弹窗自身处理链，保留先收键盘、禁止取消及关闭回调语义，不能直接关闭底层窗口而漏掉待确认状态的取消。首页无抽屉时不拦截系统返回，让系统预览真实返回目的地。
-- 设置与备份行完整显示标题、说明和当前值，不以固定行数省略；主文案与尾部值/开关复用 `AdaptiveTrailingLayout`，窄窗或大字号时按内容重排，空值不占额外行。开关操作范围清楚、便于点击，并通过 `labelFor` 与标题关联。
-- 宝宝资料的标签与输入同样按可用宽度同行或上下排布，标签和只读选择值不得省略；生日保留完整日期和时分，输入及选择入口便于操作，并用 `labelFor` 关联。事件子类型同步原生 checked/selected 状态，局部更新保留当前操作节点与焦点。
-- 通用确认/报告弹窗按当前窗口限制高度，标题与正文置于可滚动区域，操作区始终留在窗口内。按钮按完整文字自适应且便于点击，窄窗或大字号时按内容重排，不能让长报告把确认操作推出屏幕。
-- 多字段数据详情通过通用弹窗的正文对齐参数使用起始边对齐，便于连续扫读标签、数值和长备注；标题与按钮保持统一样式。
-- 备份导入/导出执行失败使用可关闭的完整说明弹窗，明确失败原因及数据是否改变；不要用短 Toast 承载长原因。离页或重建只撤下窗口，返回后继续显示，用户关闭当前说明才消费对应失败状态。身份匹配存在歧义时拒绝合并并保留记录，不能暗中切换到覆盖模式。
-- 自绘日历同样读取公共 TextAppearance 的 sp 字号；选中日期使用暖选中底、0.1dp 品牌前景描边与文字，今天兼为选中日时以下划线区分。记录点沿用弱提示层级，选中或今天不叠加记录点；完整日期、今天、有记录及选中状态仍需通过独立无障碍日期节点表达，并支持键盘选择。
-- 统计摘要的数量文字必须在指标块底色上达到 4.5:1；排泄和其他类别使用正文色，业务功能色保留在对应图标上。
-
-## 本地化
-
-文案来源、Excel 生成流程与 sheet 归属见 `AGENTS.md`「硬约束」。以下是与界面相关的补充规则。
-
-ViewModel、通知等非 Activity 路径通过 `LanguageManager.localizedContext` 或 `getAppString` 读取当前应用语言，不缓存旧语言 Context；页面因语言重建时，已格式化的统计状态也须刷新。展示舍入不能改变历史记录的存储精度：未编辑的数值保留原始值，输入草稿与输入时单位一并保存，用药单位使用稳定代码而非翻译文字。
-
-生日选择草稿保存选择时的时间戳，格式化文本仅用于显示；系统时区改变后同步重渲染当前值与初始基线，不能把同一瞬间当成另一生日或误判为用户修改。当前草稿以时间戳作为唯一业务值，不从显示文本重新解析时间。
-
-## 页面状态与布局适配
-
-MVVM 分层、线程与列表约定见 `AGENTS.md`「架构约定」。
-
-- 页面级加载、错误与可恢复空态统一使用 `components` 的 `PageStateView`；页面只根据 `UiState` 切换状态和转发重试事件。
-- Edge-to-edge：页面铺满窗口，系统栏、挖孔和键盘由各 View 自己避让（`components/base/SystemBarInsets.kt`）。`BaseToolbar` 自动让出状态栏；贴到屏幕底部的滚动容器、列表与 `PageStateView` 调用 `applyNavigationBarPadding()`，滚动容器设 `clipToPadding="false"`；贴底的保存键调用 `applyNavigationBarOrImeMargin()`。键盘遮挡见 `docs/tech/keyboard-safe-scroll.md`。
-- 首页默认字号下优先让常见手机首屏容纳完整快速记录入口：卡片内边距、分组间隔与入口比例依据整屏密度和层级调整，保持功能图标风格一致、入口清楚、文字完整。预测的时间与剩余时长按实际字宽决定并排或纵排，依据始终在两者下方。大字号或长内容允许增高滚动，不以截字、缩小点击区域或隐藏预测依据换取首屏高度；状态操作区须避开图标和完整计时文字的最大底边。状态卡时长、总时长与预测剩余量采用短单位但保留小时、分钟精度（首页时钟按分钟更新，不显示秒），仅“距上次”在超过一天时允许显示整天数。
-- 首页两类预测分别根据各自未结束的会话暂停，不能用顶部单一状态代替会话存在性。有效、区间已过、尚无依据分开呈现，过期判断与剩余量使用同一状态快照时间；区间已过时提示以宝宝实际情况为准并补充记录，不能把旧区间顺延成新的预测。
-- XML 页面按当前窗口宽度适配，不以物理“手机/平板”固定分支；中大窗口使用居中最大宽度内容列，网格按实际可用宽度重算，分屏变化不得只做等比缩放。
-
-## 新页面自检
-
-提交前至少确认：
-
-- 已对照受影响页面的实际整屏画面，主次、分组、颜色、对齐与留白合理；局部修正没有损害整体观感。
-- 已明确区分规范或方案修订、代码实现与实际画面验证，未把原型或检查通过当作界面已经改好。
-- 未新增 Neutral / 中性主题。
-- 未在 `app` 中新增通用 color、style、theme。
-- 未给普通 View、卡片、列表项、输入框或统计模块新增阴影。
-- 图标风格统一，未新增 emoji、硬编码黑色图标或卡通填充图标。
-- 未硬编码用户可见字符串。
-- 未硬编码页面专属颜色。
-- 操作清楚且便于点击，没有为了机械统一尺寸而增高控件、扩大图形或增加留白。
-- 深色模式有对应资源。
-- 业务逻辑没有进入 Adapter。
-- 数据访问没有进入 Fragment。
-
-
-## 公共计时交互
-
-计时规则与数据模型见 `docs/timer-rules-and-data-model-proposal-2026-09-20.md`，本节只描述界面表现。
-
-计时控件点击后等待持久状态成功，再切换运行/暂停显示。运行时显示有效累计时长；暂停和结束不再增长，结束后提示等待保存，不提供普通继续入口。正在保存或恢复时禁用重复命令。
-
-睡眠主按钮表达“醒了并保存”，圆形计时入口支持可选的“夜间醒了／再次入睡”。母乳侧别使用已有 Quiet Selection 浅底分段样式，换侧自动分段；左右汇总在计时期间只读，避免与片段矛盾。
-
-未完成记录在工具栏提供明确的“放弃计时”确认；返回不等于放弃。暂停或等待保存必须在首页使用对应文字说明，不能仅用正在计时的图标表达。原始未完成时间输入在重建后保留；开始按钮不能将非法时间自动替换为现在。
-
-## 隐私政策入口
-
-- 设置页“关于”分组在版本行下方提供隐私政策，沿用设置行与首尾圆角，不增加独立视觉体系。
-- 全文使用通用可滚动提示弹窗，正文起始对齐，可离线阅读；销毁 View 时关闭弹窗。
-- 政策正文与网页来自同一多语言 Excel 源数据，含联系方式、备份及健康功能说明；维护流程见 `docs/privacy/README.md`。
+- 看过受影响页面的真实整屏截图，主次、分组、颜色、对齐和留白合理；没看过的页面和状态标为「未验证」。
+- 浅色、深色和 4 种主题色都核对过（至少覆盖改动涉及的组合）；通用组件改动已在 Debug 组件展示页核对。
+- 没有在页面 XML 写 `#RRGGBB`、`android:textSize`、裸 dp 或用户可见的硬编码文本；新颜色同时有 `values` 与 `values-night`。
+- 没有在 `app` 新增通用的 color、style、theme 或图标；没有给普通 View 加阴影或描边。
+- 选中态只有「选中底 + 强调字」一种；类别色只出现在类别图标和图表里。
+- 新增可点击元素满足 48dp 触控区、有读屏描述；自绘视图有虚拟节点。
+- 业务逻辑没有进 Adapter，数据访问没有进 Fragment。
