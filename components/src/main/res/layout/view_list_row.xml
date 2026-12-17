@@ -41,6 +41,15 @@
             android:visibility="gone"
             tools:text="说明文字"
             tools:visibility="visible" />
+
+        <!-- 值在行尾一行放不下（大字号下的时间段等）时改放在标题下面，不在数字中间折行 -->
+        <TextView
+            android:id="@+id/list_row_value_below"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BabyCare.Body1"
+            android:textColor="?attr/colorTextSecondary"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

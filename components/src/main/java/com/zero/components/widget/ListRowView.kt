@@ -41,6 +41,7 @@ class ListRowView @JvmOverloads constructor(
     private val titleView: TextView
     private val subtitleView: TextView
     private val valueView: TextView
+    private val valueBelowView: TextView
     private val chevronView: ImageView
     private val checkView: ImageView
     private val switchView: MaterialSwitch
@@ -89,6 +90,7 @@ class ListRowView @JvmOverloads constructor(
         titleView = findViewById(R.id.list_row_title)
         subtitleView = findViewById(R.id.list_row_subtitle)
         valueView = findViewById(R.id.list_row_value)
+        valueBelowView = findViewById(R.id.list_row_value_below)
         chevronView = findViewById(R.id.list_row_chevron)
         checkView = findViewById(R.id.list_row_check)
         switchView = findViewById(R.id.list_row_switch)
@@ -139,11 +141,19 @@ class ListRowView @JvmOverloads constructor(
             subtitleView.visibility = if (value.isNullOrEmpty()) View.GONE else View.VISIBLE
         }
 
+    /**
+     * 行尾的值。行尾最宽 adaptive_trailing_content_min_width，一行放不下（大字号下的「20:00–07:00」）时
+     * 改放在标题下面整行显示；行尾宽度是固定上限、和行宽无关，所以设值时量一次文字宽度就能决定。
+     */
     var value: CharSequence?
         get() = valueView.text
         set(value) {
             valueView.text = value
-            valueView.visibility = if (value.isNullOrEmpty()) View.GONE else View.VISIBLE
+            valueBelowView.text = value
+            val fitsTrailing = value.isNullOrEmpty() ||
+                valueView.paint.measureText(value, 0, value.length) <= valueView.maxWidth
+            valueView.visibility = if (!value.isNullOrEmpty() && fitsTrailing) View.VISIBLE else View.GONE
+            valueBelowView.visibility = if (!fitsTrailing) View.VISIBLE else View.GONE
         }
 
     fun setIcon(@DrawableRes iconRes: Int) {

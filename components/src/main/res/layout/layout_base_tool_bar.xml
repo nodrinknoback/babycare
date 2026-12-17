@@ -20,17 +20,21 @@
         tools:listitem="@layout/item_toolbar_left_action"
         tools:visibility="visible" />
 
-    <!-- 首页身份入口：宝宝头像 + 名字 + 月龄，点按打开抽屉；首页不用大标题 -->
+    <!-- 首页身份入口：宝宝头像 + 名字 + 月龄，点按打开抽屉；首页不用大标题。
+         高度随字号长高（200% 字号时两行放不进 56dp），平时仍是顶栏高度 -->
     <LinearLayout
         android:id="@+id/llIdentityTitle"
         android:layout_width="0dp"
-        android:layout_height="@dimen/toolbar_height"
+        android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:minWidth="@dimen/min_touch_target"
+        android:minHeight="@dimen/toolbar_height"
         android:orientation="horizontal"
         android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingTop="@dimen/content_gap_small"
         android:paddingEnd="@dimen/content_gap_medium"
+        android:paddingBottom="@dimen/content_gap_small"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/llRightActions"
