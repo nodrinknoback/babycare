@@ -58,7 +58,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 
 | 场景 | 从这里开始 |
 |---|---|
-| 页面切换与返回 | `MainViewModel.navigateTo` / `navigateBack` + `navigation/NavStack`、`PageStackNavigator`、`BackPressHandler`；首页常驻为根，二级页面按需入栈（下层页面 hide 保活）、返回即销毁 |
+| 页面切换与返回 | `MainViewModel.navigateTo` / `navigateBack` + `navigation/NavStack`、`PageStackNavigator`、`BackPressHandler`；首页常驻为根，二级页面按需入栈（下层页面 hide 保活）、返回即销毁；窗口 ≥840dp 抽屉常驻（`layout-w840dp`），侧栏切换走 `openSection` |
 | 首次启动 | `onboarding/OnboardingFlow`：按宝宝列表和通知状态决定根页面（欢迎页 → 添加宝宝 → 打开通知 → 首页），页面自己不跳转 |
 | 喂养 / 睡眠 / 事件记录与计时 | `home/record/SessionCommitCoordinator`（冻结输入、停止、校验、确认、提交）、`PersistentTimerEditor`（页面计时命令）、`babydata/domain/TimerTransitions`（计时快照，Room 中的业务行是唯一计时事实） |
 | 记录写入后的联动 | `home/BabyRecordChangeBus`：刷新首页派生状态并重排提醒；提醒刷新失败不会让已提交的写入报错 |
@@ -74,7 +74,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |
-| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`、长按菜单 `BabyCareActionMenu`）、`base/SystemBarInsets`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
+| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`、长按菜单 `BabyCareActionMenu`）、`base/SystemBarInsets`、外接键盘焦点环 `base/KeyboardFocusRing`、宽窗口两栏 `TwoPaneLayout`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
 
 ## 构建
 

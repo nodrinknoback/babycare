@@ -194,7 +194,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 触控区 ≥48dp；字号跟随系统到 200% 不截断主内容，不全局禁用字体缩放，也不改 DisplayMetrics 让界面整体变小。窄窗口和大字号靠换行与重排适配，可复用 `AdaptiveRowLayout`、`AdaptiveTrailingLayout`；「前面几项靠起始边、最后一项靠末端」放得下就一行、放不下就纵排的，用 `InlineOrStackLayout`。
 - 可点击图标必须有 `contentDescription`；表单标签用 `labelFor` 关联输入；选中项同步原生 checked / selected 状态，局部刷新保留当前焦点。
 - 自绘视图（计时环、分段控件、日历、24 小时作息图、成长曲线、柱状图）用 `ExploreByTouchHelper` 虚拟节点或 `AccessibilityDelegate` 提供语义，例如计时环读作「左侧，8分20秒，进行中」。开始、暂停、保存等状态变化要朗读。
-- 外接键盘和大屏：所有可交互元素和虚拟节点都能用 Tab 与方向键到达，焦点环 2dp `?attr/colorBrand`。
+- 外接键盘和大屏：所有可交互元素和虚拟节点都能用 Tab 与方向键到达，焦点环 2dp `?attr/colorBrand`。标准控件的焦点环由 `components/base/KeyboardFocusRing` 统一画在窗口 overlay 上（离控件 2dp、圆角跟控件走、触摸模式不显示），Activity、BottomSheet、提示框和长按菜单的窗口都已安装，新加别的窗口类型时调用 `KeyboardFocusRing.install`；自绘虚拟节点的控件实现 `DrawsOwnFocusRing`，自己画节点上的焦点环。
 - 不只靠颜色表达含义：类别同时有图标形状和文字；作息图用横条与竖线区分睡眠和喂奶；选中有对勾或加粗；体温预警图文并呈。
 
 ## 页面规则
@@ -210,7 +210,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 ### 首页
 
 - 一屏三组：状态卡、最近记录、「今天的记录」入口；只在有第二条没结束的计时（含 6 种活动 / 护理）时，在状态卡下出现紧凑的计时横条，点按直达对应计时页。不加浮动快速记录条，同一入口不出现两次。
-- 顶部用 `BaseToolbar.showIdentityTitle(name, age, actionLabel)`：头像、名字和月龄，点按打开抽屉；不用大标题，右上不放图标。
+- 顶部用 `BaseToolbar.showIdentityTitle(name, age, actionLabel)`：头像、名字和月龄，点按打开抽屉；不用大标题，右上不放图标。抽屉常驻（≥840dp）时传 `showAvatar = false`、不可点；顶栏和内容列同宽居中（`dashboard_content_max_width`），名字和卡片左边对齐。
 - 状态卡上部：左上状态（「醒着 · 16:12 醒来」「睡着 · 21:40 入睡」「喂奶中 · 左侧」「喂奶 · 已暂停」「睡眠 · 待保存」「喂奶 · 待核对」），右上固定「今日已睡」；中央大号等宽时长；下方全宽主按钮（开始睡觉 / 醒了 / 结束 / 去保存 / 去核对）。点上部主体进对应记录页。暂停、待保存、待核对必须有文字说明，不能只靠数字停住。
 - 大号时长：进行中用原生 `Chronometer` 走秒，基准是扣除暂停后的虚拟起点；暂停、待保存、待核对停在已计时长；醒着和「距上次喂奶」按分钟刷新，数字大、单位用 Body2 小一号，满一天改按天。一条记录都没有时这里换成「记第一次喂奶」按钮。
 - 主按钮在提交中只执行一次，半夜连点不会产生重复记录。「结束 / 醒了」直接保存并给胶囊提示（「已保存 母乳 12分08秒」）；喂奶超过 2 小时、需要核对或时间不合法时不静默保存，改为打开记录页。
@@ -225,6 +225,11 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 三组分组列表：宝宝（切换、行尾铅笔编辑、添加宝宝）、记录（今天、统计、成长）、管理（数据备份、设置），底部一行「数据只保存在这台手机上」。当前宝宝行尾打勾；其他宝宝有计时在进行时显示灰色「计时中」标签，切换前就能看到。当前页面的入口用 `ListRowView.isCurrent`。
 - 点宝宝先关抽屉再切换数据，主题色变化时等抽屉关上后截图淡出重建；切到同一个宝宝只关抽屉。
 - 抽屉打开时系统返回先关抽屉；API 34+ 由 `DrawerPredictiveBack` 让抽屉跟手位移，取消回弹。
+- 窗口宽度 ≥840dp（`layout-w840dp/activity_main.xml`，没有 DrawerLayout，`MainActivity.permanentDrawer`）抽屉常驻左侧 280dp，内容一样，入口行不画箭头：
+  - 选中项按栈里第一层的顶层视图算（从统计打开的记录页仍选中「统计」），不在顶层视图下时选中「今天」。
+  - 点入口用 `MainViewModel.openSection` 替换当前视图，栈里只留「今天」和它；顶层视图用 `showBackUnlessTopLevel` 不显示返回键，从页面里再打开的二级页照常有返回键。系统返回从顶层视图回到「今天」，在「今天」退出。
+  - 当前页面有没保存的修改（`BackPressHandler.interceptsSystemBack()`）时，点入口或换宝宝先交给页面确认「放弃这次修改？」，这一下不切换。换宝宝回到「今天」。
+  - 首次启动的页面（欢迎、添加宝宝、开启通知）不显示侧栏；页面容器起始一侧贴着侧栏，不再加系统栏 inset（`applyHorizontalSystemBarPadding(includeStart = false)`）。
 
 ### 记录与计时
 
@@ -280,6 +285,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 - 构成：喂养方式、尿布两组，每组一条堆叠条加图例行（名称、次数、占比），不只靠颜色。健康卡两行：总次数加不为 0 的分项（「健康 1次 · 体温 1」），有接种时第二行写最近接种日期。观察卡写本周期最长连续睡眠和入睡时刻，再和上一周期的最长一段比（「比上周少 22分」）。
 - 记录行统一用 `item_timeline_row`：类别图标 + 标题（类型和关键数值，完整显示、不省略）+ 时间与详情；跨日记录标明原始开始日期，跨年带年份。点行编辑原记录；长按出 `BabyCareActionMenu`「编辑 / 删除」，删除后胶囊提示可撤销。
 - 换日期、换视图时保留旧内容，标题旁转小圈，不整页转圈；只有首个快照没到时才显示页面级加载。恢复前台和系统时间、时区变化时按新日期重查；记录提交后经 `BabyRecordChangeBus` 刷新当前视图。
+- 页面内容宽度（去掉左右页边距）≥720dp 时左右两栏（`components/widget/TwoPaneLayout`，起始栏 42%），内容列从 520dp 放宽到 1040dp：日视图左边月历和作息条、右边当天时间线；周 / 月 / 年左边 KPI、作息图和柱状图，右边构成、健康和观察；一栏没有内容（年视图）时另一栏占满，不留空栏。按页面自己的宽度判断而不是窗口宽度（常驻侧栏占掉 280dp）；门槛是让起始栏放得下 7 个不窄于 40dp 的日期格，比方案写的 600dp 高。
 - 成长与 WHO 百分位不在统计页，统一走抽屉「成长」。
 
 ### 成长
@@ -340,6 +346,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 
 - 页面 edge-to-edge，系统栏、挖孔和键盘由各 View 自己避让（`components/base/SystemBarInsets.kt`）：`BaseToolbar` 自动让出状态栏；贴到屏幕底部的滚动容器、列表与 `PageStateView` 调 `applyNavigationBarPadding()` 并设 `clipToPadding="false"`；贴底的保存键调 `applyNavigationBarOrImeMargin()`。
 - 按当前窗口宽度适配，不按「手机 / 平板」分支：中大窗口用居中的最大宽度内容列，网格按实际可用宽度重算列数，不截断标签；分屏变化时重新排版，不做等比缩放。
+- 横排、带 `layout_weight` 的容器设 `android:baselineAligned="false"`：默认的基线对齐会先用宽 0 的 UNSPECIFIED 把子 View 量一遍，限宽列（ConstraintLayout `0dp` + `layout_constraintWidth_max`）被量成 0 宽，部分缓存路径下文字就停在那次排版（标题只剩一个字）。自绘控件按 `onSizeChanged` 的实际宽度排版，不在 `onMeasure` 里记住试测宽度。
 
 ## 提交前自检
 
