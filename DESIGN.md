@@ -546,7 +546,7 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 
 ### 启动图标
 
-遵循 Android 自适应图标规范：108dp 画布、16.67% inset、图形在 66dp 安全圆内；`<monochrome>` 层是纯 alpha、无底色无阴影；不按性别与深浅色区分。图形在 `docs/product-audit-2026-12-15/launcher-candidates.html` 的候选中选定后，再从同一轮廓提取 `ic_stat_babycare`、`ic_qs_babycare` 与快捷方式图标。
+遵循 Android 自适应图标规范：108dp 画布、16.67% inset、图形在 66dp 安全圆内；`<monochrome>` 层是纯 alpha、无底色无阴影；不按性别与深浅色区分。图形是 `docs/product-audit-2026-12-15/launcher-candidates.html` 里的候选 C「脚丫」（固定鼠尾草绿底、白色脚印）；`ic_stat_babycare`、`ic_qs_babycare` 与快捷方式图标都从同一轮廓提取。
 
 ## Do's and Don'ts
 
