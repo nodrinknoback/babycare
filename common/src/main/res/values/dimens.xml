@@ -74,4 +74,7 @@
     <dimen name="floating_elevation">6dp</dimen>
     <dimen name="segmented_height">40dp</dimen>
     <dimen name="toolbar_fade_height">16dp</dimen>
+    <!-- 计时环：默认直径与圆环粗细 -->
+    <dimen name="timer_ring_size">240dp</dimen>
+    <dimen name="timer_ring_stroke">8dp</dimen>
 </resources>
