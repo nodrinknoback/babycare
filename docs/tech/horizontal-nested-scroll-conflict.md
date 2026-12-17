@@ -4,6 +4,8 @@
 
 记录事件页面中，事件类型大类使用横向 `RecyclerView`，外层页面使用纵向 `NestedScrollView`。用户在事件类型区域横向滑动时，如果手势里同时包含 `dx` 和 `dy`，外层纵向容器容易提前拦截，导致横向滚动不灵敏。
 
+UI 重构后，同样的问题出现在记录页和底部面板里一行放不下的 chip（喂养方式、辅食大类、日期时间面板的日期 chip）：它们包在 `HorizontalScrollView` 里，外层是页面或面板的纵向滚动。
+
 这是 Android 触摸分发中的常见问题：子 View 需要横向滑动，父 View 需要纵向滑动，两者在同一条手势链上竞争事件所有权。
 
 ## 现象
@@ -62,11 +64,17 @@ Android 官方文档对这类问题给出两个关键机制：
 
 ## 当前落地实现
 
-新增通用组件：
+方向判断写在 `HorizontalNestedScrollTouchDelegate.DirectionLock` 里，它只依赖一个可横滑的 `View`，有两种接法：
 
-```text
-components/src/main/java/com/zero/components/touch/HorizontalNestedScrollTouchDelegate.kt
-```
+| 横滑内容 | 接法 |
+|---|---|
+| 横向 `RecyclerView` | `HorizontalNestedScrollTouchDelegate.attachTo(recyclerView)`，通过 `OnItemTouchListener` 旁听事件 |
+| 一行 chip | 布局里直接用 `com.zero.components.touch.DirectionLockHorizontalScrollView` 包住 `ChipGroup`，不用写代码 |
+| 其他自定义的可横滑 View | 在自己的 `dispatchTouchEvent` 里把事件交给 `DirectionLock.onTouchEvent`；`isVerticalLocked` 为 true 时不再开始横向拖动，写法参考 `DirectionLockHorizontalScrollView` |
+
+普通 View 拿不到发给子 View 的事件，所以不能像 RecyclerView 那样从外面挂监听，只能由横滑容器自己在分发入口转交。
+
+`DirectionLockHorizontalScrollView` 默认关闭滚动条和边缘回弹、`clipToPadding=false`；判成纵向后在 `onInterceptTouchEvent` 返回 false、吞掉 `ACTION_MOVE`，等外层滚动容器拦截后收到 `ACTION_CANCEL`。
 
 记录事件页面接入：
 
@@ -74,7 +82,7 @@ components/src/main/java/com/zero/components/touch/HorizontalNestedScrollTouchDe
 HorizontalNestedScrollTouchDelegate.attachTo(binding.rvCategory)
 ```
 
-核心实现点如下。
+核心实现点如下（代码以 RecyclerView 为例，`DirectionLock` 对任意 View 相同）。
 
 ### 1. 使用 RecyclerView.OnItemTouchListener
 
@@ -158,7 +166,11 @@ val canScrollHorizontally = recyclerView.canScrollForDrag(deltaX)
 ## 当前相关文件
 
 - `components/src/main/java/com/zero/components/touch/HorizontalNestedScrollTouchDelegate.kt`
-  - 通用横向子列表与纵向父容器冲突处理。
+  - 通用横向子列表与纵向父容器冲突处理；`DirectionLock` 可挂在任意可横滑的 View 上。
+- `components/src/main/java/com/zero/components/touch/DirectionLockHorizontalScrollView.kt`
+  - 接好方向锁的横滑容器，用来包一行 chip。
+- `components/src/main/res/layout/sheet_babycare_date_time.xml`
+  - 日期时间面板的日期 chip 行使用它。
 - `app/src/main/java/com/zero/babycare/home/record/event/EventRecordFragment.kt`
   - 记录事件页 `rvCategory` 接入该 delegate。
 - `app/src/main/res/layout/fragment_event_record.xml`
@@ -208,10 +220,6 @@ val canScrollHorizontally = recyclerView.canScrollForDrag(deltaX)
 
 ## 后续扩展建议
 
-如果其他页面也出现横向列表与纵向页面冲突，应优先复用：
+如果其他页面也出现横向内容与纵向页面冲突，按上面的表格复用：横向列表用 `attachTo`，chip 行用 `DirectionLockHorizontalScrollView`。
 
-```kotlin
-HorizontalNestedScrollTouchDelegate.attachTo(recyclerView)
-```
-
-不要在业务页面重复写 `setOnTouchListener`。如果后续要支持更多容器类型，应扩展 `components` 中的通用 delegate，而不是在 `app` 模块分叉实现。
+不要在业务页面重复写 `setOnTouchListener`。如果后续要支持更多容器类型，应在 `components` 里基于 `DirectionLock` 扩展，而不是在 `app` 模块分叉实现。
