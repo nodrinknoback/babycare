@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug 组件展示页：开发者标签直接写在这里，不进多语言表，正式包不包含 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorBackground"
+    android:orientation="vertical"
+    tools:ignore="HardcodedText">
+
+    <com.zero.components.widget.BaseToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/group_spacing">
+
+            <TextView
+                android:id="@+id/tvLargeTitle"
+                style="@style/Widget.BabyCare.LargeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="组件展示" />
+
+            <!-- 主题色与深浅色 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="主题色 · 深浅色" />
+
+            <com.zero.components.widget.SegmentedControlView
+                android:id="@+id/segTheme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginEnd="@dimen/page_horizontal_padding" />
+
+            <com.zero.components.widget.SegmentedControlView
+                android:id="@+id/segNight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:layout_marginEnd="@dimen/page_horizontal_padding" />
+
+            <!-- 按钮四款 + 危险 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="按钮" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding">
+
+                <com.google.android.material.button.MaterialButton
+                    style="@style/Widget.BabyCare.Button.Filled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="开始睡觉" />
+
+                <com.google.android.material.button.MaterialButton
+                    style="@style/Widget.BabyCare.Button.Tinted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_gap_medium"
+                    android:text="补记一条" />
+
+                <com.google.android.material.button.MaterialButton
+                    style="@style/Widget.BabyCare.Button.Destructive"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_gap_medium"
+                    android:text="删除记录" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_gap_medium"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Widget.BabyCare.Button.Plain"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="文字按钮" />
+
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Widget.BabyCare.Button.Icon"
+                        android:layout_width="@dimen/min_touch_target"
+                        android:layout_height="@dimen/min_touch_target"
+                        android:contentDescription="添加"
+                        app:icon="@drawable/ic_sym_plus" />
+
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Widget.BabyCare.Button.Icon"
+                        android:layout_width="@dimen/min_touch_target"
+                        android:layout_height="@dimen/min_touch_target"
+                        android:contentDescription="编辑"
+                        app:icon="@drawable/ic_sym_pencil" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Widget.BabyCare.Button.Filled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:enabled="false"
+                        android:text="不可用" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 分段、开关、chip、加载 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="分段 · 开关 · chip · 加载" />
+
+            <com.zero.components.widget.SegmentedControlView
+                android:id="@+id/segSample"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginEnd="@dimen/page_horizontal_padding" />
+
+            <LinearLayout
+                android:id="@+id/switchCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:layout_marginEnd="@dimen/page_horizontal_padding"
+                android:orientation="vertical">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="@dimen/list_row_min_height"
+                    android:paddingStart="@dimen/page_horizontal_padding"
+                    android:paddingEnd="@dimen/page_horizontal_padding"
+                    android:text="记录提醒"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/list_row_min_height"
+                    android:paddingStart="@dimen/page_horizontal_padding"
+                    android:paddingEnd="@dimen/page_horizontal_padding"
+                    android:text="深夜护眼"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:enabled="false"
+                    android:minHeight="@dimen/list_row_min_height"
+                    android:paddingStart="@dimen/page_horizontal_padding"
+                    android:paddingEnd="@dimen/page_horizontal_padding"
+                    android:text="不可用（已开）"
+                    android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
+            </LinearLayout>
+
+            <com.zero.components.touch.DirectionLockHorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="@dimen/content_gap_medium"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+            </com.zero.components.touch.DirectionLockHorizontalScrollView>
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                style="@style/Widget.BabyCare.Progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:indeterminate="true" />
+
+            <!-- 字阶与颜色（代码生成） -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="字阶" />
+
+            <LinearLayout
+                android:id="@+id/typeContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding" />
+
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="颜色" />
+
+            <LinearLayout
+                android:id="@+id/colorContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding" />
+
+            <!-- 分组列表、表单行、首页记录行 -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/groupedList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
+
+            <!-- 类别图标与图标库 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="类别图标（列表 32dp / 面板 44dp）" />
+
+            <LinearLayout
+                android:id="@+id/categoryContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding" />
+
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="应用内图标 ic_cat / ic_sym（tint 为一级文字色）" />
+
+            <GridLayout
+                android:id="@+id/iconGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="8"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding" />
+
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="系统表层图标 ic_stat（纯白，模拟通知栏）" />
+
+            <LinearLayout
+                android:id="@+id/statusIconRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginEnd="@dimen/page_horizontal_padding"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/content_gap_large" />
+
+            <!-- 计时环与待核对提示条 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="计时环：未开始 · 进行中 / 已暂停 · 待保存" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding">
+
+                <com.zero.components.widget.TimerRingView
+                    android:id="@+id/ringNotStarted"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <com.zero.components.widget.TimerRingView
+                    android:id="@+id/ringRunning"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/content_gap_large"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding">
+
+                <com.zero.components.widget.TimerRingView
+                    android:id="@+id/ringPaused"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <com.zero.components.widget.TimerRingView
+                    android:id="@+id/ringPending"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/content_gap_large"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <com.zero.components.widget.StatusBannerView
+                android:id="@+id/reviewBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:layout_marginEnd="@dimen/page_horizontal_padding"
+                app:bannerTone="warning" />
+
+            <!-- 页面状态 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="页面状态（出错）" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/timer_ring_size"
+                android:layout_marginStart="@dimen/page_horizontal_padding"
+                android:layout_marginEnd="@dimen/page_horizontal_padding">
+
+                <com.zero.components.widget.PageStateView
+                    android:id="@+id/pageState"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+            <!-- 浮层 -->
+            <TextView
+                style="@style/Widget.BabyCare.GroupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:text="面板 · 提示框 · 胶囊提示" />
+
+            <LinearLayout
+                android:id="@+id/overlayButtons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

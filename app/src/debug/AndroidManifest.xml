@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只在 debug 构建合并：组件展示页，桌面多一个「组件展示」入口，正式包不包含 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <activity
+            android:name=".debug.ComponentShowcaseActivity"
+            android:exported="true"
+            android:label="组件展示"
+            android:taskAffinity="com.zero.babycare.showcase"
+            tools:ignore="HardcodedText">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
