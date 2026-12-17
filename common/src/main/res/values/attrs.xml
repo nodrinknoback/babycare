@@ -2,15 +2,17 @@
 <resources>
     <!--
         语义颜色属性：浅色 / 深色的值来自 colors.xml，在 styles.xml 的 Base.AppTheme 里映射；
-        主题色相关的 5 个属性由 ThemeOverlay.BabyCare.Ocean / Rose / Sage / Graphite 覆盖。布局只用 ?attr/ 引用。
+        主题色相关的 6 个属性由 ThemeOverlay.BabyCare.Ocean / Rose / Sage / Graphite 覆盖。布局只用 ?attr/ 引用。
     -->
 
-    <!-- 主题色：按钮底、强调字、选中底（选中态 = 选中底 + 强调字）、文字选中高亮、按压水波纹 -->
+    <!-- 主题色：按钮底、强调字、选中底（选中态 = 选中底 + 强调字）、文字选中高亮、按压水波纹、深色浮层上的强调字 -->
     <attr name="colorBrand" format="color"/>
     <attr name="colorBrandForeground" format="color"/>
     <attr name="colorBrandContainer" format="color"/>
     <attr name="colorBrandHighlight" format="color"/>
     <attr name="colorBrandRipple" format="color"/>
+    <!-- 深色浮层（胶囊提示）上的强调字，两种模式同值 -->
+    <attr name="colorBrandInverse" format="color"/>
     <attr name="colorOnBrand" format="color"/>
 
     <!-- 中性色：页面底、卡片 / 分组、填充、分隔线（只作装饰）、控件描边（未选中的单选、输入框） -->

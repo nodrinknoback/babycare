@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 开关滑块：32dp 方框里 26dp 白圆，四周留 3dp；浅色模式加一圈淡描边，免得白滑块融进浅灰轨道。大小不随状态变化 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="32dp"
+        android:height="32dp">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:width="26dp"
+        android:height="26dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/switch_thumb" />
+            <stroke
+                android:width="0.5dp"
+                android:color="@color/switch_thumb_stroke" />
+        </shape>
+    </item>
+</layer-list>

@@ -22,31 +22,35 @@
     <color name="status_danger">#D70015</color>
     <color name="status_warning">#B25000</color>
 
-    <!-- 主题色：按钮底、强调字、选中底；highlight 是文字选中高亮（按钮色 30%），ripple 是按压水波纹 -->
+    <!-- 主题色：按钮底、强调字、选中底；highlight 是文字选中高亮（按钮色 30%），ripple 是按压水波纹，inverse 是深色浮层上的强调字 -->
     <!-- 海蓝（男孩和性别未知的默认） -->
     <color name="theme_ocean_brand">#2A74B8</color>
     <color name="theme_ocean_foreground">#1F5F99</color>
     <color name="theme_ocean_container">#D9EAF8</color>
     <color name="theme_ocean_highlight">#4D2A74B8</color>
     <color name="theme_ocean_ripple">#292A74B8</color>
+    <color name="theme_ocean_inverse">#86C5F4</color>
     <!-- 玫瑰（女孩的默认） -->
     <color name="theme_rose_brand">#B8526C</color>
     <color name="theme_rose_foreground">#94394F</color>
     <color name="theme_rose_container">#FADBE1</color>
     <color name="theme_rose_highlight">#4DB8526C</color>
     <color name="theme_rose_ripple">#29B8526C</color>
+    <color name="theme_rose_inverse">#F0AFC0</color>
     <!-- 鼠尾草 -->
     <color name="theme_sage_brand">#4A7361</color>
     <color name="theme_sage_foreground">#3A5C4D</color>
     <color name="theme_sage_container">#DCEBE3</color>
     <color name="theme_sage_highlight">#4D4A7361</color>
     <color name="theme_sage_ripple">#294A7361</color>
+    <color name="theme_sage_inverse">#A9D1BC</color>
     <!-- 石墨 -->
     <color name="theme_graphite_brand">#4B5563</color>
     <color name="theme_graphite_foreground">#374151</color>
     <color name="theme_graphite_container">#E3E6EB</color>
     <color name="theme_graphite_highlight">#4D4B5563</color>
     <color name="theme_graphite_ripple">#294B5563</color>
+    <color name="theme_graphite_inverse">#C9CFD8</color>
 
     <!-- 类别色：只画线条图标和图表；_bg 是图标的浅底圆。不随主题色变化，也不做 harmonize -->
     <!-- 喂养 -->
@@ -73,11 +77,21 @@
     <!-- 里程碑 -->
     <color name="category_milestone">#9E7600</color>
     <color name="category_milestone_bg">#FDF5DC</color>
-    <!-- 其他 -->
+    <!-- 其他（类别） -->
     <color name="category_other">#6C6C74</color>
     <color name="category_other_bg">#EEEEF0</color>
 
+    <!-- 浮层：胶囊提示的深色胶囊与文字；分段控件滑块；开关滑块（两种模式都是白色） -->
+    <color name="toast_background">#2C2C2E</color>
+    <color name="toast_text">#F5F5F7</color>
+    <color name="segment_thumb">#FFFFFF</color>
+    <color name="switch_thumb">#FFFFFF</color>
+    <color name="switch_thumb_stroke">#1F000000</color>
+    <color name="floating_shadow">#1F000000</color>
+
     <!-- 其他 -->
     <color name="on_brand">#FFFFFF</color>
+    <!-- 主题色实底、深色胶囊上的按压水波纹 -->
+    <color name="ripple_on_brand">#33FFFFFF</color>
     <color name="drawer_scrim">#6610181A</color>
 </resources>

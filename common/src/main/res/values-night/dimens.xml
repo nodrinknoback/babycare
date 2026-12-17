@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式浮层遮罩更深，压住纯黑背景上的内容 -->
+    <item name="scrim_sheet" format="float" type="dimen">0.45</item>
+    <item name="scrim_alert" format="float" type="dimen">0.48</item>
+</resources>

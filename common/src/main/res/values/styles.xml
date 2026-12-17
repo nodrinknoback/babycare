@@ -13,12 +13,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/neutral_page</item>
 
-        <!-- 主题色默认海蓝；ThemeOverlay.BabyCare.* 覆盖这 5 个属性 -->
+        <!-- 主题色默认海蓝；ThemeOverlay.BabyCare.* 覆盖这 6 个属性 -->
         <item name="colorBrand">@color/theme_ocean_brand</item>
         <item name="colorBrandForeground">@color/theme_ocean_foreground</item>
         <item name="colorBrandContainer">@color/theme_ocean_container</item>
         <item name="colorBrandHighlight">@color/theme_ocean_highlight</item>
         <item name="colorBrandRipple">@color/theme_ocean_ripple</item>
+        <item name="colorBrandInverse">@color/theme_ocean_inverse</item>
         <item name="colorOnBrand">@color/on_brand</item>
 
         <!-- 中性色与文字 -->
@@ -94,12 +95,15 @@
         <item name="materialButtonStyle">@style/Widget.BabyCare.Button</item>
         <item name="radioButtonStyle">@style/Widget.BabyCare.RadioButton</item>
         <item name="checkboxStyle">@style/Widget.BabyCare.CheckBox</item>
-        <item name="switchStyle">@style/Widget.BabyCare.Switch</item>
+        <item name="switchStyle">@style/Widget.BabyCare.Switch.Legacy</item>
+        <item name="materialSwitchStyle">@style/Widget.BabyCare.Switch</item>
         <item name="materialCardViewStyle">@style/Widget.BabyCare.CardView</item>
         <item name="drawerLayoutStyle">@style/Widget.BabyCare.DrawerLayout</item>
         <item name="chipStyle">@style/Widget.BabyCare.Chip</item>
         <item name="snackbarStyle">@style/Widget.BabyCare.Snackbar</item>
-        <item name="circularProgressIndicatorStyle">@style/Widget.BabyCare.CircularProgressIndicator</item>
+        <item name="snackbarTextViewStyle">@style/Widget.BabyCare.Snackbar.TextView</item>
+        <item name="snackbarButtonStyle">@style/Widget.BabyCare.Snackbar.Button</item>
+        <item name="circularProgressIndicatorStyle">@style/Widget.BabyCare.Progress</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.BabyCare.BottomSheetDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BabyCare.Alert</item>
         <item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb_vertical</item>
@@ -111,48 +115,182 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <!-- ===================== 组件默认样式 ===================== -->
-    <!-- 现有页面在用的组件先沿用 MaterialComponents 外观，P1 再按新规范重做 -->
-    <style name="Widget.BabyCare.Button" parent="Widget.MaterialComponents.Button" />
+    <!-- ===================== 组件样式 ===================== -->
+    <!-- MDC 只当引擎，外观都在这里：颜色走语义属性，形状、间距走 common 的 dimen。用法见 docs/ui-guidelines.md -->
+
+    <!-- 按钮：主按钮胶囊（主题色底白字）。主题默认的 MaterialButton 就是主按钮 -->
+    <style name="Widget.BabyCare.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/button_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/button_horizontal_padding</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Action</item>
+        <item name="android:textColor">@color/button_filled_content</item>
+        <item name="iconTint">@color/button_filled_content</item>
+        <item name="backgroundTint">@color/button_filled_background</item>
+        <item name="rippleColor">@color/ripple_on_brand</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Capsule</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Widget.BabyCare.Button.Filled" />
+    <!-- 次按钮：选中底 + 强调字 -->
+    <style name="Widget.BabyCare.Button.Tinted">
+        <item name="android:textColor">@color/button_accent_content</item>
+        <item name="iconTint">@color/button_accent_content</item>
+        <item name="backgroundTint">@color/button_tinted_background</item>
+        <item name="rippleColor">?attr/colorBrandRipple</item>
+    </style>
+    <!-- 文字按钮：无底，强调字；触控区仍保证 48dp -->
+    <style name="Widget.BabyCare.Button.Plain" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:minWidth">@dimen/min_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/content_gap_large</item>
+        <item name="android:paddingEnd">@dimen/content_gap_large</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Action</item>
+        <item name="android:textColor">@color/button_accent_content</item>
+        <item name="iconTint">@color/button_accent_content</item>
+        <item name="rippleColor">?attr/colorBrandRipple</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Capsule</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+    </style>
+    <!-- 圆形图标按钮：34dp 填充色圆，四周 7dp inset 让触控区到 48dp；布局里宽高写 48dp -->
+    <style name="Widget.BabyCare.Button.Icon" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">@dimen/min_touch_target</item>
+        <item name="android:layout_height">@dimen/min_touch_target</item>
+        <item name="android:minWidth">@dimen/min_touch_target</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:insetLeft">7dp</item>
+        <item name="android:insetRight">7dp</item>
+        <item name="android:insetTop">7dp</item>
+        <item name="android:insetBottom">7dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">@dimen/icon_button_glyph_size</item>
+        <item name="iconTint">@color/button_icon_content</item>
+        <item name="backgroundTint">?attr/colorFill</item>
+        <item name="rippleColor">?attr/colorBrandRipple</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Capsule</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+    </style>
+    <!-- 破坏性操作（删除）：填充色底 + 危险色字，只出现在确认框和编辑页底部 -->
+    <style name="Widget.BabyCare.Button.Destructive">
+        <item name="android:textColor">?attr/colorDanger</item>
+        <item name="iconTint">?attr/colorDanger</item>
+        <item name="backgroundTint">?attr/colorFill</item>
+        <item name="rippleColor">?attr/colorBrandRipple</item>
+    </style>
+
+    <!-- 开关：MaterialSwitch，轨道开为主题色、关为填充色，白色圆滑块大小不变 -->
+    <style name="Widget.BabyCare.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="android:thumb">@drawable/switch_thumb_babycare</item>
+        <item name="track">@drawable/switch_track_babycare</item>
+        <item name="thumbTint">@null</item>
+        <item name="trackTint">@color/switch_track</item>
+        <item name="trackDecoration">@null</item>
+        <item name="thumbIcon">@null</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body1</item>
+    </style>
+    <!-- 旧页面的 SwitchCompat 先保留原外观，P2 起换成 MaterialSwitch -->
+    <style name="Widget.BabyCare.Switch.Legacy" parent="Widget.MaterialComponents.CompoundButton.Switch" />
+
     <style name="Widget.BabyCare.RadioButton" parent="Widget.MaterialComponents.CompoundButton.RadioButton" />
     <style name="Widget.BabyCare.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox" />
-    <style name="Widget.BabyCare.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch" />
     <style name="Widget.BabyCare.CardView" parent="Widget.MaterialComponents.CardView" />
     <!-- DrawerLayout 不设样式时阴影高度是 10dp；M3 样式会降到 1dp，这里保持原样 -->
     <style name="Widget.BabyCare.DrawerLayout" parent="android:Widget">
         <item name="elevation">10dp</item>
     </style>
-    <!-- 现有页面还没用到的组件直接以 M3 为底 -->
-    <style name="Widget.BabyCare.Chip" parent="Widget.Material3.Chip.Filter" />
-    <style name="Widget.BabyCare.Snackbar" parent="Widget.Material3.Snackbar" />
-    <style name="Widget.BabyCare.CircularProgressIndicator" parent="Widget.Material3.CircularProgressIndicator" />
 
-    <!-- 底部面板：顶部 24dp 圆角、表层底色，平板上限宽 560dp 居中；遮罩深度沿用旧弹层，P1 再按新规范调整 -->
+    <!-- 选项 chip：胶囊，选中为选中底 + 强调字，不显示对勾也不描边；触控区由 MDC 补到 48dp -->
+    <style name="Widget.BabyCare.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_background</item>
+        <item name="android:textColor">@color/chip_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body2</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipMinHeight">@dimen/chip_height</item>
+        <item name="chipStartPadding">0dp</item>
+        <item name="chipEndPadding">0dp</item>
+        <item name="textStartPadding">@dimen/chip_horizontal_padding</item>
+        <item name="textEndPadding">@dimen/chip_horizontal_padding</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipIconVisible">false</item>
+        <item name="rippleColor">?attr/colorBrandRipple</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Capsule</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- 加载指示器：主题色圆环，超过 300ms 才显示（用 show()/hide() 控制） -->
+    <style name="Widget.BabyCare.Progress" parent="Widget.Material3.CircularProgressIndicator">
+        <item name="indicatorColor">?attr/colorBrand</item>
+        <item name="trackColor">@android:color/transparent</item>
+        <item name="indicatorSize">28dp</item>
+        <item name="trackThickness">3dp</item>
+        <item name="trackCornerRadius">1.5dp</item>
+        <item name="showDelay">300</item>
+        <item name="minHideDelay">400</item>
+        <item name="android:indeterminate">true</item>
+    </style>
+
+    <!-- 胶囊提示：深色胶囊 + 一个动作，停留 4–5 秒，见 BabyCareSnackbar -->
+    <style name="Widget.BabyCare.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="backgroundTint">@color/toast_background</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Toast</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="android:layout_margin">@dimen/page_horizontal_padding</item>
+        <item name="elevation">@dimen/floating_elevation</item>
+        <item name="actionTextColorAlpha">1</item>
+    </style>
+    <style name="Widget.BabyCare.Snackbar.TextView" parent="Widget.Material3.Snackbar.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body2</item>
+        <item name="android:textColor">@color/toast_text</item>
+        <item name="android:alpha">1</item>
+    </style>
+    <style name="Widget.BabyCare.Snackbar.Button" parent="Widget.Material3.Button.TextButton.Snackbar">
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Action</item>
+        <item name="android:textColor">?attr/colorBrandInverse</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="rippleColor">@color/ripple_on_brand</item>
+    </style>
+
+    <!-- 底部面板：顶部 28dp 圆角、卡片底色，底部贴边，平板上限宽 560dp 居中；背后按模式压暗 24% / 45% -->
     <style name="ThemeOverlay.BabyCare.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.BabyCare.BottomSheet.Modal</item>
-        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:backgroundDimAmount">@dimen/scrim_sheet</item>
+        <item name="bottomSheetDragHandleStyle">@style/Widget.BabyCare.BottomSheet.DragHandle</item>
     </style>
     <style name="Widget.BabyCare.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">?attr/colorSurface</item>
         <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Sheet</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="android:maxWidth">@dimen/picker_sheet_max_width</item>
+        <item name="android:elevation">@dimen/floating_elevation</item>
+    </style>
+    <style name="Widget.BabyCare.BottomSheet.DragHandle" parent="Widget.Material3.BottomSheet.DragHandle">
+        <item name="tint">?attr/colorSeparator</item>
     </style>
     <style name="ShapeAppearance.BabyCare.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">24dp</item>
-        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeTopLeft">@dimen/radius_sheet</item>
+        <item name="cornerSizeTopRight">@dimen/radius_sheet</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
-    <!-- 提示框：沿用旧弹窗的 16dp 圆角与卡片底色，四周不留 inset，宽度由 BabyCareAlertDialog 按窗口计算 -->
+    <!-- 提示框：24dp 圆角卡片底，标题左对齐，按钮全宽上下排列；背后按模式压暗 28% / 48% -->
     <style name="ThemeOverlay.BabyCare.Alert" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="alertDialogStyle">@style/MaterialAlertDialog.BabyCare</item>
-        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:backgroundDimAmount">@dimen/scrim_alert</item>
     </style>
     <style name="MaterialAlertDialog.BabyCare" parent="MaterialAlertDialog.Material3">
-        <item name="backgroundTint">?attr/colorBackground</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
         <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Dialog</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="backgroundInsetStart">0dp</item>
@@ -162,7 +300,41 @@
     </style>
     <style name="ShapeAppearance.BabyCare.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
+        <item name="cornerSize">@dimen/radius_dialog</item>
+    </style>
+
+    <!-- 形状：按钮、chip 全圆角；胶囊提示单行时也是全圆角 -->
+    <style name="ShapeAppearance.BabyCare.Capsule" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="ShapeAppearance.BabyCare.Toast" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_toast</item>
+    </style>
+
+    <!-- 大标题：放在滚动内容第一行，滚走后由 BaseToolbar 显示小标题 -->
+    <style name="Widget.BabyCare.LargeTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingTop">@dimen/content_gap_small</item>
+        <item name="android:paddingBottom">@dimen/content_gap_medium</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.LargeTitle</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- 分组列表的组标题：二级文字，组标题到组 6dp -->
+    <style name="Widget.BabyCare.GroupTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/page_horizontal_padding</item>
+        <item name="android:paddingBottom">@dimen/group_title_gap</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Label</item>
+        <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
 
     <style name="divide_horizontal_line">
@@ -224,68 +396,142 @@
         <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
 
-    <!-- ========================================================================================= -->
-    <!-- TYPOGRAPHY SYSTEM (2026 Semantic Framework) -->
-    <!-- ========================================================================================= -->
-
-    <!-- Base Text Style -->
-    <style name="TextAppearance.BabyCare" parent="TextAppearance.MaterialComponents.Body1">
+    <!-- ===================== 字阶 ===================== -->
+    <!--
+        数值见方案「设计规范 · 字体」：字号 / 行高（sp）/ 字重。行高写进 TextAppearance，MaterialTextView 和 AppCompatTextView 都会读取；
+        字重用 android:textFontWeight（API 28+），更低版本由 fontFamily 给出最接近的一档（light / regular / medium / bold）。
+        大号数字（Timer、Display1、Display2）开等宽数字 tnum，计时跳动时宽度不变。最小 12sp 只给图表刻度（Caption）。
+    -->
+    <style name="TextAppearance.BabyCare" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">16sp</item>
         <item name="android:fontFamily">sans-serif</item>
-    </style>
-
-    <!-- Display (Hero numbers, Large greetings) -->
-    
-    <style name="TextAppearance.BabyCare.Display2" parent="TextAppearance.BabyCare">
-        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textColor">?attr/colorTextPrimary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 
-    <!-- Headings (Section Titles, Card Headers) -->
-    <style name="TextAppearance.BabyCare.Heading1" parent="TextAppearance.BabyCare">
+    <!-- 页面大标题（二级页面的大标题模式） -->
+    <style name="TextAppearance.BabyCare.LargeTitle">
+        <item name="android:textSize">30sp</item>
+        <item name="lineHeight">38sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">38sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
+    </style>
+
+    <!-- 计时环中央的数字 -->
+    <style name="TextAppearance.BabyCare.Timer">
+        <item name="android:textSize">56sp</item>
+        <item name="lineHeight">60sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">60sp</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textFontWeight" tools:targetApi="28">300</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 状态卡大数字 -->
+    <style name="TextAppearance.BabyCare.Display1">
+        <item name="android:textSize">40sp</item>
+        <item name="lineHeight">46sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">46sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 统计 KPI 数字 -->
+    <style name="TextAppearance.BabyCare.Display2">
+        <item name="android:textSize">26sp</item>
+        <item name="lineHeight">32sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">32sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 面板、卡片标题 -->
+    <style name="TextAppearance.BabyCare.Heading1">
         <item name="android:textSize">20sp</item>
-        <item name="android:textColor">?attr/colorTextPrimary</item>
+        <item name="lineHeight">26sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">26sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
     </style>
 
-    <style name="TextAppearance.BabyCare.Heading2" parent="TextAppearance.BabyCare">
-        <item name="android:textSize">18sp</item>
-        <item name="android:textColor">?attr/colorTextPrimary</item>
+    <!-- 组标题、列表主行强调 -->
+    <style name="TextAppearance.BabyCare.Heading2">
+        <item name="android:textSize">17sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">24sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-    </style>
-
-    <style name="TextAppearance.BabyCare.Heading3" parent="TextAppearance.BabyCare">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
         <item name="android:textColor">?attr/colorTextPrimary</item>
-        <item name="android:textStyle">normal</item> <!-- Medium implies bold in basic sans-serif usually, stick to normal/bold for XML simplicity -->
     </style>
 
-    <!-- Body (Content, Descriptions) -->
-    <style name="TextAppearance.BabyCare.Body1" parent="TextAppearance.BabyCare">
+    <!-- 列表主行 -->
+    <style name="TextAppearance.BabyCare.Heading3">
         <item name="android:textSize">16sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
         <item name="android:textColor">?attr/colorTextPrimary</item>
-        <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
-    <style name="TextAppearance.BabyCare.Body2" parent="TextAppearance.BabyCare">
-        <item name="android:textSize">14sp</item>
+    <!-- 正文 -->
+    <style name="TextAppearance.BabyCare.Body1">
+        <item name="android:textSize">16sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">24sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
+    </style>
+
+    <!-- 二级信息 -->
+    <style name="TextAppearance.BabyCare.Body2">
+        <item name="android:textSize">15sp</item>
+        <item name="lineHeight">21sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">21sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:textColor">?attr/colorTextSecondary</item>
     </style>
 
-    <!-- Label (Buttons, Tags, Captions) -->
-    <style name="TextAppearance.BabyCare.Label" parent="TextAppearance.BabyCare">
+    <!-- 辅助说明、时间 -->
+    <style name="TextAppearance.BabyCare.Label">
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">18sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
+        <item name="android:textColor">?attr/colorTextSecondary</item>
+    </style>
+
+    <!-- 只用于图表刻度 -->
+    <style name="TextAppearance.BabyCare.Caption">
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">?attr/colorTextSecondary</item>
-        <item name="android:textAllCaps">false</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">16sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
+        <item name="android:textColor">?attr/colorTextHint</item>
     </style>
-    
 
-    <!-- 操作文字：用于 Toolbar、弹窗按钮等需要中等强调的短操作。 -->
-    <style name="TextAppearance.BabyCare.Action" parent="TextAppearance.BabyCare">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?attr/colorBrandForeground</item>
+    <!-- 按钮文字（文字按钮、顶栏操作、面板的取消 / 确定） -->
+    <style name="TextAppearance.BabyCare.Action">
+        <item name="android:textSize">17sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:lineHeight" tools:targetApi="28">22sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textAllCaps">false</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
+        <item name="android:textColor">?attr/colorBrandForeground</item>
     </style>
 
 </resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 开关轨道：52 × 32dp 胶囊，颜色由 Widget.BabyCare.Switch 的 trackTint 按开关状态着色 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/white" />
+    <corners android:radius="16dp" />
+    <size
+        android:width="52dp"
+        android:height="32dp" />
+</shape>

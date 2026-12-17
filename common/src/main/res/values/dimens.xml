@@ -34,4 +34,35 @@
     <dimen name="event_detail_field_gap">16dp</dimen>
     
     <!-- Grid columns -->
+
+    <!-- 浮层遮罩：底部面板、提示框背后压暗的比例（深色在 values-night） -->
+    <item name="scrim_sheet" format="float" type="dimen">0.24</item>
+    <item name="scrim_alert" format="float" type="dimen">0.28</item>
+
+    <!-- 组件几何（方案「设计规范 · 形状、间距与阴影」） -->
+    <dimen name="button_height">50dp</dimen>
+    <dimen name="button_horizontal_padding">24dp</dimen>
+    <dimen name="icon_button_visual_size">34dp</dimen>
+    <dimen name="icon_button_glyph_size">18dp</dimen>
+    <dimen name="chip_height">36dp</dimen>
+    <dimen name="chip_horizontal_padding">14dp</dimen>
+    <dimen name="separator_width">0.5dp</dimen>
+    <dimen name="focus_ring_width">2dp</dimen>
+    <dimen name="radius_input">10dp</dimen>
+    <dimen name="radius_segment_thumb">8dp</dimen>
+    <dimen name="radius_group">16dp</dimen>
+    <dimen name="radius_card">22dp</dimen>
+    <dimen name="radius_sheet">28dp</dimen>
+    <dimen name="radius_dialog">24dp</dimen>
+    <dimen name="radius_toast">24dp</dimen>
+    <dimen name="group_spacing">24dp</dimen>
+    <dimen name="group_title_gap">6dp</dimen>
+    <dimen name="list_row_min_height">48dp</dimen>
+    <dimen name="record_row_min_height">56dp</dimen>
+    <dimen name="icon_text_gap">12dp</dimen>
+    <dimen name="category_icon_list">32dp</dimen>
+    <dimen name="category_icon_panel">44dp</dimen>
+    <dimen name="floating_elevation">6dp</dimen>
+    <dimen name="segmented_height">40dp</dimen>
+    <dimen name="toolbar_fade_height">16dp</dimen>
 </resources>
