@@ -68,6 +68,9 @@
     <dimen name="icon_text_gap">12dp</dimen>
     <dimen name="category_icon_list">32dp</dimen>
     <dimen name="category_icon_panel">44dp</dimen>
+    <!-- 类别图标里线条图形的大小：列表 32dp 圆配 18dp，面板 44dp 圆配 22dp -->
+    <dimen name="category_glyph_list">18dp</dimen>
+    <dimen name="category_glyph_panel">22dp</dimen>
     <dimen name="floating_elevation">6dp</dimen>
     <dimen name="segmented_height">40dp</dimen>
     <dimen name="toolbar_fade_height">16dp</dimen>

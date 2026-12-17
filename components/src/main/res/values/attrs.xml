@@ -44,4 +44,19 @@
         <attr name="android:maxLength" />
     </declare-styleable>
 
+    <!-- 类别图标：浅底圆形 + 类别色线条图形；圆的大小由布局宽高决定（列表 32dp、面板 44dp） -->
+    <declare-styleable name="CategoryIconView">
+        <attr name="categoryTone" format="enum">
+            <enum name="feeding" value="0" />
+            <enum name="sleep" value="1" />
+            <enum name="diaper" value="2" />
+            <enum name="care" value="3" />
+            <enum name="activity" value="4" />
+            <enum name="health" value="5" />
+            <enum name="growth" value="6" />
+            <enum name="milestone" value="7" />
+            <enum name="other" value="8" />
+        </attr>
+    </declare-styleable>
+
 </resources>
