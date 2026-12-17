@@ -620,6 +620,10 @@
     <string name="timer_backfill">あとから記録</string>
     <string name="breast_minutes_required">左か右の授乳時間（分）を入力してください</string>
     <string name="backfill_ends_in_future">このままだと終了が現在より後になります。開始時刻を早めてください</string>
+    <string name="record_more_info">詳細</string>
+    <string name="sleep_wake_summary_format">目覚め %1$d回 · 計 %2$s を除外</string>
+    <string name="state_expanded">展開済み</string>
+    <string name="state_collapsed">折りたたみ済み</string>
     <string name="event_diaper_dry_card_label">きれいなおむつ交換</string>
     <string name="privacy_policy_title">プライバシーポリシー</string>
     <string name="record_load_retry_message">データを読み込めませんでした。入力内容は保持されています。もう一度お試しください。</string>

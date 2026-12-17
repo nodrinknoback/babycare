@@ -40,8 +40,8 @@ internal class RecordMutationController(private val scope: CoroutineScope) {
     sealed interface Outcome {
         /** 新增：「已记录 … · 撤销」。 */
         data class Added(val record: StoredRecord) : Outcome
-        /** 编辑：「已修改 … · 撤销」，撤销时写回 [before]。 */
-        data class Edited(val before: StoredRecord) : Outcome
+        /** 编辑：「已修改 … · 撤销」，按改后的 [after] 称呼，撤销时写回 [before]。 */
+        data class Edited(val before: StoredRecord, val after: StoredRecord) : Outcome
         /** 删除：「已删除 … · 撤销」。 */
         data class Deleted(val deleted: DeletedRecord) : Outcome
         /** 计时保存：「已保存 母乳 12分08秒 · 继续计时」。 */

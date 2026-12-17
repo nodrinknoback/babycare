@@ -10,20 +10,10 @@ import com.zero.babydata.domain.RecordWriteException
 import com.zero.babydata.domain.RecordWriteFailure
 import com.zero.babydata.domain.TimerPart
 import com.zero.babydata.domain.TimerRecordKind
-import com.zero.babydata.domain.TimerRecordSnapshot
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.room.BabyRepository
 import com.zero.common.R
 import com.zero.components.base.vm.BaseViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * 喂奶页的数据与写入：计时命令经 [timer]，保存与删除经 [sessions] 的写入任务，结果带撤销信息。
@@ -48,37 +38,13 @@ class FeedingRecordViewModel(private val injectedRepository: BabyRepository? = n
         repository.getFormulaAmountHistory(it, System.currentTimeMillis())
     }
 
-    private val observedBaby = MutableStateFlow<Int?>(null)
-    private val mutableTimerLoaded = MutableStateFlow(false)
+    private val roomSync = TimerRoomSync(viewModelScope, { repository }, TimerRecordKind.FEEDING, timer, { mutation })
 
     /** 第一次从 Room 读到这个宝宝的计时状态之前为 false：页面先不画「未开始」，免得闪一下。 */
-    internal val timerLoaded: StateFlow<Boolean> = mutableTimerLoaded.asStateFlow()
+    internal val timerLoaded get() = roomSync.loaded
 
-    init {
-        viewModelScope.launch {
-            @OptIn(ExperimentalCoroutinesApi::class)
-            val room = observedBaby.flatMapLatest { babyId ->
-                if (babyId == null) flowOf(null to null)
-                else repository.timers.observeUnfinished(babyId)
-                    .map { list -> babyId to list.firstOrNull { it.ref.kind == TimerRecordKind.FEEDING } }
-            }
-            combine(room, timer.state, mutation.state) { (babyId, snapshot), state, _ -> Triple(babyId, snapshot, state) }
-                .collect { (babyId, snapshot, state) ->
-                    if (babyId == null || state.busy || mutation.isPending) return@collect
-                    if (state.babyId != babyId || !sameSnapshot(state.snapshot, snapshot)) timer.adopt(snapshot, babyId)
-                    mutableTimerLoaded.value = true
-                }
-        }
-    }
-
-    /** 页面打开或切换宝宝时调用：开始跟随这个宝宝的喂奶计时。 */
-    internal fun observeTimer(babyId: Int) {
-        if (observedBaby.value != babyId) mutableTimerLoaded.value = false
-        observedBaby.value = babyId
-    }
-
-    private fun sameSnapshot(a: TimerRecordSnapshot?, b: TimerRecordSnapshot?): Boolean =
-        a?.ref?.sessionId == b?.ref?.sessionId && a?.ref?.revision == b?.ref?.revision && a?.status == b?.status
+    /** 页面打开时调用：开始跟随这个宝宝的喂奶计时。 */
+    internal fun observeTimer(babyId: Int) = roomSync.observe(babyId)
 
     /**
      * 保存喂奶记录：计时（[sessionId] 非空）、补记、配方奶等瞬时记录和历史编辑共用。

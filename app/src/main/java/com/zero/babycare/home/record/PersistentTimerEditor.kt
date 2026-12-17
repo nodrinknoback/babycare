@@ -80,6 +80,10 @@ internal class PersistentTimerEditor(
         repository().timers.updateDraft(snapshot.ref,
             feeding = requireNotNull(snapshot.feeding).copy(feedingAmount = amountMl, note = note))
     }
+    /** 计时中写的睡眠备注写进计时草稿，理由同 [updateFeedingInputs]。 */
+    fun updateSleepNote(note: String) = change { snapshot ->
+        repository().timers.updateDraft(snapshot.ref, sleep = requireNotNull(snapshot.sleep).copy(note = note))
+    }
     fun discard() {
         val snapshot = state.value.snapshot ?: return
         command { repository().timers.discard(snapshot.ref); null }

@@ -70,7 +70,8 @@ internal class SessionCommitCoordinator(
                 return@submitWithOutcome RecordMutationController.Outcome.HeldForCheck
             }
             val outcome = if (target.recordId != null) {
-                RecordMutationController.Outcome.Edited(StoredRecord.Feeding(repository().updateFeedingRecord(prepared)))
+                RecordMutationController.Outcome.Edited(StoredRecord.Feeding(repository().updateFeedingRecord(prepared)),
+                    after = StoredRecord.Feeding(prepared))
             } else {
                 val saved = saveFeeding(prepared, target.draftId, sessionId)
                 if (sessionId != null) RecordMutationController.Outcome.TimerSaved(StoredRecord.Feeding(saved), saved.feedingDuration)
@@ -97,7 +98,8 @@ internal class SessionCommitCoordinator(
                 ?: TimerSessionPolicy.calculateSavedDuration(TimerMode.SLEEP, prepared.sleepStart,
                     prepared.sleepEnd, prepared.sleepDuration).valueMs
             val outcome = if (target.recordId != null) {
-                RecordMutationController.Outcome.Edited(StoredRecord.Sleep(repository().updateSleepRecord(prepared)))
+                RecordMutationController.Outcome.Edited(StoredRecord.Sleep(repository().updateSleepRecord(prepared)),
+                    after = StoredRecord.Sleep(prepared))
             } else {
                 val saved = saveSleep(prepared, target.draftId, sessionId)
                 if (sessionId != null) RecordMutationController.Outcome.TimerSaved(StoredRecord.Sleep(saved), saved.sleepDuration)

@@ -47,6 +47,13 @@ class TimerRingView @JvmOverloads constructor(
             invalidate()
         }
 
+    /** 按状态换掉圆环里的状态词（睡眠把「进行中」「已暂停」叫「睡着」「醒着」）；没给的状态用默认文字。 */
+    var stateLabels: Map<State, CharSequence> = emptyMap()
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     /** 数字上方的小标签，如母乳的「左侧」「右侧」；为空时不显示。 */
     var sideLabel: CharSequence? = null
         set(value) {
@@ -217,7 +224,7 @@ class TimerRingView @JvmOverloads constructor(
         postInvalidateDelayed(delay)
     }
 
-    private fun stateText(): String = context.getString(
+    private fun stateText(): String = stateLabels[state]?.toString() ?: context.getString(
         when (state) {
             State.NOT_STARTED -> com.zero.common.R.string.timer_state_not_started
             State.RUNNING -> com.zero.common.R.string.timer_state_running

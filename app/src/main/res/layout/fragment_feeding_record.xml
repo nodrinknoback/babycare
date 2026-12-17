@@ -316,10 +316,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSecondary"
             style="@style/Widget.BabyCare.Button.Tinted"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/content_gap_large"
-            android:layout_weight="1"
             app:iconGravity="textStart"
             tools:text="暂停" />
 
@@ -328,7 +327,7 @@
             style="@style/Widget.BabyCare.Button.Filled"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.6"
+            android:layout_weight="1"
             app:iconGravity="textStart"
             tools:text="结束并保存" />
     </LinearLayout>

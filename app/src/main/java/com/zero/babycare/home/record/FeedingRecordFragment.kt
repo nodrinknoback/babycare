@@ -794,7 +794,7 @@ class FeedingRecordFragment : BaseFragment<FragmentFeedingRecordBinding>(), Back
             }
             is RecordMutationController.Outcome.Edited -> {
                 leave()
-                RecordFeedback.showEdited(activity, outcome.before)
+                RecordFeedback.showEdited(activity, outcome.before, outcome.after)
             }
             is RecordMutationController.Outcome.Deleted -> {
                 leave()

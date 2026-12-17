@@ -58,6 +58,11 @@ class TimerSectionView @JvmOverloads constructor(
         get() = binding.timerRing.tone
         set(value) { binding.timerRing.tone = value }
 
+    /** 圆环里的状态词按状态替换，见 [TimerRingView.stateLabels]。 */
+    var ringStateLabels: Map<TimerRingView.State, CharSequence>
+        get() = binding.timerRing.stateLabels
+        set(value) { binding.timerRing.stateLabels = value }
+
     /** 有左右两侧（母乳、混合）；睡眠、活动和旧版的配方奶等计时只有一个环。 */
     var showSides: Boolean = false
         set(value) {

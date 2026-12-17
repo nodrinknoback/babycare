@@ -6204,6 +6204,46 @@
         }
       },
       {
+        "codeKey": "record_more_info",
+        "language": {
+          "zh-Hans": "补充信息",
+          "en": "More details",
+          "zh-Hant": "補充資訊",
+          "ja": "詳細",
+          "ko": "추가 정보"
+        }
+      },
+      {
+        "codeKey": "sleep_wake_summary_format",
+        "language": {
+          "zh-Hans": "已扣清醒 %1$d次 · 共 %2$s",
+          "en": "Awake %1$d× · %2$s not counted",
+          "zh-Hant": "已扣清醒 %1$d次 · 共 %2$s",
+          "ja": "目覚め %1$d回 · 計 %2$s を除外",
+          "ko": "깬 시간 %1$d회 · 총 %2$s 제외"
+        }
+      },
+      {
+        "codeKey": "state_expanded",
+        "language": {
+          "zh-Hans": "已展开",
+          "en": "Expanded",
+          "zh-Hant": "已展開",
+          "ja": "展開済み",
+          "ko": "펼쳐짐"
+        }
+      },
+      {
+        "codeKey": "state_collapsed",
+        "language": {
+          "zh-Hans": "已收起",
+          "en": "Collapsed",
+          "zh-Hant": "已收合",
+          "ja": "折りたたみ済み",
+          "ko": "접힘"
+        }
+      },
+      {
         "codeKey": "event_diaper_dry_card_label",
         "language": {
           "zh-Hans": "干净\\n换尿布",

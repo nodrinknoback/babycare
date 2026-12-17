@@ -63,6 +63,16 @@ class ListRowView @JvmOverloads constructor(
     /** 用户点开关行后回调新状态。 */
     var onCheckedChange: ((Boolean) -> Unit)? = null
 
+    /** 只展示、不可点的行（如睡眠的分段明细）：不画水波纹，读屏把整行当一段文字读，不当按钮。 */
+    var isStatic: Boolean = false
+        set(value) {
+            field = value
+            isClickable = !value
+            isFocusable = !value
+            ViewCompat.setScreenReaderFocusable(this, value)
+            foreground = if (value) null else context.getThemeDrawable(android.R.attr.selectableItemBackground)
+        }
+
     /** 当前所在入口：选中底 + 强调字。 */
     var isCurrent: Boolean = false
         set(value) {
@@ -109,7 +119,7 @@ class ListRowView @JvmOverloads constructor(
                         info.isCheckable = true
                         info.isChecked = true
                     }
-                    else -> info.className = android.widget.Button::class.java.name
+                    else -> if (!isStatic) info.className = android.widget.Button::class.java.name
                 }
                 if (isCurrent) info.isSelected = true
             }

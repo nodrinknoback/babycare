@@ -620,6 +620,10 @@
     <string name="timer_backfill">나중에 기록</string>
     <string name="breast_minutes_required">왼쪽 또는 오른쪽 수유 시간(분)을 입력하세요</string>
     <string name="backfill_ends_in_future">이대로면 종료 시간이 현재보다 늦어요. 시작 시간을 앞당겨 주세요</string>
+    <string name="record_more_info">추가 정보</string>
+    <string name="sleep_wake_summary_format">깬 시간 %1$d회 · 총 %2$s 제외</string>
+    <string name="state_expanded">펼쳐짐</string>
+    <string name="state_collapsed">접힘</string>
     <string name="event_diaper_dry_card_label">깨끗한 기저귀 교환</string>
     <string name="privacy_policy_title">개인정보 처리방침</string>
     <string name="record_load_retry_message">데이터를 불러오지 못했습니다. 현재 입력은 유지됩니다. 다시 시도해 주세요.</string>

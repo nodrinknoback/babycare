@@ -2,6 +2,7 @@ package com.zero.babycare.home.record
 
 import com.zero.babydata.domain.DurationBasis
 import com.zero.babydata.domain.TimerCalculations
+import com.zero.babydata.domain.TimerMetadata
 import com.zero.babydata.domain.TimerMetadataCodec
 import com.zero.babydata.domain.TimerOperationException
 import com.zero.babydata.domain.TimerPart
@@ -16,7 +17,16 @@ internal object CompletedTimerDurationPreview {
 
     /** null 表示普通手工区间；分段调整失败必须显式反馈，不能回退成首尾跨度。 */
     fun calculate(json: String?, startAt: Long, endAt: Long,
-        now: TimerClockSnapshot = TimerClock.snapshot()): Result<Value>? {
+        now: TimerClockSnapshot = TimerClock.snapshot()): Result<Value>? =
+        adjust(json, startAt, endAt, now)?.map { adjusted ->
+            Value(TimerCalculations.totalDuration(adjusted),
+                TimerCalculations.partDuration(adjusted, TimerPart.LEFT),
+                TimerCalculations.partDuration(adjusted, TimerPart.RIGHT))
+        }
+
+    /** 按新的起止时间调整首末片段后的明细（睡眠页的分段明细用它）；null 表示普通手工区间。 */
+    fun adjust(json: String?, startAt: Long, endAt: Long,
+        now: TimerClockSnapshot = TimerClock.snapshot()): Result<TimerMetadata>? {
         if (json == null) return null
         val metadata = TimerMetadataCodec.decode(json)
             ?: return Result.failure(IllegalArgumentException("计时明细无效"))
@@ -24,11 +34,8 @@ internal object CompletedTimerDurationPreview {
         return runCatching {
             val adjustedStart = try { TimerTransitions.editStart(metadata, startAt, now) }
                 catch (error: TimerOperationException) { throw InvalidRange(true, error) }
-            val adjusted = try { TimerTransitions.editEnd(adjustedStart, endAt, now) }
+            try { TimerTransitions.editEnd(adjustedStart, endAt, now) }
                 catch (error: TimerOperationException) { throw InvalidRange(false, error) }
-            Value(TimerCalculations.totalDuration(adjusted),
-                TimerCalculations.partDuration(adjusted, TimerPart.LEFT),
-                TimerCalculations.partDuration(adjusted, TimerPart.RIGHT))
         }
     }
 }

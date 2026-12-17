@@ -2,696 +2,815 @@ package com.zero.babycare.home.record
 
 import android.os.Bundle
 import android.view.View
-import android.widget.TextView
-import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.gson.Gson
 import androidx.fragment.app.activityViewModels
-import com.blankj.utilcode.util.ToastUtils
+import com.google.android.material.button.MaterialButton
+import com.google.gson.Gson
+import com.zero.babycare.MainActivity
 import com.zero.babycare.MainViewModel
 import com.zero.babycare.databinding.FragmentSleepRecordBinding
-import com.zero.babycare.home.OngoingRecordManager
-import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.home.record.timer.TimerSectionView
+import com.zero.babycare.home.record.timer.TimerTimesSheet
 import com.zero.babycare.navigation.BackPressHandler
+import com.zero.babycare.navigation.NavTarget
+import com.zero.babycare.navigation.PageStackNavigator
+import com.zero.babydata.domain.DurationBasis
+import com.zero.babydata.domain.SleepWakeGaps
+import com.zero.babydata.domain.TimerCalculations
+import com.zero.babydata.domain.TimerMetadata
+import com.zero.babydata.domain.TimerMetadataCodec
+import com.zero.babydata.domain.TimerPart
+import com.zero.babydata.domain.TimerRecordKind
+import com.zero.babydata.domain.TimerRecordSnapshot
+import com.zero.babydata.domain.TimerSegment
+import com.zero.babydata.domain.TimerStatus
 import com.zero.babydata.entity.SleepRecord
 import com.zero.common.R
-import com.zero.common.util.DateUtils
-import com.zero.common.ext.launchInLifecycle
-import kotlinx.coroutines.flow.combine
-import java.util.UUID
+import com.zero.common.ext.setOnGuardedClickListener
+import com.zero.common.util.DurationText
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarOrImeMargin
 import com.zero.components.dialog.BabyCareAlertDialog
-import com.zero.components.widget.RecordView.RecordState
-import com.zero.components.widget.ToolbarAction
+import com.zero.components.dialog.BabyCareDateTimeSheet
+import com.zero.components.dialog.DateTimeMode
+import com.zero.components.dialog.DialogRestorer
+import com.zero.components.widget.BabyCareSnackbar
+import com.zero.components.widget.CategoryIconView
+import com.zero.components.widget.FormRowView
+import com.zero.components.widget.ListRowView
+import com.zero.components.widget.TimerRingView
+import kotlinx.coroutines.flow.combine
+import java.util.UUID
+import com.zero.babycare.R as AppR
 
-/** 睡眠记录的输入与渲染入口。
- * View 只采集输入、展示错误和执行导航；冻结草稿与完整保存流程由 ViewModel 的协调器持有。
+/**
+ * 睡眠页（方案「喂奶与睡眠」，规则见 docs/ui-guidelines.md「记录与计时」）：计时优先，兼顾补记和历史编辑。
+ *
+ * - 计时以 Room 为准：[SleepRecordViewModel] 持续观察这个宝宝的睡眠计时，本页只画快照、发命令；离开页面计时继续。
+ * - 计时中「夜间醒了」暂停、「再次入睡」继续，中间的清醒间隔不计入睡眠；有夜醒时环下显示一行摘要，点开看分段。
+ * - 主按钮「醒了并保存」：不弹确认，出栈后胶囊提示里可「继续计时」。睡眠不设 2 小时那样的时长上限。
+ * - 未开始时可展开「补记」，选入睡、醒来时间补一段已经结束的睡眠；备注收在「补充信息」里。
+ * - 历史编辑：不显示计时环，改为入睡、醒来两行；计时记下的夜醒分段跟着起止时间预览。
  */
 class SleepRecordFragment : BaseFragment<FragmentSleepRecordBinding>(), BackPressHandler {
 
-    companion object {
-        fun create(): SleepRecordFragment {
-            return SleepRecordFragment()
-        }
-    }
-
-    // 页面出栈即销毁，但保存、导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上（与改成页面栈之前页面常驻时一致）。
+    // 保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
     private val vm by activityViewModels<SleepRecordViewModel>()
-    private val mainVm: MainViewModel by lazy {
-        activityViewModels<MainViewModel>().value
-    }
+    private val mainVm by activityViewModels<MainViewModel>()
+    private val dialogs = DialogRestorer()
+    private var timesSheet: TimerTimesSheet? = null
+    private var pendingDialog: Pair<String, Bundle?>? = null
 
+    // 页面栈里每次打开都是新实例，中途不换宝宝和目标。
+    private var babyId: Int? = null
     private var editRecordId: Int? = null
+    private val isEdit get() = editRecordId != null
     private var editingRecord: SleepRecord? = null
-    private var isEditMode = false
-    private var mutationInProgress = false
-    private val formFreeze = RecordFormFreeze()
-    private var sessionChecking = false
-    private var sessionCheckFailed = false
-    private var sessionCommitting = false
-    private var preserveRecoveredDraft = false
-    private var renderedRecovery: SessionCommitCoordinator.Recovery? = null
-
-    // 是否有未保存的记录
-    private var hasUnsavedChanges = false
-
-    // 标记是否是程序设置时间（避免循环触发）
-    private var isProgrammaticChange = false
-
-    private var discardPending = false
-    private var reviewRevision = -1L
-    private var renderedTimerRef: com.zero.babydata.domain.TimerRef? = null
-    private var pendingTimerRawDraft: Bundle? = null
-    private var timerBusy = false
-    private var timerController: RecordTimerController? = null
-    private var retainedDraft: Bundle? = null
-    private var draftForView: Bundle? = null
-    private var draftBabyId: Int? = null
     private var draftId = UUID.randomUUID().toString()
+
+    private var backfillOpen = false
+    /** 补记的入睡时间；没选之前为空，保存时提示去选。 */
+    private var backfillStart: Long? = null
+    /** 补记的醒来时间；为空表示「现在」（刚醒）。 */
+    private var backfillEnd: Long? = null
+    private var editStart = 0L
+    private var editEnd = 0L
+    /** 「补充信息」已展开（点过，或备注本来就有内容）。 */
+    private var moreInfoOpen = false
+    /** 夜醒分段明细已展开。 */
+    private var segmentsOpen = false
+    private var renderedSegments: List<Pair<String, String>> = emptyList()
+    /** 补记时用户选过时间或写了备注；计时本身已落库，不算。 */
+    private var dirty = false
+    private var programmatic = false
+    /** 计时中的备注按会话回填一次，之后以页面输入为准。 */
+    private var prefilledSession: String? = null
+    private var lastInterceptsBack = false
+    /** 这次会话已经保存（或删除）成功：离开时不再往计时草稿补写，旧快照可能还没被 Room 的新状态替换。 */
+    private var committed = false
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
-        // Edge-to-edge：保存键停在导航栏或键盘上方，键盘弹出时跟着移动。
-        binding.tvSave.applyNavigationBarOrImeMargin()
-        binding.btn.title = getString(R.string.sleep_record)
+        binding.actionBar.applyNavigationBarOrImeMargin()
+        val target = PageStackNavigator.targetOf(this) as? NavTarget.SleepRecord
+        editRecordId = target?.editRecordId
+        val restored = savedInstanceState?.getBundle(STATE_DRAFT)
+        babyId = restored?.getInt(STATE_BABY)?.takeIf { it > 0 } ?: mainVm.getCurrentBabyInfo()?.babyId
+        binding.toolbar.title = getString(R.string.sleeping)
+        binding.toolbar.showBackButton { handleBack() }
+        setupTimer()
+        setupForms()
+        binding.btnPrimary.setOnGuardedClickListener { onPrimary() }
+        binding.btnSecondary.setOnGuardedClickListener { onSecondary() }
+        binding.btnDestructive.setOnGuardedClickListener {
+            if (busy()) return@setOnGuardedClickListener
+            if (isEdit) deleteRecord() else confirmDiscardTimer()
+        }
+        if (restored != null) restoreDraft(restored)
+        dialogs.restore(savedInstanceState) { key, args -> pendingDialog = key to args }
 
-        setupTimerController()
-        setupToolbar()
-        setupSaveButton()
-        binding.etNote.doAfterTextChanged { if (!isProgrammaticChange) markAsUnsaved() }
-
-        resolveEditMode()
-        draftForView = (savedInstanceState?.getBundle(RecordDraftState.KEY) ?: retainedDraft)
-            ?.takeIf { mainVm.navTarget.value is NavTarget.SleepRecord &&
-                RecordDraftState.matches(it, mainVm.getCurrentBabyInfo()?.babyId, editRecordId) }
-        draftBabyId = draftForView?.getInt("baby_id")?.takeIf { it > 0 }
-            ?: mainVm.getCurrentBabyInfo()?.babyId
-        draftId = draftForView?.getString("draft_id") ?: UUID.randomUUID().toString()
-        if (draftForView == null) resetPage()
-        if (isEditMode && draftForView?.getString("editing_record") == null) {
-            loadEditRecord()
+        val baby = babyId
+        if (baby == null) {
+            mainVm.navigateBack()
+            return
         }
-        launchInLifecycle {
-            mainVm.currentBaby.combine(mainVm.navTarget) { baby, target -> baby?.babyId to target }
-                .collect { (babyId, target) ->
-                    if (!isHidden && target is NavTarget.SleepRecord && babyId != null) {
-                        val changed = (draftBabyId != null && draftBabyId != babyId) || editRecordId != target.editRecordId
-                        if (draftBabyId == null) draftBabyId = babyId
-                        if (changed) openCurrentTarget()
-                    }
-                }
-        }
-        observeMutation()
-        observeEditRecord()
-        observeSessionRecovery()
-        observePersistentTimer()
-        // 读取状态绑定 View 生命周期，切换宝宝时清除上一份摘要。
-        observeRecordRead(vm.lastRecord, accepts = { it == currentDraftBabyId() }, clearWhileLoading = true) { _, record ->
-            if (record != null && record.babyId == currentDraftBabyId()) {
-                binding.tvLastSleep.text = getString(
-                    R.string.last_sleep_time,
-                    DateUtils.timestampToMMddHHmm(record.sleepEnd)
-                )
-                binding.tvLastSleep.visibility = View.VISIBLE
-            } else {
-                binding.tvLastSleep.visibility = View.GONE
-            }
-        }
+        observeData(baby)
+        render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (view != null && !isHidden) outState.putBundle(RecordDraftState.KEY, captureDraft())
+        if (view == null) return
+        outState.putBundle(STATE_DRAFT, captureDraft())
+        dialogs.save(outState)
     }
 
-    override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        super.onViewStateRestored(savedInstanceState)
-        val restoredDraft = draftForView != null
-        draftForView?.let { draft ->
-            isProgrammaticChange = true
-            editingRecord = draft.getString("editing_record")?.let { Gson().fromJson(it, SleepRecord::class.java) }
-                ?: editingRecord
-            editRecordId = draft.getInt("edit_id").takeIf { it > 0 }
-            isEditMode = editRecordId != null
-            RecordDraftState.restoreHierarchy(binding.root, draft)
-            draft.getBundle("timer")?.let { timer ->
-                if (!isEditMode && timer.getString("ongoing_session_id") != null) {
-                    // 活动事实由 Room 恢复；Bundle 只保留原身份和未完成文本，不重启旧秒表。
-                    pendingTimerRawDraft = timer
-                    timerController?.restoreAutomaticStart(timer.getBoolean("automatic_start"),
-                        sessionId = timer.getString("ongoing_session_id"))
-                    binding.timerPanel.startInput.restoreInputState(timer.getLong("start"), timer.getString("start_raw").orEmpty())
-                    binding.timerPanel.endInput.restoreInputState(timer.getLong("end"), timer.getString("end_raw").orEmpty())
-                } else RecordDraftState.restoreTimer(binding.timerPanel, timerController, timer)
-            }
-            if (isEditMode) timerController?.updateDurationFromInputs(previewOnly = true)
-            hasUnsavedChanges = draft.getBoolean("dirty")
-            isProgrammaticChange = false
-            applyTimerLockState()
-            updateToolbarAction()
-        }
-        draftForView = null
-        retainedDraft = null
-        if (!isHidden && mainVm.navTarget.value is NavTarget.SleepRecord) {
-            requestSessionRecovery(preserveDraft = restoredDraft)
-        }
-    }
-
-    private fun captureDraft(): Bundle = Bundle().apply {
-        putInt("edit_id", editRecordId ?: 0)
-        putString("draft_id", draftId)
-        putInt("baby_id", draftBabyId ?: mainVm.getCurrentBabyInfo()?.babyId ?: 0)
-        putBoolean("dirty", hasUnsavedChanges)
-        editingRecord?.let { putString("editing_record", Gson().toJson(it)) }
-        putBundle("timer", RecordDraftState.saveTimer(binding.timerPanel, timerController))
-        RecordDraftState.saveHierarchy(binding.root, this)
+    override fun onStop() {
+        super.onStop()
+        persistTimerNote()
     }
 
     override fun onDestroyView() {
-        renderedTimerRef = null
-        retainedDraft = if (!isHidden) captureDraft() else null
-        timerController?.dispose()
-        timerController = null
-        formFreeze.clear()
-        binding.timerPanel.timerView.release()
+        dialogs.dismiss()
+        timesSheet = null
+        binding.timerSection.listener = null
+        renderedSegments = emptyList()
         super.onDestroyView()
     }
 
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        // View 未创建时不执行
-        if (view == null) return
-        
-        if (hidden) {
-            timerController?.dismissPendingUi()
-            retainedDraft = null
-            // 隐藏时不重置计时器（保留进行中状态）
+    // ---------------------------------------------------------------- 初始化
+
+    private fun setupTimer() {
+        with(binding.timerSection) {
+            tone = CategoryIconView.Tone.SLEEP
+            showSides = false
+            // 睡眠不设时长上限：夜里一觉十几个小时是正常的。
+            longThresholdMs = null
+            ringStateLabels = mapOf(
+                TimerRingView.State.RUNNING to getString(AppR.string.dashboard_state_asleep),
+                TimerRingView.State.PAUSED to getString(AppR.string.dashboard_state_awake)
+            )
+            listener = object : TimerSectionView.Listener {
+                override fun onStartAtClick() {
+                    val snapshot = snapshot() ?: return
+                    if (snapshot.status == TimerStatus.STOPPED) openTimes(snapshot.metadata.requiresReview)
+                    else openTimerPicker(start = true)
+                }
+
+                override fun onSideClick(part: TimerPart) = Unit
+
+                override fun onReviewClick() = openTimes(review = true)
+
+                override fun onAdjustEndClick() = openTimerPicker(start = false)
+            }
+        }
+        binding.btnBackfill.setOnClickListener {
+            backfillOpen = true
+            render()
+        }
+        binding.btnWakeSummary.setOnClickListener {
+            segmentsOpen = !segmentsOpen
+            render()
+        }
+        binding.btnMoreInfo.setOnClickListener {
+            moreInfoOpen = true
+            render()
+            binding.rowNote.editText.requestFocus()
+        }
+    }
+
+    private fun setupForms() {
+        binding.rowStart.setOnClickListener { openFormPicker(DIALOG_START) }
+        binding.rowEnd.setOnClickListener { openFormPicker(DIALOG_END) }
+        binding.rowNote.editText.doAfterTextChanged {
+            if (programmatic) return@doAfterTextChanged
+            markDirty()
+        }
+    }
+
+    private fun observeData(baby: Int) {
+        if (isEdit) {
+            observeRecordRead(vm.editedRecord, accepts = { it.recordId == editRecordId && it.draftId == draftId }) { _, record ->
+                if (record == null || record.babyId != baby) {
+                    mainVm.navigateBack()
+                    return@observeRecordRead
+                }
+                val first = editingRecord == null
+                editingRecord = record
+                if (first) fillEdit(record)
+                render()
+                reopenPendingDialog()
+            }
+            if (editingRecord == null) vm.loadSleepRecordById(EditRecordKey(requireNotNull(editRecordId), baby, draftId))
+            else reopenPendingDialog()
         } else {
-            openCurrentTarget()
-        }
-    }
-
-    /** 同一个常驻页面也可能收到另一宝宝/编辑目标，必须先切换表单归属。 */
-    private fun openCurrentTarget() {
-        sessionChecking = false
-        sessionCheckFailed = false
-        sessionCommitting = false
-        formFreeze.render(false)
-        draftId = UUID.randomUUID().toString()
-        draftBabyId = mainVm.getCurrentBabyInfo()?.babyId
-        resolveEditMode()
-        resetPage()
-        if (isEditMode) {
-            loadEditRecord()
-        } else {
-            requestSessionRecovery(preserveDraft = false)
-            loadLastSleepRecord()
-        }
-    }
-
-    private fun currentDraftBabyId(): Int? = mainVm.getCurrentBabyInfo()?.babyId
-        ?.takeIf { draftBabyId == null || draftBabyId == it }
-
-    /**
-     * 恢复进行中的睡眠记录
-     */
-    private fun restoreOngoingSleep(session: OngoingRecordManager.OngoingSession) {
-        if (!preserveRecoveredDraft) {
-            session.pendingSleep?.let(::applyRecordToUi)
-            renderedTimerRef = null
-        }
-        isProgrammaticChange = true
-        session.snapshot?.let { renderPersistentSnapshot(it) }
-        hasUnsavedChanges = true
-        isProgrammaticChange = false
-    }
-
-    /** 写入完成后才渲染计时状态，失败保持原片段并显示可重试错误。 */
-    private fun observePersistentTimer() {
-        launchInLifecycle {
-            vm.timer.state.collect { state ->
-                if (isEditMode || isHidden || state.babyId != currentDraftBabyId()) return@collect
-                timerBusy = state.busy
-                if (!state.busy) {
-                    isProgrammaticChange = true
-                    renderPersistentSnapshot(state.snapshot, force = state.errorRes != null)
-                    isProgrammaticChange = false
+            vm.observeTimer(baby)
+            launchInLifecycle {
+                combine(vm.timer.state, vm.timerLoaded) { state, loaded -> state to loaded }.collect { (state, loaded) ->
+                    if (state.babyId != baby) return@collect
                     state.errorRes?.let {
-                        discardPending = false
-                        ToastUtils.showShort(getString(it))
+                        showMessage(it)
                         vm.timer.clearError()
                     }
-                }
-                renderInputFreeze()
-                if (!state.busy && state.errorRes == null && discardPending && state.snapshot == null) {
-                    discardPending = false
-                    resetPage()
-                }
-                val snapshot = state.snapshot
-                if (!state.busy && snapshot?.metadata?.requiresReview == true &&
-                    snapshot.ref.revision != reviewRevision) {
-                    reviewRevision = snapshot.ref.revision
-                    timerController?.showReviewConfirmation {
-                        if (vm.timer.state.value.snapshot?.ref == snapshot.ref) vm.timer.acknowledgeReview()
-                    }
-                }
-
-            }
-        }
-    }
-
-    /** 相同版本的恢复/错误重发不覆盖编辑；新版本最后叠回未完成原文。 */
-    private fun renderPersistentSnapshot(snapshot: com.zero.babydata.domain.TimerRecordSnapshot?, force: Boolean = false) {
-        if (snapshot == null) {
-            timerController?.renderPersistent(null)
-            renderedTimerRef = null
-            return
-        }
-        if (!force && renderedTimerRef == snapshot.ref && pendingTimerRawDraft == null) return
-        val panel = binding.timerPanel
-        val draft = pendingTimerRawDraft?.takeIf { it.getString("ongoing_session_id") == snapshot.ref.sessionId }
-        val startRaw = if (draft?.getLong("start") == 0L) draft.getString("start_raw")
-            else panel.startInput.text.toString().takeIf { !panel.startInput.hasValidTime() && it.isNotBlank() }
-        val endRaw = if (draft?.getLong("end") == 0L &&
-            (draft.getString("end_raw").orEmpty().isNotBlank() || draft.getLong("pause_end") > 0L)) draft.getString("end_raw")
-            else panel.endInput.text.toString().takeIf { !panel.endInput.hasValidTime() && it.isNotBlank() }
-        timerController?.renderPersistent(snapshot)
-        renderedTimerRef = snapshot.ref
-        pendingTimerRawDraft = null
-        startRaw?.let { panel.startInput.restoreInputState(0L, it) }
-        endRaw?.let { panel.endInput.restoreInputState(0L, it) }
-    }
-
-    private fun setupTimerController() {
-        timerController = RecordTimerController(
-            context = requireContext(),
-            timerView = binding.timerPanel.timerView,
-            startInput = binding.timerPanel.startInput,
-            endInput = binding.timerPanel.endInput,
-            startPicker = binding.timerPanel.startPicker,
-            endPicker = binding.timerPanel.endPicker,
-            config = RecordTimerController.Config(
-                invalidEndTimeMessageRes = R.string.sleep_end_must_after_start,
-                mode = TimerMode.SLEEP,
-                persistent = true,
-                shouldIgnoreInput = { isProgrammaticChange },
-                durationPreview = { start, end ->
-                    CompletedTimerDurationPreview.calculate(editingRecord?.timerData, start, end)?.map { it.durationMs }
-                }
-            ),
-            callbacks = RecordTimerController.Callbacks(
-                onStartTimeChanged = { startTime ->
-                    markAsUnsaved()
-                    if (!isEditMode && timerController?.ongoingSessionId != null) vm.timer.editStart(startTime)
-                },
-                onEndTimeChanged = { endTime ->
-                    markAsUnsaved()
-                    if (!isEditMode && timerController?.ongoingSessionId != null && endTime != null) vm.timer.editEnd(endTime)
-                },
-                onTimerStart = { startTime ->
-                    if (!isEditMode) currentDraftBabyId()?.let { babyId ->
-                        vm.timer.startSleep(SleepRecord(babyId = babyId, sleepStart = startTime, note = binding.etNote.text.toString(), createdAt = System.currentTimeMillis()), timerController?.isStartTimeAutomatic == true)
-                    }
-                },
-                onTimerResume = { if (!isEditMode) vm.timer.resume() },
-                onTimerPause = { if (!isEditMode) vm.timer.pause() },
-                onDirty = { markAsUnsaved() }
-            )
-        )
-    }
-
-    /**
-     * 设置工具栏
-     */
-    private fun setupToolbar() {
-        binding.btn.showBackButton {
-            handleBack()
-        }
-        updateToolbarAction()
-    }
-
-    private fun updateToolbarAction() {
-        if (!isEditMode) {
-            if (vm.timer.state.value.snapshot == null) binding.btn.hideAction()
-            else {
-                val label = getString(R.string.timer_discard)
-                binding.btn.setActions(listOf(ToolbarAction(text = label, contentDescription = label,
-                    enabled = !timerBusy && !mutationInProgress))) {
-                    val expectedSession = timerController?.ongoingSessionId
-                    BabyCareAlertDialog.showConfirm(requireContext(), getString(R.string.timer_discard),
-                        getString(R.string.timer_discard_confirm), getString(R.string.timer_discard), getString(R.string.cancel),
-                        onConfirm = {
-                            if (expectedSession == timerController?.ongoingSessionId && !isHidden) {
-                                discardPending = true
-                                vm.timer.discard()
-                            }
-                        })
+                    prefillFromSession(state.snapshot)
+                    render()
+                    timesSheet?.let { sheet -> state.snapshot?.let(sheet::update) ?: sheet.dismiss() }
+                    if (loaded) reopenPendingDialog()
                 }
             }
-            return
         }
-        val label = getString(R.string.delete_record)
-        binding.btn.setActions(
-            listOf(
-                ToolbarAction(
-                    text = label,
-                    contentDescription = label,
-                    enabled = !mutationInProgress && editingRecord != null
-                )
-            )
-        ) { showDeleteConfirmDialog() }
+        launchInLifecycle { vm.mutation.state.collect(::onMutationState) }
     }
 
-    /**
-     * 设置保存按钮
-     */
-    private fun setupSaveButton() {
-        binding.tvSave.setOnClickListener {
-            saveSleepRecord()
-        }
-    }
+    // ---------------------------------------------------------------- 渲染
 
-    private fun resolveEditMode() {
-        val navTarget = mainVm.navTarget.value as? NavTarget.SleepRecord
-        editRecordId = navTarget?.editRecordId
-        isEditMode = editRecordId != null
-        if (!isEditMode || editingRecord?.sleepId != editRecordId) {
-            editingRecord = null
-        }
-        applyTimerLockState()
-        updateToolbarAction()
-    }
+    private fun snapshot(): TimerRecordSnapshot? =
+        if (isEdit) null else vm.timer.state.value.takeIf { it.babyId == babyId }?.snapshot
 
-    private fun applyTimerLockState() {
-        val returnTarget = (mainVm.navTarget.value as? NavTarget.SleepRecord)?.returnTarget
-        val locked = isEditMode || timerBusy ||
-            vm.timer.state.value.snapshot?.status == com.zero.babydata.domain.TimerStatus.STOPPED ||
-            mutationInProgress || sessionChecking || sessionCommitting || sessionCheckFailed
-        binding.timerPanel.timerView.isEnabled = !locked
-        binding.timerPanel.timerView.isClickable = !locked
-        binding.timerPanel.timerView.alpha = if (locked) 0.4f else 1f
-    }
+    /** 计时命令写库中或正在保存：点击不响应（不变灰，免得毫秒级的写入让界面闪一下）。 */
+    private fun busy(): Boolean = (!isEdit && vm.timer.state.value.busy) || vm.mutation.isPending
 
-    private fun loadEditRecord() {
-        val recordId = editRecordId ?: return
-        vm.loadSleepRecordById(com.zero.babycare.home.record.EditRecordKey(recordId, draftBabyId, draftId))
-    }
-
-    /** 读取结果随 View 生命周期渲染，失败保留输入并允许重试，不由 ViewModel 持有页面回调。 */
-    private fun observeEditRecord() {
-        observeRecordRead(vm.editedRecord,
-            accepts = { it.recordId == editRecordId && it.draftId == draftId && !isHidden }) { key, record ->
-            if (record == null || (key.babyId != null && record.babyId != key.babyId) ||
-                (draftBabyId != null && record.babyId != draftBabyId)) {
-                mainVm.navigateTo(getReturnTarget())
-                return@observeRecordRead
-            }
-            draftBabyId = record.babyId
-            editingRecord = record
-            updateToolbarAction()
-            // 等待数据库期间输入的草稿优先，只补齐保存编辑所需的原始记录身份。
-            if (!hasUnsavedChanges) applyRecordToUi(record)
-            else timerController?.updateDurationFromInputs(previewOnly = true)
-        }
-    }
-
-    private fun applyRecordToUi(record: SleepRecord) {
-        isProgrammaticChange = true
-
-        timerController?.setStartTime(record.sleepStart, notify = false)
-        timerController?.setEndTime(record.sleepEnd, notify = false)
-        binding.timerPanel.timerView.showDurationWithoutTimer(record.sleepDuration)
-        binding.etNote.setText(record.note)
-
-        hasUnsavedChanges = false
-        isProgrammaticChange = false
-    }
-
-    /**
-     * 保存睡眠记录
-     */
-    private fun saveSleepRecord() {
-        if (sessionCheckFailed) {
-            requestSessionRecovery(preserveDraft = true)
-            return
-        }
-        if (sessionChecking || sessionCommitting || timerBusy) return
-        if (vm.mutation.isPending) return
-        if (isEditMode && editingRecord == null) { loadEditRecord(); return }
-        val babyId = currentDraftBabyId()
-        if (babyId == null) {
-            ToastUtils.showShort(getString(R.string.no_baby_selected))
-            return
-        }
-        if (isEditMode && editingRecord?.babyId != babyId) return
-        clearValidationErrors()
-
-        // 未完成的手动时间必须先纠正，不能让自动暂停填入“现在”覆盖用户输入。
-        val startInput = binding.timerPanel.startInput
-        if (!startInput.hasValidTime()) {
-            showFieldValidationError(startInput,
-                if (startInput.text.isNullOrBlank()) R.string.sleep_start_required else R.string.invalid_time)
-            return
-        }
-        val endInput = binding.timerPanel.endInput
-        if (!endInput.text.isNullOrBlank() && !endInput.hasValidTime()) {
-            showFieldValidationError(endInput, R.string.invalid_time)
-            return
-        }
-
-        val startTime = startInput.getTimestamp()
-        val endTime = endInput.getTimestamp()
-        val duration = binding.timerPanel.timerView.getDuration()
-
-        val sleepRecord = SleepRecord(
-            sleepId = editingRecord?.sleepId ?: 0,
-            babyId = babyId,
-            sleepStart = startTime,
-            sleepEnd = endTime,
-            sleepDuration = duration,
-            note = binding.etNote.text.toString(),
-            createdAt = editingRecord?.createdAt ?: System.currentTimeMillis(),
-            timerData = editingRecord?.timerData, timerSessionId = editingRecord?.timerSessionId,
-            timerRevision = editingRecord?.timerRevision ?: 0L
-        )
-
-        vm.save(sleepRecord, mutationTarget(babyId),
-            if (isEditMode) null else timerController?.ongoingSessionId)
-    }
-
-    /** 删除是记录纠错的一部分，成功后同步触发统计与预测刷新。 */
-    private fun showDeleteConfirmDialog() {
-        val record = editingRecord ?: return
-        if (vm.mutation.isPending) return
-        val target = mutationTarget(record.babyId)
-        BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(R.string.delete_record),
-            content = getString(R.string.delete_record_confirm),
-            confirmText = getString(R.string.delete_record),
-            cancelText = getString(R.string.cancel),
-            onConfirm = {
-                if (target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value)) {
-                    vm.delete(record.sleepId, target)
-                }
-            }
-        )
-    }
-
-    private fun setMutationInProgress(inProgress: Boolean) {
-        mutationInProgress = inProgress
-        renderInputFreeze()
-    }
-
-    private fun renderInputFreeze() {
+    private fun render() {
         if (view == null) return
-        val inProgress = mutationInProgress || sessionChecking || sessionCommitting || timerBusy
-        binding.tvSave.setText(if (!isEditMode && vm.timer.state.value.snapshot?.status == com.zero.babydata.domain.TimerStatus.RUNNING) R.string.timer_sleep_finish else R.string.save)
-        binding.tvSave.isEnabled = !inProgress
-        binding.tvSave.alpha = if (inProgress) 0.7f else 1f
-        val frozen = inProgress || sessionCheckFailed
-        if (frozen) timerController?.dismissPendingUi()
-        formFreeze.render(frozen, binding.cardTimer)
-        applyTimerLockState()
-        updateToolbarAction()
+        val snapshot = snapshot()
+        val timing = snapshot != null
+        // 第一次从 Room 读到计时状态前先不画计时区，免得在「未开始」和「睡着」之间闪一下。
+        val ready = isEdit || vm.timerLoaded.value
+        val editReady = isEdit && editingRecord != null
+        with(binding) {
+            timerSection.isVisible = ready && !isEdit
+            timerSection.render(snapshot, interactive = !busy())
+
+            btnBackfill.isVisible = ready && !isEdit && !timing && !backfillOpen
+            groupTimes.isVisible = editReady || (ready && !isEdit && !timing && backfillOpen)
+            if (groupTimes.isVisible) renderTimes() else tvTotal.isVisible = false
+
+            val noteAvailable = if (isEdit) editReady else ready && (timing || backfillOpen)
+            btnMoreInfo.isVisible = noteAvailable && !moreInfoOpen
+            groupNote.isVisible = noteAvailable && moreInfoOpen
+        }
+        renderWakeSummary(snapshot, ready)
+        renderActions(snapshot, ready)
+        renderDestructive(snapshot)
+        syncBackInterception()
     }
 
-    /** 草稿恢复先核对同一会话的数据库结果；核验完成前不能继续计时或改写冻结输入。 */
-    private fun requestSessionRecovery(preserveDraft: Boolean) {
-        sessionChecking = false
-        sessionCheckFailed = false
-        sessionCommitting = false
-        renderedRecovery = null
-        val babyId = currentDraftBabyId()
-        val sessionId = timerController?.ongoingSessionId
-        if (isEditMode || babyId == null) {
-            renderInputFreeze()
+    private data class Action(val textRes: Int, val iconRes: Int?)
+
+    private fun renderActions(snapshot: TimerRecordSnapshot?, ready: Boolean) {
+        val save = Action(R.string.save, R.drawable.ic_sym_check)
+        val wake = Action(R.string.timer_sleep_finish, R.drawable.ic_sym_sun)
+        val start = Action(R.string.timer_action_start_sleep, R.drawable.ic_sym_moon)
+        val (secondary, primary) = when {
+            !ready -> null to null
+            isEdit -> null to save.takeIf { editingRecord != null }
+            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_sleep_awake, R.drawable.ic_sym_pause) to wake
+            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_sleep_again, R.drawable.ic_sym_moon) to wake
+            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to save
+            snapshot != null -> null to null
+            // 展开补记后主按钮是「保存」，「开始睡觉」留在次按钮。
+            backfillOpen -> start to save
+            else -> null to start
+        }
+        binding.actionBar.isVisible = primary != null || secondary != null
+        bindAction(binding.btnSecondary, secondary)
+        bindAction(binding.btnPrimary, primary)
+    }
+
+    private fun bindAction(button: MaterialButton, action: Action?) {
+        button.isVisible = action != null
+        action ?: return
+        button.setText(action.textRes)
+        button.icon = action.iconRes?.let { ContextCompat.getDrawable(requireContext(), it) }
+    }
+
+    private fun renderDestructive(snapshot: TimerRecordSnapshot?) {
+        val label = when {
+            isEdit && editingRecord != null -> R.string.delete_record
+            snapshot != null -> R.string.timer_discard
+            else -> null
+        }
+        binding.btnDestructive.isVisible = label != null
+        label?.let(binding.btnDestructive::setText)
+    }
+
+    /** 补记和编辑的入睡、醒来两行，以及下面的「共 X」。 */
+    private fun renderTimes() {
+        val context = requireContext()
+        val start = if (isEdit) editStart else backfillStart
+        val end = if (isEdit) editEnd else backfillEnd
+        binding.rowStart.value = start?.let { RecordTimeText.dayTime(context, it) }
+        binding.rowEnd.value = end?.let { RecordTimeText.dayTime(context, it) } ?: getString(R.string.time_chip_now)
+        val duration = totalDuration()
+        binding.tvTotal.text = duration?.let { getString(R.string.timer_total_format, DurationText.compact(context, it)) }
+        binding.tvTotal.isVisible = duration != null
+    }
+
+    /** 夜醒摘要「已扣清醒 1次 · 共 15分」和展开后的分段明细；没有夜醒时都不显示。 */
+    private fun renderWakeSummary(snapshot: TimerRecordSnapshot?, ready: Boolean) {
+        val metadata = when {
+            !ready -> null
+            isEdit -> editMetadata()?.getOrNull() ?: originalMetadata()
+            else -> snapshot?.metadata
+        }
+        val gaps = SleepWakeGaps.of(metadata)
+        val summary = binding.btnWakeSummary
+        summary.isVisible = gaps.isNotEmpty()
+        binding.groupSegments.isVisible = gaps.isNotEmpty() && segmentsOpen
+        if (metadata == null || gaps.isEmpty()) return
+        summary.text = getString(R.string.sleep_wake_summary_format, gaps.size, gapDuration(gaps.sumOf { it.durationMs }))
+        summary.setIconResource(if (segmentsOpen) R.drawable.ic_sym_chevron_up else R.drawable.ic_sym_chevron_down)
+        ViewCompat.setStateDescription(summary, getString(if (segmentsOpen) R.string.state_expanded else R.string.state_collapsed))
+        if (segmentsOpen) renderSegments(metadata, snapshot?.status)
+    }
+
+    /** 分段明细：睡着、醒着交替，一段一行；进行中的最后一段写到「现在」，不逐秒刷新。 */
+    private fun renderSegments(metadata: TimerMetadata, status: TimerStatus?) {
+        val context = requireContext()
+        val asleep = getString(AppR.string.dashboard_state_asleep)
+        val awake = getString(AppR.string.dashboard_state_awake)
+        fun range(start: Long, end: Long?): String = getString(R.string.time_range_format, RecordTimeText.short(context, start),
+            end?.let { RecordTimeText.short(context, it) } ?: getString(R.string.time_chip_now))
+        fun closed(start: Long, end: Long): String =
+            getString(R.string.dot_pair_format, range(start, end), gapDuration(end - start))
+
+        val rows = mutableListOf<Pair<String, String>>()
+        var previousEnd: Long? = null
+        metadata.segments.forEach { segment ->
+            previousEnd?.let { end -> if (segment.startAt > end) rows += awake to closed(end, segment.startAt) }
+            val end = segment.endAt
+            rows += asleep to if (end == null) range(segment.startAt, null) else closed(segment.startAt, end)
+            previousEnd = end
+        }
+        // 暂停中（夜醒）：最后一段睡眠结束到现在都算醒着。
+        if (status == TimerStatus.PAUSED) previousEnd?.let { rows += awake to range(it, null) }
+        if (rows == renderedSegments) return
+        renderedSegments = rows
+        binding.groupSegments.removeAllViews()
+        rows.forEach { (title, value) ->
+            binding.groupSegments.addView(ListRowView(context).apply {
+                isStatic = true
+                this.title = title
+                this.value = value
+            })
+        }
+    }
+
+    // ---------------------------------------------------------------- 数据回来
+
+    /** 计时中的备注：每个计时会话从记录里回填一次，有内容就展开「补充信息」。 */
+    private fun prefillFromSession(snapshot: TimerRecordSnapshot?) {
+        val session = snapshot?.ref?.sessionId ?: return
+        if (prefilledSession == session) return
+        prefilledSession = session
+        val note = snapshot.sleep?.note.orEmpty()
+        programmatic = true
+        binding.rowNote.value = note
+        programmatic = false
+        if (note.isNotBlank()) moreInfoOpen = true
+    }
+
+    private fun fillEdit(record: SleepRecord) {
+        editStart = record.sleepStart
+        editEnd = originalEnd(record)
+        programmatic = true
+        binding.rowNote.value = record.note
+        programmatic = false
+        if (record.note.isNotBlank()) moreInfoOpen = true
+    }
+
+    // ---------------------------------------------------------------- 计时命令
+
+    private fun startSleep() {
+        val baby = babyId ?: return
+        val now = System.currentTimeMillis()
+        // 补记时写了备注又改成直接开始：备注带进这次计时。
+        val note = if (binding.groupNote.isVisible) noteOf() else ""
+        backfillOpen = false
+        backfillStart = null
+        backfillEnd = null
+        dirty = false
+        vm.timer.startSleep(SleepRecord(babyId = baby, sleepStart = now, note = note, createdAt = now), automaticStart = true)
+    }
+
+    private fun onPrimary() {
+        if (busy()) return
+        val snapshot = snapshot()
+        when {
+            isEdit -> saveEdit()
+            snapshot != null -> if (snapshot.metadata.requiresReview) openTimes(review = true) else saveTimer(snapshot)
+            backfillOpen -> saveBackfill()
+            else -> startSleep()
+        }
+    }
+
+    private fun onSecondary() {
+        if (busy()) return
+        val snapshot = snapshot()
+        if (snapshot == null) {
+            if (!isEdit && backfillOpen) startSleep()
             return
         }
-        preserveRecoveredDraft = preserveDraft
-        sessionChecking = true
-        renderInputFreeze()
-        vm.sessions.recover(mutationTarget(babyId), if (preserveDraft) sessionId else null)
+        when (snapshot.status) {
+            TimerStatus.RUNNING -> vm.timer.pause()
+            TimerStatus.PAUSED -> if (snapshot.metadata.requiresReview) openTimes(review = true) else vm.timer.resume()
+            TimerStatus.STOPPED -> openTimes(review = snapshot.metadata.requiresReview)
+            TimerStatus.COMPLETED -> Unit
+        }
     }
 
-    private fun observeSessionRecovery() {
-        launchInLifecycle {
-            vm.sessions.committingSessions.collect { sessions ->
-                sessionCommitting = !isEditMode && timerController?.ongoingSessionId?.let { it in sessions } == true
-                renderInputFreeze()
-            }
+    private fun confirmDiscardTimer() {
+        val session = snapshot()?.ref?.sessionId ?: return
+        dialogs.show(DIALOG_DISCARD_TIMER) {
+            BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(R.string.timer_discard),
+                content = getString(R.string.timer_discard_confirm),
+                confirmText = getString(R.string.timer_discard),
+                onConfirm = { if (snapshot()?.ref?.sessionId == session) vm.timer.discard() },
+                isDestructive = true
+            )
         }
-        launchInLifecycle {
-            vm.sessions.recovery.collect { state ->
-                if (state == null || state === renderedRecovery ||
-                    !state.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value) || isHidden) return@collect
-                renderedRecovery = state
-                sessionChecking = state.loading
-                sessionCheckFailed = state.errorRes != null
-                if (!state.loading) {
-                    when {
-                        state.errorRes != null -> {
-                            if (!preserveRecoveredDraft) state.session?.let(::restoreOngoingSleep)
-                            ToastUtils.showShort(getString(state.errorRes))
-                        }
-                        state.committed -> {
-                            resetPage()
-                            ToastUtils.showShort(getString(R.string.sleep_save_success))
-                        }
-                        else -> state.session?.let(::restoreOngoingSleep)
+    }
+
+    // ---------------------------------------------------------------- 时间面板
+
+    /** 计时中「开始于 ›」：直接弹滚轮，改完写库。 */
+    private fun openTimerPicker(start: Boolean) {
+        val snapshot = snapshot() ?: return
+        val session = snapshot.ref.sessionId
+        val now = System.currentTimeMillis()
+        val segments = snapshot.metadata.segments
+        dialogs.show(if (start) DIALOG_TIMER_START else DIALOG_TIMER_END) {
+            BabyCareDateTimeSheet.show(
+                context = requireContext(),
+                title = getString(if (start) R.string.sleep_start_time else R.string.sleep_end_time),
+                initialTime = if (start) snapshot.startAt else snapshot.endAt ?: now,
+                mode = DateTimeMode.DAY_CHIP_TIME,
+                minTime = if (start) null else segments.lastOrNull()?.startAt,
+                // 入睡时间不能晚于第一段睡眠的结束（或现在），再晚就把已记下的片段吞掉了。
+                maxTime = if (start) minOf(now, segments.firstOrNull()?.endAt ?: now) else now,
+                onConfirm = { time ->
+                    if (snapshot()?.ref?.sessionId == session) {
+                        if (start) vm.timer.editStart(time) else vm.timer.editEnd(time)
                     }
                 }
-                renderInputFreeze()
+            )
+        }
+    }
+
+    /** 待保存的「调整时间」和待核对的「核对」：入睡、醒来两行的面板。 */
+    private fun openTimes(review: Boolean, state: Bundle? = null) {
+        val snapshot = snapshot() ?: return
+        val session = snapshot.ref.sessionId
+        fun sameSession() = snapshot()?.ref?.sessionId == session
+        var sheet: TimerTimesSheet? = null
+        dialogs.show(DIALOG_TIMES, argsProvider = { (sheet?.state() ?: Bundle()).apply { putBoolean(ARG_REVIEW, review) } }) {
+            TimerTimesSheet.show(requireContext(), review, snapshot, state, TimerTimesSheet.Callbacks(
+                onEditStart = { if (sameSession()) vm.timer.editStart(it) },
+                onEditEnd = { if (sameSession()) vm.timer.editEnd(it) },
+                onConfirmReview = { if (sameSession()) vm.timer.acknowledgeReview() }
+            )).also { opened ->
+                sheet = opened
+                timesSheet = opened
+                opened.setOnDismissListener { if (timesSheet === opened) timesSheet = null }
             }
         }
     }
 
-    private fun mutationTarget(babyId: Int) = RecordMutationController.Target(
-        draftId, babyId, editRecordId, mainVm.navTarget.value, getReturnTarget()
+    /** 补记和编辑的入睡、醒来两行。 */
+    private fun openFormPicker(key: String) {
+        val now = System.currentTimeMillis()
+        val start = key == DIALOG_START
+        val currentStart = if (isEdit) editStart else backfillStart
+        val currentEnd = if (isEdit) editEnd else backfillEnd ?: backfillNow(now)
+        // 计时记下的夜醒分段：入睡不能晚于第一段睡眠的结束，醒来不能早于最后一段的开始。
+        val segments = if (isEdit) originalSegments() else emptyList()
+        dialogs.show(key) {
+            BabyCareDateTimeSheet.show(
+                context = requireContext(),
+                title = getString(if (start) R.string.sleep_start_time else R.string.sleep_end_time),
+                initialTime = if (start) currentStart ?: (currentEnd - DEFAULT_BACKFILL_MS) else currentEnd,
+                mode = DateTimeMode.DAY_CHIP_TIME,
+                minTime = if (start) null else listOfNotNull(currentStart, segments.lastOrNull()?.startAt).maxOrNull(),
+                maxTime = if (start) listOfNotNull(currentEnd, segments.firstOrNull()?.endAt, now).min() else now,
+                onConfirm = { time -> onFormTimePicked(key, time) }
+            )
+        }
+    }
+
+    private fun onFormTimePicked(key: String, time: Long) {
+        if (key == DIALOG_START) {
+            if (isEdit) editStart = time else backfillStart = time
+            binding.rowStart.setError(null)
+        } else {
+            if (isEdit) editEnd = time else backfillEnd = time
+            binding.rowEnd.setError(null)
+        }
+        markDirty()
+        render()
+    }
+
+    private fun reopenPendingDialog() {
+        val (key, args) = pendingDialog ?: return
+        pendingDialog = null
+        when (key) {
+            DIALOG_TIMES -> openTimes(args?.getBoolean(ARG_REVIEW) == true, args)
+            DIALOG_TIMER_START -> openTimerPicker(start = true)
+            DIALOG_TIMER_END -> openTimerPicker(start = false)
+            DIALOG_DISCARD_TIMER -> confirmDiscardTimer()
+            DIALOG_DISCARD_CHANGES -> confirmDiscardChanges()
+            DIALOG_START, DIALOG_END -> openFormPicker(key)
+        }
+    }
+
+    // ---------------------------------------------------------------- 保存
+
+    private fun target(baby: Int) = RecordMutationController.Target(
+        draftId, baby, editRecordId, PageStackNavigator.targetOf(this) ?: NavTarget.SleepRecord(), NavTarget.Dashboard
     )
 
-    /** 生命周期重建后由新 View 消费结果，旧 Fragment 不再被保存协程持有。 */
-    private fun observeMutation() {
-        launchInLifecycle {
-            vm.mutation.state.collect { state ->
-                setMutationInProgress(state is RecordMutationController.State.Running)
-                if (state is RecordMutationController.State.Finished && vm.mutation.consume(state)) {
-                    val belongs = state.target.belongsTo(draftId, currentDraftBabyId(), mainVm.navTarget.value)
-                    if (state.target.draftId == draftId && state.errorRes == null) {
-                        hasUnsavedChanges = false
-                        resetPage()
-                    }
-                    if (belongs && !isHidden) {
-                        if (state.errorRes != null && state.field != null) {
-                            val field = when (state.field) {
-                                RecordMutationController.Field.START -> binding.timerPanel.startInput
-                                RecordMutationController.Field.END -> binding.timerPanel.endInput
-                                else -> binding.timerPanel.endInput
-                            }
-                            showFieldValidationError(field, state.errorRes)
-                        }
+    private fun saveTimer(snapshot: TimerRecordSnapshot) {
+        val baby = babyId ?: return
+        val base = snapshot.sleep ?: return
+        vm.save(base.copy(note = timerNote(base)), target(baby), sessionId = snapshot.ref.sessionId)
+    }
 
-                        val message = state.errorRes ?: if (state.kind == RecordMutationController.Kind.DELETE)
-                            R.string.record_delete_success else R.string.sleep_save_success
-                        ToastUtils.showShort(getString(message))
-                        if (state.errorRes == null) mainVm.navigateTo(state.target.destination)
-                        else if (!isEditMode && timerController?.ongoingSessionId != null) {
-                            requestSessionRecovery(preserveDraft = true)
-                        }
-                    }
-                }
+    /** 「补充信息」展开过才以页面上的备注为准，否则沿用计时草稿里的。 */
+    private fun timerNote(base: SleepRecord): String = if (moreInfoOpen) noteOf() else base.note
+
+    /** 离开页面或退到后台时，把还没写进计时草稿的备注补写进去（通知上「醒了」保存时也带上）。 */
+    private fun persistTimerNote() {
+        if (view == null || isEdit || committed || busy()) return
+        val snapshot = snapshot() ?: return
+        if (snapshot.status == TimerStatus.COMPLETED) return
+        val base = snapshot.sleep ?: return
+        val note = timerNote(base)
+        if (note != base.note) vm.timer.updateSleepNote(note)
+    }
+
+    /** 补记：入睡必选，醒来默认「现在」。 */
+    private fun saveBackfill() {
+        val baby = babyId ?: return
+        val start = backfillStart
+        if (start == null) {
+            showFieldError(binding.rowStart, R.string.sleep_start_required)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val end = backfillEnd ?: backfillNow(now)
+        if (end <= start) {
+            showFieldError(binding.rowEnd, R.string.sleep_end_must_after_start)
+            return
+        }
+        vm.save(SleepRecord(babyId = baby, sleepStart = start, sleepEnd = end, sleepDuration = end - start,
+            note = noteOf(), createdAt = now), target(baby))
+    }
+
+    private fun saveEdit() {
+        val original = editingRecord ?: return
+        val baby = babyId ?: return
+        val record = buildEdit(original, validate = true) ?: return
+        vm.save(record, target(baby))
+    }
+
+    /** 按编辑表单拼出整条记录；[validate] 为 true 时把问题标在对应的行上并返回 null。 */
+    private fun buildEdit(original: SleepRecord, validate: Boolean): SleepRecord? {
+        val adjusted = editMetadata()
+        if (validate) {
+            val failure = adjusted?.exceptionOrNull()
+            if (failure is CompletedTimerDurationPreview.InvalidRange) {
+                showFieldError(if (failure.startField) binding.rowStart else binding.rowEnd, R.string.timer_invalid_change)
+                return null
             }
+            if (adjusted == null && editEnd <= editStart) {
+                showFieldError(binding.rowEnd, R.string.sleep_end_must_after_start)
+                return null
+            }
+        }
+        val duration = adjusted?.getOrNull()?.let { TimerCalculations.totalDuration(it) } ?: (editEnd - editStart)
+        return original.copy(sleepStart = editStart, sleepEnd = editEnd, sleepDuration = duration, note = noteOf())
+    }
+
+    private fun deleteRecord() {
+        val record = editingRecord ?: return
+        val baby = babyId ?: return
+        vm.delete(record, target(baby))
+    }
+
+    private fun onMutationState(state: RecordMutationController.State) {
+        render()
+        if (state !is RecordMutationController.State.Finished) return
+        // 别的页面实例留下的结果（离开后才写完）照样要消费，否则会挡住之后的保存。
+        if (state.target.draftId != draftId) {
+            if (vm.mutation.consume(state)) state.errorRes?.let(::showMessage)
+            return
+        }
+        if (!vm.mutation.consume(state)) return
+        val error = state.errorRes
+        if (error != null) {
+            val row = when (state.field) {
+                RecordMutationController.Field.START -> binding.rowStart
+                RecordMutationController.Field.END -> binding.rowEnd
+                else -> null
+            }
+            if (row != null && row.isShown) showFieldError(row, error) else showMessage(error)
+            return
+        }
+        val activity = activity ?: return
+        if (state.outcome != RecordMutationController.Outcome.HeldForCheck) committed = true
+        when (val outcome = state.outcome) {
+            RecordMutationController.Outcome.HeldForCheck -> binding.sleepScroll.smoothScrollTo(0, 0)
+            is RecordMutationController.Outcome.TimerSaved -> {
+                leave()
+                RecordFeedback.showTimerSaved(activity, getString(R.string.sleeping), outcome.durationMs,
+                    RecordUndo.ContinueTimer(TimerRecordKind.SLEEP, outcome.record.babyId, outcome.record.recordId))
+            }
+            is RecordMutationController.Outcome.Added -> {
+                leave()
+                RecordFeedback.showAdded(activity, outcome.record)
+            }
+            is RecordMutationController.Outcome.Edited -> {
+                leave()
+                RecordFeedback.showEdited(activity, outcome.before, outcome.after)
+            }
+            is RecordMutationController.Outcome.Deleted -> {
+                leave()
+                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
+            }
+            null -> leave()
         }
     }
 
-    /** 错误与具体字段绑定，确保用户能立即定位并修正记录。 */
-    @Suppress("DEPRECATION")
-    private fun showFieldValidationError(field: TextView, @StringRes messageRes: Int) {
-        val message = getString(messageRes)
-        field.error = message
-        field.requestFocus()
-        field.announceForAccessibility(message)
-    }
+    // ---------------------------------------------------------------- 返回
 
-    private fun clearValidationErrors() {
-        binding.timerPanel.startInput.error = null
-        binding.timerPanel.endInput.error = null
-    }
+    override fun interceptsSystemBack(): Boolean = needsDiscardConfirm()
 
-    /**
-     * 加载上次睡眠记录
-     */
-    private fun loadLastSleepRecord() {
-        val babyId = currentDraftBabyId() ?: return
-        vm.loadLastSleepRecord(babyId)
-    }
-
-    /**
-     * 重置页面数据
-     */
-    private fun resetPage() {
-        renderedTimerRef = null
-        pendingTimerRawDraft = null
-        timerBusy = false
-        discardPending = false
-        reviewRevision = -1L
-        isProgrammaticChange = true
-        
-        // 清空时间输入与计时器
-        timerController?.reset()
-        
-        // 清空备注
-        binding.etNote.setText("")
-        
-        // 重置未保存标记
-        hasUnsavedChanges = false
-        
-        isProgrammaticChange = false
-    }
-
-    /**
-     * 标记为有未保存的更改
-     */
-    private fun markAsUnsaved() {
-        if (!isProgrammaticChange) hasUnsavedChanges = true
-    }
-
-    /**
-     * 处理返回
-     */
     override fun onSystemBackPressed(): Boolean {
         handleBack()
         return true
     }
 
     private fun handleBack() {
-        if (mutationInProgress || sessionChecking || sessionCommitting) {
-            mainVm.navigateTo(getReturnTarget())
-            return
-        }
-        if (hasUnsavedChanges) {
-            val expectedDraftId = draftId
-            val expectedBabyId = currentDraftBabyId()
-            val expectedSessionId = timerController?.ongoingSessionId
+        if (needsDiscardConfirm()) confirmDiscardChanges() else leave()
+    }
+
+    /**
+     * 补记填过东西、编辑时确实改了字段才提示放弃。计时中离开不提示：计时已落库，
+     * 页面上的备注在 [onStop] 写进计时草稿。
+     */
+    private fun needsDiscardConfirm(): Boolean {
+        if (view == null || vm.mutation.isPending) return false
+        if (!isEdit) return dirty && backfillOpen && snapshot() == null
+        val original = editingRecord ?: return false
+        return editStart != original.sleepStart || editEnd != originalEnd(original) || noteOf() != original.note.trim()
+    }
+
+    /** 改了表单：记下「填过东西」，并让 Activity 重新决定返回由谁处理（系统在手势开始前就要知道）。 */
+    private fun markDirty() {
+        dirty = true
+        syncBackInterception()
+    }
+
+    private fun syncBackInterception() {
+        val intercepts = view != null && interceptsSystemBack()
+        if (intercepts == lastInterceptsBack) return
+        lastInterceptsBack = intercepts
+        (activity as? MainActivity)?.onBackInterceptionChanged()
+    }
+
+    private fun confirmDiscardChanges() {
+        dialogs.show(DIALOG_DISCARD_CHANGES) {
             BabyCareAlertDialog.showConfirm(
                 context = requireContext(),
-                title = getString(R.string.tip),
-                content = getString(if (expectedSessionId != null) R.string.timer_leave_tip else R.string.unsaved_record_tip),
-                confirmText = getString(R.string.confirm),
-                cancelText = getString(R.string.cancel),
-                onConfirm = {
-                    if (isHidden || view == null || draftId != expectedDraftId || currentDraftBabyId() != expectedBabyId) return@showConfirm
-                    hasUnsavedChanges = false
-                    mainVm.navigateTo(getReturnTarget())
-                }
+                title = getString(R.string.discard_changes_title),
+                content = getString(R.string.discard_changes_message),
+                confirmText = getString(R.string.action_discard),
+                onConfirm = { leave() },
+                isDestructive = true
             )
-        } else {
-            mainVm.navigateTo(getReturnTarget())
         }
     }
 
-    private fun getReturnTarget(): NavTarget {
-        return (mainVm.navTarget.value as? NavTarget.SleepRecord)?.returnTarget ?: NavTarget.Dashboard
+    private fun leave() {
+        dirty = false
+        syncBackInterception()
+        dialogs.dismiss()
+        if (view != null) mainVm.navigateBack()
+    }
+
+    // ---------------------------------------------------------------- 重建恢复
+
+    private fun captureDraft(): Bundle = bundleOf(
+        STATE_BABY to (babyId ?: 0),
+        STATE_DRAFT_ID to draftId,
+        STATE_BACKFILL_OPEN to backfillOpen,
+        STATE_BACKFILL_START to (backfillStart ?: 0L),
+        STATE_BACKFILL_END to (backfillEnd ?: 0L),
+        STATE_EDIT_START to editStart,
+        STATE_EDIT_END to editEnd,
+        STATE_MORE_INFO to moreInfoOpen,
+        STATE_SEGMENTS to segmentsOpen,
+        STATE_DIRTY to dirty,
+        STATE_PREFILLED to prefilledSession,
+        STATE_EDITING to editingRecord?.let { Gson().toJson(it) },
+        STATE_NOTE to binding.rowNote.value?.toString()
+    )
+
+    private fun restoreDraft(draft: Bundle) {
+        programmatic = true
+        draftId = draft.getString(STATE_DRAFT_ID) ?: draftId
+        backfillOpen = draft.getBoolean(STATE_BACKFILL_OPEN)
+        backfillStart = draft.getLong(STATE_BACKFILL_START).takeIf { it > 0L }
+        backfillEnd = draft.getLong(STATE_BACKFILL_END).takeIf { it > 0L }
+        editStart = draft.getLong(STATE_EDIT_START)
+        editEnd = draft.getLong(STATE_EDIT_END)
+        moreInfoOpen = draft.getBoolean(STATE_MORE_INFO)
+        segmentsOpen = draft.getBoolean(STATE_SEGMENTS)
+        dirty = draft.getBoolean(STATE_DIRTY)
+        prefilledSession = draft.getString(STATE_PREFILLED)
+        editingRecord = draft.getString(STATE_EDITING)?.let { Gson().fromJson(it, SleepRecord::class.java) }
+            ?.takeIf { it.sleepId == editRecordId }
+        binding.rowNote.value = draft.getString(STATE_NOTE)
+        programmatic = false
+    }
+
+    // ---------------------------------------------------------------- 小工具
+
+    private fun originalEnd(record: SleepRecord): Long = record.sleepEnd.takeIf { it > 0L } ?: record.sleepStart
+
+    private fun originalMetadata(): TimerMetadata? = editingRecord?.timerData?.let {
+        runCatching { TimerMetadataCodec.decode(it) }.getOrNull()
+    }
+
+    private fun originalSegments(): List<TimerSegment> =
+        originalMetadata()?.takeIf { it.basis == DurationBasis.SEGMENTED }?.segments.orEmpty()
+
+    /** 计时记下的分段按编辑后的起止时间调整；普通记录为 null。 */
+    private fun editMetadata(): Result<TimerMetadata>? = runCatching {
+        CompletedTimerDurationPreview.adjust(editingRecord?.timerData, editStart, editEnd)
+    }.getOrElse { Result.failure(it) }
+
+    /** 编辑时按分段算（扣掉夜醒）；补记和普通记录是醒来 − 入睡。 */
+    private fun totalDuration(): Long? {
+        if (isEdit) {
+            val adjusted = editMetadata() ?: return (editEnd - editStart).takeIf { it > 0L }
+            return adjusted.getOrNull()?.let { TimerCalculations.totalDuration(it) }
+        }
+        val start = backfillStart ?: return null
+        return ((backfillEnd ?: backfillNow(System.currentTimeMillis())) - start).takeIf { it > 0L }
+    }
+
+    /** 补记醒来选「现在」时取到整分：入睡也是按分钟选的，时长就不会冒出零碎的秒（「2小时0分29秒」）。 */
+    private fun backfillNow(now: Long): Long = now - now % MINUTE_MS
+
+    /** 分段和夜醒的时长按分钟写；不到 1 分钟写秒，不写「0分」。 */
+    private fun gapDuration(millis: Long): String =
+        if (millis < MINUTE_MS) DurationText.precise(requireContext(), millis) else DurationText.compact(requireContext(), millis)
+
+    private fun noteOf(): String = binding.rowNote.value?.toString()?.trim().orEmpty()
+
+    private fun showFieldError(row: FormRowView, messageRes: Int) {
+        row.setError(getString(messageRes))
+        row.requestFocus()
+    }
+
+    private fun showMessage(messageRes: Int) {
+        val anchor = view ?: return
+        BabyCareSnackbar.show(anchor, getString(messageRes))
+    }
+
+    private companion object {
+        /** 补记时入睡滚轮的起始位置：醒来前 1 小时，只是方便滚动，不当默认值保存。 */
+        const val DEFAULT_BACKFILL_MS = 60L * 60L * 1000L
+        const val MINUTE_MS = 60_000L
+
+        const val DIALOG_TIMES = "times"
+        const val DIALOG_TIMER_START = "timer_start"
+        const val DIALOG_TIMER_END = "timer_end"
+        const val DIALOG_DISCARD_TIMER = "discard_timer"
+        const val DIALOG_DISCARD_CHANGES = "discard_changes"
+        const val DIALOG_START = "start"
+        const val DIALOG_END = "end"
+        const val ARG_REVIEW = "review"
+
+        const val STATE_DRAFT = "sleep_draft"
+        const val STATE_BABY = "baby"
+        const val STATE_DRAFT_ID = "draft_id"
+        const val STATE_BACKFILL_OPEN = "backfill_open"
+        const val STATE_BACKFILL_START = "backfill_start"
+        const val STATE_BACKFILL_END = "backfill_end"
+        const val STATE_EDIT_START = "edit_start"
+        const val STATE_EDIT_END = "edit_end"
+        const val STATE_MORE_INFO = "more_info"
+        const val STATE_SEGMENTS = "segments"
+        const val STATE_DIRTY = "dirty"
+        const val STATE_PREFILLED = "prefilled"
+        const val STATE_EDITING = "editing"
+        const val STATE_NOTE = "note"
     }
 }

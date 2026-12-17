@@ -620,6 +620,10 @@
     <string name="timer_backfill">补记</string>
     <string name="breast_minutes_required">填一下左侧或右侧喂了几分钟</string>
     <string name="backfill_ends_in_future">这样结束时间会晚于现在，把开始时间调早一点</string>
+    <string name="record_more_info">补充信息</string>
+    <string name="sleep_wake_summary_format">已扣清醒 %1$d次 · 共 %2$s</string>
+    <string name="state_expanded">已展开</string>
+    <string name="state_collapsed">已收起</string>
     <string name="event_diaper_dry_card_label">干净\n换尿布</string>
     <string name="privacy_policy_title">隐私政策</string>
     <string name="record_load_retry_message">暂时无法读取数据，当前输入已保留。请重试。</string>

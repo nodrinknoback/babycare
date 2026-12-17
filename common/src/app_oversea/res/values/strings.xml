@@ -620,6 +620,10 @@
     <string name="timer_backfill">Add earlier</string>
     <string name="breast_minutes_required">Enter minutes for the left or right side</string>
     <string name="backfill_ends_in_future">That would end in the future. Pick an earlier start time.</string>
+    <string name="record_more_info">More details</string>
+    <string name="sleep_wake_summary_format">Awake %1$d× · %2$s not counted</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="event_diaper_dry_card_label">Dry diaper</string>
     <string name="privacy_policy_title">Privacy policy</string>
     <string name="record_load_retry_message">Data could not be loaded. Your current input is kept. Please try again.</string>

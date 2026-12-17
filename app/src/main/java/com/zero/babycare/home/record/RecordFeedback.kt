@@ -33,8 +33,9 @@ internal object RecordFeedback {
     fun showDeleted(activity: Activity, undo: RecordUndo.RestoreDeleted) = showUndo(activity,
         activity.getString(R.string.record_deleted_format, RecordLabels.of(activity, undo.deleted.snapshot)), undo)
 
-    fun showEdited(activity: Activity, before: StoredRecord) = showUndo(activity,
-        activity.getString(R.string.record_updated_format, RecordLabels.of(activity, before)),
+    /** 「已修改 睡眠 1小时1分 · 撤销」：按改后的内容称呼，撤销时按改前的快照写回。 */
+    fun showEdited(activity: Activity, before: StoredRecord, after: StoredRecord) = showUndo(activity,
+        activity.getString(R.string.record_updated_format, RecordLabels.of(activity, after)),
         RecordUndo.RevertEdit(before))
 
     /**
