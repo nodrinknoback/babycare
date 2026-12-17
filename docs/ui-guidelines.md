@@ -79,7 +79,7 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 - 行数固定的静态分组（设置、宝宝资料、备份操作）用 `GroupLayout` 包住各行：卡片底色 + 分组圆角，只在相邻的可见行之间画 0.5dp 分隔线（从文字处开始），隐藏某一行不会留下多余的线；页面不再手写分隔线 View。
 - 组标题是独立的行，用 `Widget.BabyCare.GroupTitle`；组下方的说明用 `Widget.BabyCare.GroupFooter`，和组标题同样缩进、二级文字色。
 - 只作用于这一组的操作（如备份页导入报告的「清空」）放在组标题行右侧，用 `Widget.BabyCare.Button.Plain` + Label 字号：按钮保持 48dp 触控高度，标题行上移、下方列表上移同样距离，组标题仍是组间距 24dp、到卡片 6dp；没有可操作的内容时按钮设为 INVISIBLE，标题位置不跳。
-- 导航和设置行用 `ListRowView`：`rowIcon`（24dp 线条图标）、`rowTitle`、`rowSubtitle`、`rowValue` 与行尾 `rowAccessory`（`NONE` / `CHEVRON` 进入下一页 / `CHECK` 单选已选 / `TOGGLE` 开关）。开关行整行可点，开关本身不单独接收点击，读屏按开关朗读状态；`isCurrent = true` 表示「就是当前页面」（抽屉里的当前入口），用选中底 + 强调字，不再放箭头。禁用用 `isEnabled = false`（38% 透明）。只展示、不可点的行（睡眠分段明细）设 `isStatic = true`：不画水波纹，读屏把整行当一段文字读。
+- 导航和设置行用 `ListRowView`：`rowIcon`（24dp 线条图标）、`rowTitle`、`rowSubtitle`、`rowValue` 与行尾 `rowAccessory`（`NONE` / `CHEVRON` 进入下一页 / `CHECK` 单选已选 / `TOGGLE` 开关）。开关行整行可点，开关本身不单独接收点击，读屏按开关朗读状态；`isCurrent = true` 表示「就是当前页面」（抽屉里的当前入口），用选中底 + 强调字，不再放箭头。禁用用 `isEnabled = false`（38% 透明）。只展示、不可点的行（睡眠分段明细）设 `isStatic = true`：不画水波纹，读屏把整行当一段文字读。`rowValue` 在行尾最宽 160dp，一行放不下（大字号下的「20:00–07:00」）时自动移到标题下面整行显示，不在数字中间折行；页面不用自己处理。
 - 状态标签用 `Widget.BabyCare.Tag`（中性填充胶囊 + `TextAppearance.BabyCare.Tag`），只写状态文字（如「计时中」），不用主题色或类别色，也不单靠颜色表达。
 - 表单字段用 `FormRowView`：`SELECT` 模式左标签右数值、点开面板编辑；`INPUT` 模式直接输入（`editText` 暴露给页面）。空值显示提示色的 `hint`，错误用 `setError` 写在行下，大字号时标签和值可以纵排。数字后的单位用 `suffix`（`formSuffix`），有值或正在输入时才显示，空着时不出现「未填写 kg」。不用假输入框 EditText 或原生 Spinner。
 
@@ -116,7 +116,7 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 ### 类别图标、记录行与计时环
 
 - `CategoryIconView.bind(tone, glyph)`：浅底圆形 + 类别色线条图形；列表里 `category_icon_list`（32dp），面板里 `category_icon_panel`（44dp），图形大小自动切换。旁边必须有类别文字。
-- 首页记录行 `item_dashboard_record_row`：类别图标 + 等高双行（距上次、今日总量）+ 48dp「+」图标按钮。「+」的 `contentDescription` 要带类别名（如「记录尿布」），不能所有行都读「添加」。
+- 首页记录行 `item_dashboard_record_row`：类别图标 + 等高双行（距上次、今日总量）+ 48dp「+」图标按钮；大字号或英文下第二行最多折成两行，这一行变高也不截断总量。「+」的 `contentDescription` 要带类别名（如「记录尿布」），不能所有行都读「添加」。
 - `TimerRingView`：`setState(state, elapsedMillis)` 切换 `NOT_STARTED`、`RUNNING`、`PAUSED`、`PENDING_SAVE`；`tone` 选类别，`sideLabel` 写侧别。运行时 60 秒走一圈（第 1 分钟长满、第 2 分钟收回，交替进行），暂停变中性灰并停住，待保存画满一圈；数字放不下时自动缩小。系统关闭动画时每秒跳一格，不连续移动。
 - `home/record/timer/TimerSectionView`：计时页的上半部分，喂奶、睡眠、活动共用。`render(snapshot, interactive)` 画一份 Room 快照（为空即未开始）：待核对提示条、计时环、「开始于 22:31 ›」（待保存时是「19:43–21:43 ›」）、`showSides` 时的左右两块侧别、`longThresholdMs` 超出时的「已计时 3小时，时间对吗？」+「调整结束时间」。侧别块：正在计时的一侧用选中底（`bg_timer_side`）+ 强调字并写「正在计时」，另一侧写「点一下换到右侧」，暂停时写「点一下继续」，未开始时写「点一下开始」，上次最后喂的一侧标「· 上次」；待保存时只显示时长、不可点。命令写库中 `interactive` 为 false：点击不响应，但不变灰。
 - `home/record/timer/TimerTimesSheet`：待保存的「调整时间」和待核对的「核对」共用面板，开始、结束两行各自弹滚轮、改完立即写库；核对时多一段说明和「时间没问题」（`acknowledgeReview`）。开始不能晚于第一段的结束，结束不能早于最后一段的开始、不能晚于现在。
@@ -338,6 +338,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 
 - ViewModel、通知等非页面代码用 `LanguageManager.localizedContext` 或 `getAppString` 按当前语言取文案，不缓存旧语言的 Context；页面因语言重建时，已经格式化好的统计状态也要刷新。
 - 数字、时长与时间的格式统一走字符串资源占位符（规则见 `DESIGN.md`「Voice & Content Strategy」），不在 Kotlin 里拼「h」「m」。
+- 钟点跟随系统 12 / 24 小时制：页面用 `RecordTimeText.clock` / `dayTime`，纯 Kotlin 的映射器由调用方传入按 `DateFormat.is24HourFormat` 取得的格式（如统计时间线），不写死「HH:mm」；英文 12 小时制更宽，时间列按当前格式最宽的时刻定宽。
 - 展示时的舍入不改变存储精度：没编辑过的数值保留原始值，输入草稿和输入时的单位一起保存，用药单位存稳定代码，不存翻译后的文字。
 
 ## 窗口与系统栏
