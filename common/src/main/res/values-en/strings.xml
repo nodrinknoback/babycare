@@ -301,6 +301,7 @@
     <string name="min_format">%1$d min</string>
     <string name="duration_min_sec_format">%1$d min %2$d s</string>
     <string name="duration_sec_format">%1$d s</string>
+    <string name="duration_hour_min_sec_format">%1$d hr %2$d min %3$d s</string>
     <string name="event_record">Record event</string>
     <string name="event_diaper_wet_title">Diaper change (wet)</string>
     <string name="event_diaper_dirty_title">Diaper change (dirty)</string>
@@ -498,6 +499,7 @@
     <string name="baby_gender_girl_label">Girl</string>
     <string name="baby_age_days_format">%1$d days</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
+    <string name="accessibility_pair_format">%1$s, %2$s</string>
     <string name="baby_birth_date_format">Born: %1$s</string>
     <string name="calendar_month_title_pattern">MMMM yyyy</string>
     <string name="calendar_week_title_format">%1$s Week %2$d</string>
@@ -594,6 +596,11 @@
     <string name="timer_feeding_paused">Feeding paused</string>
     <string name="timer_open_record">Open record</string>
     <string name="timer_part_unspecified">Unspecified side</string>
+    <string name="timer_state_not_started">Not started</string>
+    <string name="timer_state_running">In progress</string>
+    <string name="timer_state_paused">Paused</string>
+    <string name="timer_state_pending_save">Not saved</string>
+    <string name="timer_review_action">Review</string>
     <string name="event_diaper_dry_card_label">Dry diaper</string>
     <string name="privacy_policy_title">Privacy policy</string>
     <string name="record_load_retry_message">Data could not be loaded. Your current input is kept. Please try again.</string>

@@ -301,6 +301,7 @@
     <string name="min_format">%1$d分</string>
     <string name="duration_min_sec_format">%1$d分%2$02d秒</string>
     <string name="duration_sec_format">%1$d秒</string>
+    <string name="duration_hour_min_sec_format">%1$d時間%2$d分%3$d秒</string>
     <string name="event_record">イベントを記録</string>
     <string name="event_diaper_wet_title">おむつ交換（おしっこ）</string>
     <string name="event_diaper_dirty_title">おむつ交換（うんち）</string>
@@ -498,6 +499,7 @@
     <string name="baby_gender_girl_label">女の子</string>
     <string name="baby_age_days_format">%1$d日</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
+    <string name="accessibility_pair_format">%1$s、%2$s</string>
     <string name="baby_birth_date_format">誕生日: %1$s</string>
     <string name="calendar_month_title_pattern">yyyy年M月</string>
     <string name="calendar_week_title_format">%1$s 第%2$d週</string>
@@ -594,6 +596,11 @@
     <string name="timer_feeding_paused">授乳を一時停止中</string>
     <string name="timer_open_record">記録を開く</string>
     <string name="timer_part_unspecified">左右未指定</string>
+    <string name="timer_state_not_started">未開始</string>
+    <string name="timer_state_running">計測中</string>
+    <string name="timer_state_paused">一時停止中</string>
+    <string name="timer_state_pending_save">未保存</string>
+    <string name="timer_review_action">確認</string>
     <string name="event_diaper_dry_card_label">きれいなおむつ交換</string>
     <string name="privacy_policy_title">プライバシーポリシー</string>
     <string name="record_load_retry_message">データを読み込めませんでした。入力内容は保持されています。もう一度お試しください。</string>

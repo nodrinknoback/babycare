@@ -301,6 +301,7 @@
     <string name="min_format">%1$d分钟</string>
     <string name="duration_min_sec_format">%1$d分%2$02d秒</string>
     <string name="duration_sec_format">%1$d秒</string>
+    <string name="duration_hour_min_sec_format">%1$d小时%2$d分%3$d秒</string>
     <string name="event_record">记录事件</string>
     <string name="event_diaper_wet_title">换尿布（小便）</string>
     <string name="event_diaper_dirty_title">换尿布（大便）</string>
@@ -498,6 +499,7 @@
     <string name="baby_gender_girl_label">女孩</string>
     <string name="baby_age_days_format">%1$d天</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
+    <string name="accessibility_pair_format">%1$s，%2$s</string>
     <string name="baby_birth_date_format">出生: %1$s</string>
     <string name="calendar_month_title_pattern">yyyy年M月</string>
     <string name="calendar_week_title_format">%1$s 第%2$d周</string>
@@ -594,6 +596,11 @@
     <string name="timer_feeding_paused">喂养已暂停</string>
     <string name="timer_open_record">继续处理记录</string>
     <string name="timer_part_unspecified">未区分侧别</string>
+    <string name="timer_state_not_started">未开始</string>
+    <string name="timer_state_running">进行中</string>
+    <string name="timer_state_paused">已暂停</string>
+    <string name="timer_state_pending_save">待保存</string>
+    <string name="timer_review_action">核对</string>
     <string name="event_diaper_dry_card_label">干净\n换尿布</string>
     <string name="privacy_policy_title">隐私政策</string>
     <string name="record_load_retry_message">暂时无法读取数据，当前输入已保留。请重试。</string>

@@ -301,6 +301,7 @@
     <string name="min_format">%1$d분</string>
     <string name="duration_min_sec_format">%1$d분 %2$d초</string>
     <string name="duration_sec_format">%1$d초</string>
+    <string name="duration_hour_min_sec_format">%1$d시간 %2$d분 %3$d초</string>
     <string name="event_record">이벤트 기록</string>
     <string name="event_diaper_wet_title">기저귀 갈기(오줌 누기)</string>
     <string name="event_diaper_dirty_title">기저귀 갈아주기 (똥)</string>
@@ -498,6 +499,7 @@
     <string name="baby_gender_girl_label">여아</string>
     <string name="baby_age_days_format">%1$d일</string>
     <string name="baby_info_gender_age_format">%1$s · %2$s</string>
+    <string name="accessibility_pair_format">%1$s, %2$s</string>
     <string name="baby_birth_date_format">출생: %1$s</string>
     <string name="calendar_month_title_pattern">yyyy년 M월</string>
     <string name="calendar_week_title_format">%1$s %2$d주차</string>
@@ -594,6 +596,11 @@
     <string name="timer_feeding_paused">수유 일시 정지</string>
     <string name="timer_open_record">기록 열기</string>
     <string name="timer_part_unspecified">방향 미지정</string>
+    <string name="timer_state_not_started">시작 전</string>
+    <string name="timer_state_running">진행 중</string>
+    <string name="timer_state_paused">일시정지됨</string>
+    <string name="timer_state_pending_save">저장 전</string>
+    <string name="timer_review_action">확인</string>
     <string name="event_diaper_dry_card_label">깨끗한 기저귀 교환</string>
     <string name="privacy_policy_title">개인정보 처리방침</string>
     <string name="record_load_retry_message">데이터를 불러오지 못했습니다. 현재 입력은 유지됩니다. 다시 시도해 주세요.</string>

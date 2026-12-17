@@ -3014,6 +3014,16 @@
         }
       },
       {
+        "codeKey": "duration_hour_min_sec_format",
+        "language": {
+          "zh-Hans": "%1$d小时%2$d分%3$d秒",
+          "en": "%1$d hr %2$d min %3$d s",
+          "zh-Hant": "%1$d小時%2$d分%3$d秒",
+          "ja": "%1$d時間%2$d分%3$d秒",
+          "ko": "%1$d시간 %2$d분 %3$d초"
+        }
+      },
+      {
         "codeKey": "event_record",
         "language": {
           "zh-Hans": "记录事件",
@@ -4984,6 +4994,16 @@
         }
       },
       {
+        "codeKey": "accessibility_pair_format",
+        "language": {
+          "zh-Hans": "%1$s，%2$s",
+          "en": "%1$s, %2$s",
+          "zh-Hant": "%1$s，%2$s",
+          "ja": "%1$s、%2$s",
+          "ko": "%1$s, %2$s"
+        }
+      },
+      {
         "codeKey": "baby_birth_date_format",
         "language": {
           "zh-Hans": "出生: %1$s",
@@ -5941,6 +5961,56 @@
           "zh-Hant": "未區分側別",
           "ja": "左右未指定",
           "ko": "방향 미지정"
+        }
+      },
+      {
+        "codeKey": "timer_state_not_started",
+        "language": {
+          "zh-Hans": "未开始",
+          "en": "Not started",
+          "zh-Hant": "未開始",
+          "ja": "未開始",
+          "ko": "시작 전"
+        }
+      },
+      {
+        "codeKey": "timer_state_running",
+        "language": {
+          "zh-Hans": "进行中",
+          "en": "In progress",
+          "zh-Hant": "進行中",
+          "ja": "計測中",
+          "ko": "진행 중"
+        }
+      },
+      {
+        "codeKey": "timer_state_paused",
+        "language": {
+          "zh-Hans": "已暂停",
+          "en": "Paused",
+          "zh-Hant": "已暫停",
+          "ja": "一時停止中",
+          "ko": "일시정지됨"
+        }
+      },
+      {
+        "codeKey": "timer_state_pending_save",
+        "language": {
+          "zh-Hans": "待保存",
+          "en": "Not saved",
+          "zh-Hant": "待儲存",
+          "ja": "未保存",
+          "ko": "저장 전"
+        }
+      },
+      {
+        "codeKey": "timer_review_action",
+        "language": {
+          "zh-Hans": "核对",
+          "en": "Review",
+          "zh-Hant": "核對",
+          "ja": "確認",
+          "ko": "확인"
         }
       },
       {
