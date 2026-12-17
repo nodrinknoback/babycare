@@ -2,8 +2,8 @@ package com.zero.babycare.home.record
 
 import com.zero.babycare.home.OngoingRecordManager
 import com.zero.babycare.home.OngoingRecordManager.OngoingSession
-import com.zero.babycare.home.OngoingRecordManager.RecordType
 import com.zero.babydata.domain.*
+import com.zero.babydata.entity.EventRecord
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.SleepRecord
 import com.zero.babydata.room.BabyRepository
@@ -18,9 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class SessionCommitCoordinator(
     private val scope: CoroutineScope,
     private val repository: () -> BabyRepository,
-    private val type: RecordType,
-    private val timer: PersistentTimerEditor = PersistentTimerEditor(scope, repository,
-        if (type == RecordType.FEEDING) TimerRecordKind.FEEDING else TimerRecordKind.SLEEP)
+    kind: TimerRecordKind,
+    private val timer: PersistentTimerEditor = PersistentTimerEditor(scope, repository, kind)
 ) {
     val mutation = RecordMutationController(scope)
 
@@ -110,6 +109,37 @@ internal class SessionCommitCoordinator(
         }
     }
 
+    /**
+     * 6 种活动 / 护理（[com.zero.babydata.entity.EventType.hasDuration]）：计时（[sessionId] 非空）、补记和历史编辑共用。
+     * 活动不设时长上限；编辑时计时记下的分段按新的起止时间调整，有效时长由数据层按分段重算。
+     */
+    fun submitEvent(record: EventRecord, target: RecordMutationController.Target, sessionId: String?) {
+        val frozen = record.copy()
+        mutation.submitWithOutcome(target, RecordMutationController.Kind.SAVE, R.string.save_failed) {
+            require(frozen.babyId == target.babyId && (target.recordId == null || frozen.eventId == target.recordId))
+            val stopped = if (sessionId != null) requireNotNull(timer.stopForSave(sessionId)) else null
+            if (stopped?.metadata?.requiresReview == true) throw TimerOperationException(TimerFailure.NEEDS_REVIEW)
+            val prepared = stopped?.let {
+                frozen.copy(time = it.startAt, endTime = it.endAt ?: 0L, activeDurationMs = it.durationMs,
+                    timerData = TimerMetadataCodec.encode(it.metadata))
+            } ?: frozen
+            validateTime(prepared.time, prepared.endTime, false)
+            if (stopped == null) prepared.activeDurationMs = CompletedTimerDurationPreview.calculate(prepared.timerData,
+                prepared.time, prepared.endTime)?.getOrThrow()?.durationMs ?: (prepared.endTime - prepared.time)
+            val outcome = if (target.recordId != null) {
+                RecordMutationController.Outcome.Edited(StoredRecord.Event(repository().updateEventRecord(prepared)),
+                    after = StoredRecord.Event(prepared))
+            } else {
+                val saved = saveEvent(prepared, target.draftId, sessionId)
+                val duration = saved.activeDurationMs ?: (saved.endTime - saved.time)
+                if (sessionId != null) RecordMutationController.Outcome.TimerSaved(StoredRecord.Event(saved), duration)
+                else RecordMutationController.Outcome.Added(StoredRecord.Event(saved))
+            }
+            com.zero.babycare.home.BabyRecordChangeBus.notifyChanged(target.babyId)
+            outcome
+        }
+    }
+
     /** 表单语法由输入控件提示；跨字段与时间约束在任务边界统一校验。 */
     private fun validateTime(start: Long, end: Long, unmeasured: Boolean) {
         val now = System.currentTimeMillis()
@@ -171,6 +201,16 @@ internal class SessionCommitCoordinator(
         return committing(sessionId) {
             timer.stopForSave(sessionId)
             requireNotNull(timer.finishSleep(record, draftId, sessionId).sleep)
+        }
+    }
+    suspend fun saveEvent(record: EventRecord, draftId: String, sessionId: String?): EventRecord {
+        if (sessionId == null) {
+            val id = repository().insertEventRecordOnce(record, draftId)
+            return repository().getEventRecordById(id) ?: record.copy(eventId = id)
+        }
+        return committing(sessionId) {
+            timer.stopForSave(sessionId)
+            requireNotNull(timer.finishEvent(record, draftId, sessionId).event)
         }
     }
     private suspend fun <T> committing(sessionId: String, action: suspend () -> T): T {

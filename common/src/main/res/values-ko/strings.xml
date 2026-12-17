@@ -607,6 +607,7 @@
     <string name="timer_pause">일시정지</string>
     <string name="timer_resume">계속</string>
     <string name="timer_end_and_save">종료하고 저장</string>
+    <string name="timer_action_start">타이머 시작</string>
     <string name="timer_adjust_time">시간 조정</string>
     <string name="timer_adjust_end">종료 시간 조정</string>
     <string name="timer_started_at_format">%1$s 시작</string>

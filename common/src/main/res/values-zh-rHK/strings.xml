@@ -607,6 +607,7 @@
     <string name="timer_pause">暫停</string>
     <string name="timer_resume">繼續</string>
     <string name="timer_end_and_save">結束並儲存</string>
+    <string name="timer_action_start">開始計時</string>
     <string name="timer_adjust_time">調整時間</string>
     <string name="timer_adjust_end">調整結束時間</string>
     <string name="timer_started_at_format">開始於 %1$s</string>

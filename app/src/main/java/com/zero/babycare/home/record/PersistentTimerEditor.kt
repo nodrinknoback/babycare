@@ -84,6 +84,10 @@ internal class PersistentTimerEditor(
     fun updateSleepNote(note: String) = change { snapshot ->
         repository().timers.updateDraft(snapshot.ref, sleep = requireNotNull(snapshot.sleep).copy(note = note))
     }
+    /** 活动计时中写的备注：离开页面时补写进计时草稿，通知上「结束」保存时也带上。 */
+    fun updateEventNote(note: String) = change { snapshot ->
+        repository().timers.updateDraft(snapshot.ref, event = requireNotNull(snapshot.event).copy(note = note))
+    }
     fun discard() {
         val snapshot = state.value.snapshot ?: return
         command { repository().timers.discard(snapshot.ref); null }
@@ -179,14 +183,15 @@ internal class PersistentTimerEditor(
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = null)
         completed
     }
-    suspend fun finishEvent(record: EventRecord, requestId: String, expectedSessionId: String? = state.value.snapshot?.ref?.sessionId) = mutex.withLock {
+    suspend fun finishEvent(record: EventRecord, requestId: String, expectedSessionId: String? = state.value.snapshot?.ref?.sessionId): TimerRecordSnapshot = mutex.withLock {
         val token = generation
         val snapshot = requireSnapshot(expectedSessionId, record.babyId)
         if (snapshot.event?.type != record.type) throw TimerOperationException(TimerFailure.STALE_REVISION)
         val draft = withContext(Dispatchers.IO) { repository().timers.updateDraft(snapshot.ref, event = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = draft)
-        withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, event = record) }
+        val completed = withContext(Dispatchers.IO) { repository().timers.finalize(draft.ref, event = record) }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = null)
+        completed
     }
     private fun requireSnapshot(sessionId: String?, babyId: Int): TimerRecordSnapshot {
         val snapshot = state.value.snapshot ?: throw TimerOperationException(TimerFailure.NOT_FOUND)

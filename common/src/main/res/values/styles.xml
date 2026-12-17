@@ -414,45 +414,6 @@
         <item name="android:textColor">@color/selector_radio_text_color</item>
     </style>
 
-    <!-- 辅食子类选择按钮样式 -->
-
-    <!-- 事件详情 RadioButton 样式 -->
-    <style name="EventDetailRadioButton">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">48dp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
-        <item name="android:background">@drawable/selector_radio_bg</item>
-        <item name="android:button">@null</item>
-        <item name="android:gravity">center</item>
-        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body2</item>
-        <item name="android:textColor">@color/selector_radio_text_color</item>
-    </style>
-
-    <!-- 事件颜色选择 RadioButton 样式 -->
-    <style name="EventColorRadioButton">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">48dp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:paddingTop">8dp</item>
-        <item name="android:paddingBottom">8dp</item>
-        <item name="android:background">@drawable/selector_radio_bg</item>
-        <item name="android:button">@null</item>
-        <item name="android:gravity">center</item>
-        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body2</item>
-        <item name="android:textColor">@color/selector_radio_text_color</item>
-    </style>
-
-    <!-- 记录事件详情字段标签：对齐设置页分组标题，避免标签和选项同层级。 -->
-    <style name="EventDetailFieldLabel" parent="TextAppearance.BabyCare.Label">
-        <item name="android:textColor">?attr/colorTextSecondary</item>
-    </style>
-
     <!-- ===================== 字阶 ===================== -->
     <!--
         数值见方案「设计规范 · 字体」：字号 / 行高（sp）/ 字重。行高写进 TextAppearance，MaterialTextView 和 AppCompatTextView 都会读取；

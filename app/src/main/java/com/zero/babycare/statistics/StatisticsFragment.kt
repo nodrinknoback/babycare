@@ -399,6 +399,7 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
                     // 计时活动进计时页编辑起止时间
                     mainVm.navigateTo(
                         NavTarget.EventRecord(
+                            eventType = target.type,
                             editRecordId = target.recordId,
                             returnTarget = NavTarget.Statistics(getReturnTarget())
                         )

@@ -11,7 +11,7 @@ object DurationText {
 
     /**
      * 精确到秒：「12分08秒」「1小时5分3秒」「45秒」。计时保存的胶囊提示、超时提示用它。
-     * 超过 1 小时且末尾是整分、整点时省掉 0：「2小时」「1小时25分」，不写「2小时0分0秒」。
+     * 末尾是整分、整点时省掉 0：「2小时」「1小时25分」「31分」，不写「2小时0分0秒」「31分00秒」（补记按分钟选时间，整分很常见）。
      */
     fun precise(context: Context, millis: Long): String {
         val totalSeconds = millis.coerceAtLeast(0L) / 1000L
@@ -22,6 +22,7 @@ object DurationText {
             hours > 0 && minutes == 0 && seconds == 0 -> context.getString(R.string.summary_duration_hours_compact, hours)
             hours > 0 && seconds == 0 -> context.getString(R.string.summary_duration_hours_minutes_compact, hours, minutes)
             hours > 0 -> context.getString(R.string.duration_hour_min_sec_format, hours, minutes, seconds)
+            minutes > 0 && seconds == 0 -> context.getString(R.string.summary_duration_minutes_compact, minutes)
             minutes > 0 -> context.getString(R.string.duration_min_sec_format, minutes, seconds)
             else -> context.getString(R.string.duration_sec_format, seconds)
         }

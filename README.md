@@ -11,12 +11,12 @@ bash ./gradlew updateAllLanguages
 
 ## 计时逻辑说明
 
-计时规则与数据模型以 [docs/timer-rules-and-data-model-proposal-2026-09-20.md](docs/timer-rules-and-data-model-proposal-2026-09-20.md) 为准，界面表现见 `docs/ui-guidelines.md`「公共计时交互」。代码入口：
+计时规则与数据模型以 [docs/timer-rules-and-data-model-proposal-2026-09-20.md](docs/timer-rules-and-data-model-proposal-2026-09-20.md) 为准，界面表现见 `docs/ui-guidelines.md`「记录与计时」。代码入口：
 
 - `babydata/.../domain/TimerTransitions.kt`：计时状态转换与快照；Room 中的业务行是唯一计时事实。
-- `app/.../home/record/PersistentTimerEditor.kt`：喂养、睡眠、事件记录页共用的计时命令入口。
-- `app/.../home/record/SessionCommitCoordinator.kt`：冻结输入、停止、校验、确认与提交。
-- `components/.../widget/RecordTimerPanelView.kt`、`TimeEditText.kt`：计时面板与时间输入控件。
+- `app/.../home/record/PersistentTimerEditor.kt`：喂奶、睡眠、活动计时页共用的计时命令入口。
+- `app/.../home/record/SessionCommitCoordinator.kt`：冻结输入、停止、校验与提交（不弹确认，结果交给页面给出可撤销的胶囊提示）。
+- `app/.../home/record/timer/TimerSectionView.kt`、`components/.../widget/TimerRingView.kt`：计时区与计时环。
 
 ## 首页业务逻辑（喂奶/睡眠/预测）
 

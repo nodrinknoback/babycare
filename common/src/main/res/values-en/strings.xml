@@ -607,6 +607,7 @@
     <string name="timer_pause">Pause</string>
     <string name="timer_resume">Resume</string>
     <string name="timer_end_and_save">End and save</string>
+    <string name="timer_action_start">Start timer</string>
     <string name="timer_adjust_time">Adjust time</string>
     <string name="timer_adjust_end">Adjust end time</string>
     <string name="timer_started_at_format">Started %1$s</string>

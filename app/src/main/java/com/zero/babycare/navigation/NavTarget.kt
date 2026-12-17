@@ -65,17 +65,13 @@ sealed class NavTarget : Serializable {
     }
 
     /**
-     * 事件记录页
-     * @param preSelectedCategory 预选的事件分类ID（对应 EventType.CATEGORY_*），null 表示不预选
-     * @param preSelectedType 预选的具体事件类型，首页计时横条用它直达正在计时的活动
-     * @param presetTime 新建时预填的发生时间：一键尿布面板里改过时间再长按补充详情，时间跟过来；null 为现在
+     * 活动 / 护理计时页（6 种 EventType.hasDuration 的活动）；其余记录在「其他记录」的小表单里记，不进页面。
+     * @param eventType 哪一种活动：新建时必填（每种一个计时槽位），编辑时以记录本身的类型为准
      */
     data class EventRecord(
-        val preSelectedCategory: Int? = null,
+        val eventType: Int? = null,
         val editRecordId: Int? = null,
-        val returnTarget: NavTarget? = null,
-        val preSelectedType: Int? = null,
-        val presetTime: Long? = null
+        val returnTarget: NavTarget? = null
     ) : NavTarget() {
         override val fragmentClass = EventRecordFragment::class.java
     }

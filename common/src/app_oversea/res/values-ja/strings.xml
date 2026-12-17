@@ -607,6 +607,7 @@
     <string name="timer_pause">一時停止</string>
     <string name="timer_resume">再開</string>
     <string name="timer_end_and_save">終了して保存</string>
+    <string name="timer_action_start">計測を開始</string>
     <string name="timer_adjust_time">時間を調整</string>
     <string name="timer_adjust_end">終了時刻を調整</string>
     <string name="timer_started_at_format">%1$s に開始</string>

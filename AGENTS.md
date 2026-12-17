@@ -71,7 +71,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |
-| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`（替换 `RecordTimerPanelView`）、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`）、`base/SystemBarInsets`、`TimeEditText`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
+| 通用 UI | `components`：`BaseToolbar`（含大标题模式）、`PageStateView`、`SegmentedControlView`、`FormRowView`、`GroupedInsetDecoration`、`CategoryIconView`、`TimerRingView`、`BabyCareSnackbar`、`BabyCareMotion`、`dialog/`（`BabyCareSheet`、`BabyCareChoiceSheet`、`BabyCareDateTimeSheet`、`BabyCareAlertDialog` 与 `ThemeOverlay.BabyCare.Alert`）、`base/SystemBarInsets`；按钮、开关、chip、加载环用 `Widget.BabyCare.*` 样式 |
 
 ## 构建
 

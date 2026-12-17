@@ -573,8 +573,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         val activity = activity ?: return
         when (result) {
             is OtherRecordsController.Result.OpenSheet -> showOtherRecordsSheet(result.data)
-            is OtherRecordsController.Result.OpenTimer -> mainVm.navigateTo(NavTarget.EventRecord(
-                preSelectedCategory = EventType.getCategory(result.type), preSelectedType = result.type))
+            is OtherRecordsController.Result.OpenTimer -> mainVm.navigateTo(NavTarget.EventRecord(eventType = result.type))
             is OtherRecordsController.Result.OpenForm -> showEventForm(result.form.toBundle())
             is OtherRecordsController.Result.Added -> RecordFeedback.showAdded(activity, result.record)
             is OtherRecordsController.Result.Edited -> RecordFeedback.showEdited(activity, result.before, result.after)
@@ -606,8 +605,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         mainVm.navigateTo(when (kind) {
             Kind.FEEDING -> NavTarget.FeedingRecord()
             Kind.SLEEP -> NavTarget.SleepRecord()
-            Kind.EVENT -> NavTarget.EventRecord(preSelectedCategory = eventType?.let(EventType::getCategory),
-                preSelectedType = eventType)
+            Kind.EVENT -> NavTarget.EventRecord(eventType = eventType)
         })
     }
 

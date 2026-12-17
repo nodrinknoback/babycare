@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 活动 / 护理计时页（户外、趴卧练习、游泳、玩耍、洗澡、抚触）：计时环 →「补记」/ 起止时间 →「补充信息」里的备注 → 底部按钮。
+     结构同睡眠页，规则见 docs/ui-guidelines.md「记录与计时」 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/eventRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorBackground">
@@ -10,17 +13,15 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:toolbarTitle="@string/event_record" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.core.widget.NestedScrollView
-        android:id="@+id/scrollView"
+        android:id="@+id/eventScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:fillViewport="true"
         android:overScrollMode="never"
-        app:layout_constraintBottom_toTopOf="@id/btnSave"
+        app:layout_constraintBottom_toTopOf="@id/actionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
@@ -30,227 +31,149 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="40dp">
+            android:paddingStart="@dimen/page_horizontal_padding"
+            android:paddingEnd="@dimen/page_horizontal_padding"
+            android:paddingBottom="@dimen/content_gap_large">
 
-            <LinearLayout
-                android:id="@+id/sectionTime"
+            <!-- 单环：圆环用这种活动的类别色（护理蓝 / 活动紫），不显示左右侧 -->
+            <com.zero.babycare.home.record.timer.TimerSectionView
+                android:id="@+id/timerSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_event_record_section"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginTop="@dimen/content_gap_large" />
 
-                <LinearLayout
-                    android:id="@+id/cardTime"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_time"
-                        app:tint="?attr/colorBrandForeground" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvDate"
-                            style="@style/TextAppearance.BabyCare.Heading3"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="12月25日 周三" />
-
-                        <TextView
-                            android:id="@+id/tvTime"
-                            style="@style/TextAppearance.BabyCare.Display2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textColor="?attr/colorBrandForeground"
-                            tools:text="14:30" />
-
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_arrow_right"
-                        app:tint="?attr/colorTextHint" />
-
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/sectionEventType"
-                android:layout_width="match_parent"
+            <!-- 未开始时的「补记」：展开开始、结束两行，补一段已经结束的活动 -->
+            <Button
+                android:id="@+id/btnBackfill"
+                style="@style/Widget.BabyCare.Button.Plain"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_event_record_section"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    style="@style/TextAppearance.BabyCare.Heading3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/select_event_type" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvCategory"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:clipToPadding="false"
-                    android:fadingEdgeLength="24dp"
-                    android:nestedScrollingEnabled="false"
-                    android:orientation="horizontal"
-                    android:overScrollMode="never"
-                    android:requiresFadingEdge="horizontal"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    tools:itemCount="7"
-                    tools:listitem="@layout/item_event_category" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvSubtype"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:nestedScrollingEnabled="false"
-                    android:overScrollMode="never"
-                    tools:itemCount="4"
-                    tools:listitem="@layout/item_event_subtype" />
-
-            </LinearLayout>
-
-            <FrameLayout
-                android:id="@+id/sectionDetail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:text="@string/timer_backfill"
                 android:visibility="gone"
-                tools:visibility="visible">
+                tools:visibility="visible" />
 
-                <FrameLayout
-                    android:id="@+id/containerDetail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <include
-                        android:id="@+id/layoutDetailPlaceholder"
-                        layout="@layout/layout_event_detail_placeholder"
-                        android:visibility="gone" />
-
-                </FrameLayout>
-            </FrameLayout>
-
-            <LinearLayout
-                android:id="@+id/sectionNote"
+            <!-- 补记和历史编辑：开始、结束两行 -->
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupTimes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_event_record_note_section"
+                android:layout_marginTop="@dimen/content_gap_large"
                 android:orientation="vertical"
-                android:padding="16dp"
+                android:visibility="gone">
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowStart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:formHint="@string/please_select"
+                    app:formLabel="@string/start_time"
+                    app:formMode="select" />
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowEnd"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:formHint="@string/please_select"
+                    app:formLabel="@string/event_end_time"
+                    app:formMode="select" />
+            </com.zero.components.widget.GroupLayout>
+
+            <TextView
+                android:id="@+id/tvTotal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:paddingStart="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:textAppearance="@style/TextAppearance.BabyCare.Label"
+                android:textColor="?attr/colorTextSecondary"
                 android:visibility="gone"
-                tools:visibility="visible">
+                tools:text="共 25分"
+                tools:visibility="visible" />
 
-                <LinearLayout
-                    android:id="@+id/noteCollapsedRow"
+            <!-- 备注收在「补充信息」里：默认收起，有内容时自动展开 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMoreInfo"
+                style="@style/Widget.BabyCare.Button.Plain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_small"
+                android:text="@string/record_more_info"
+                android:visibility="gone"
+                app:icon="@drawable/ic_sym_chevron_down"
+                app:iconGravity="end"
+                app:iconPadding="@dimen/dp_2"
+                app:iconSize="@dimen/icon_size_small"
+                tools:visibility="visible" />
+
+            <com.zero.components.widget.GroupLayout
+                android:id="@+id/groupNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_gap_large"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.zero.components.widget.FormRowView
+                    android:id="@+id/rowNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp">
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapSentences"
+                    android:maxLength="200"
+                    app:formHint="@string/field_optional"
+                    app:formLabel="@string/note"
+                    app:formMode="input" />
+            </com.zero.components.widget.GroupLayout>
 
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_add"
-                        app:tint="?attr/colorBrandForeground" />
-
-                    <TextView
-                        style="@style/TextAppearance.BabyCare.Body2"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/note_hint"
-                        android:textColor="?attr/colorTextSecondary" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/noteExpandedContent"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <TextView
-                        android:id="@+id/tvNoteLabel"
-                        style="@style/EventDetailFieldLabel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/note" />
-
-                    <EditText
-                        android:id="@+id/etNote"
-                        style="@style/TextAppearance.BabyCare.Body2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/event_detail_label_option_gap"
-                        android:background="@drawable/bg_r6_block_gridview"
-                        android:gravity="top|start"
-                        android:hint="@string/note_hint"
-                        android:inputType="textMultiLine"
-                        android:minHeight="80dp"
-                        android:padding="12dp"
-                        android:textColor="?attr/colorTextPrimary"
-                        android:textColorHint="?attr/colorTextHint" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
+            <!-- 最下方红字：编辑时「删除记录」（可撤销），计时中「放弃计时」（确认后删除这次计时） -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDestructive"
+                style="@style/Widget.BabyCare.Button.Destructive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/group_spacing"
+                android:visibility="gone"
+                tools:text="删除记录"
+                tools:visibility="visible" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <Button
-        android:id="@+id/btnSave"
-        style="@style/TextAppearance.BabyCare.Body1"
+    <!-- 底部按钮：未开始「开始计时」、计时中「暂停 / 结束并保存」、暂停「继续 / 结束并保存」、待保存「调整时间 / 保存」、
+         补记「开始计时 / 保存」、编辑「保存」。次按钮按文字宽度，主按钮占满剩下的宽度 -->
+    <LinearLayout
+        android:id="@+id/actionBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_r999_brand_color"
-        android:stateListAnimator="@null"
-        android:text="@string/save"
-        android:textColor="?attr/colorOnBrand"
-        android:visibility="gone"
+        android:layout_marginBottom="@dimen/content_gap_large"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/page_horizontal_padding"
+        android:paddingTop="@dimen/content_gap_medium"
+        android:paddingEnd="@dimen/page_horizontal_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintWidth_max="@dimen/record_content_max_width"
-        tools:visibility="visible" />
+        app:layout_constraintWidth_max="@dimen/record_content_max_width">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSecondary"
+            style="@style/Widget.BabyCare.Button.Tinted"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/content_gap_large"
+            app:iconGravity="textStart"
+            tools:text="暂停" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrimary"
+            style="@style/Widget.BabyCare.Button.Filled"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            app:iconGravity="textStart"
+            tools:text="结束并保存" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -2,7 +2,6 @@ package com.zero.babycare.home.record
 
 import androidx.lifecycle.viewModelScope
 import com.zero.babycare.home.BabyRecordChangeBus
-import com.zero.babycare.home.OngoingRecordManager
 import com.zero.babydata.domain.BabyDataHelper
 import com.zero.babydata.domain.RecordWriteException
 import com.zero.babydata.domain.RecordWriteFailure
@@ -20,7 +19,7 @@ class SleepRecordViewModel(private val injectedRepository: BabyRepository? = nul
     // 延迟获取默认数据源，让草稿状态恢复独立于数据库初始化，并支持隔离的数据层验证。
     private val repository by lazy { injectedRepository ?: BabyDataHelper.repository }
     internal val timer = PersistentTimerEditor(viewModelScope, { repository }, TimerRecordKind.SLEEP)
-    internal val sessions = SessionCommitCoordinator(viewModelScope, { repository }, OngoingRecordManager.RecordType.SLEEP, timer)
+    internal val sessions = SessionCommitCoordinator(viewModelScope, { repository }, TimerRecordKind.SLEEP, timer)
     internal val mutation get() = sessions.mutation
     private val roomSync = TimerRoomSync(viewModelScope, { repository }, TimerRecordKind.SLEEP, timer, { mutation })
 

@@ -6074,6 +6074,16 @@
         }
       },
       {
+        "codeKey": "timer_action_start",
+        "language": {
+          "zh-Hans": "开始计时",
+          "en": "Start timer",
+          "zh-Hant": "開始計時",
+          "ja": "計測を開始",
+          "ko": "타이머 시작"
+        }
+      },
+      {
         "codeKey": "timer_adjust_time",
         "language": {
           "zh-Hans": "调整时间",
