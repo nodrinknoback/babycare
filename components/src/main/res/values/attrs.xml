@@ -59,4 +59,14 @@
         </attr>
     </declare-styleable>
 
+    <!-- 状态提示条：卡片底 + 状态色图标与文字（待核对计时、导入失败等） -->
+    <declare-styleable name="StatusBannerView">
+        <attr name="bannerTone" format="enum">
+            <enum name="warning" value="0" />
+            <enum name="danger" value="1" />
+        </attr>
+        <attr name="bannerText" format="string" />
+        <attr name="bannerActionText" format="string" />
+    </declare-styleable>
+
 </resources>

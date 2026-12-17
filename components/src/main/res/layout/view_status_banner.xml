@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- StatusBannerView 的内容：状态色图标 + 状态色说明 + 可选的一个动作 -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="horizontal"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <ImageView
+        android:id="@+id/status_banner_icon"
+        android:layout_width="@dimen/icon_size_standard"
+        android:layout_height="@dimen/icon_size_standard"
+        android:layout_gravity="top"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_alert_triangle" />
+
+    <TextView
+        android:id="@+id/status_banner_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="@dimen/icon_text_gap"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.BabyCare.Body2"
+        tools:text="核对计时时间" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/status_banner_action"
+        style="@style/Widget.BabyCare.Button.Plain"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:visibility="gone"
+        tools:text="核对"
+        tools:visibility="visible" />
+</merge>
