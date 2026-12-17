@@ -21,6 +21,7 @@ import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.dialog.ChoiceOption
+import com.zero.components.dialog.DialogRestorer
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.GroupedInsetDecoration
 import kotlinx.coroutines.flow.combine
@@ -41,6 +42,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
         /** 报告列表只有一组。 */
         private const val REPORT_GROUP = "reports"
+        private const val DIALOG_DEDUP = "dedup"
     }
 
     // 页面出栈即销毁，但导入导出在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
@@ -60,6 +62,8 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     private var failureDialog: BabyCareDialogHandle? = null
     private var displayedFailure: UiState.Error? = null
     private var failureDialogEpoch = 0L
+    // 去重面板不在 ViewModel 状态里：旋转、分屏重建后按记录重新弹出。
+    private val pageDialogs = DialogRestorer()
 
     private val reportAdapter by lazy {
         BackupReportAdapter(
@@ -102,6 +106,12 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         )
         vm.loadReportList()
         observeState()
+        pageDialogs.restore(savedInstanceState) { key, _ -> if (key == DIALOG_DEDUP) showDedupPicker(vm.dedupMinutes.value) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pageDialogs.save(outState)
     }
 
     private fun observeState() {
@@ -502,13 +512,13 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
     // ==================== 去重范围 ====================
 
     private fun showDedupPicker(current: Int) {
-        BabyCareChoiceSheet.show(
+        pageDialogs.show(DIALOG_DEDUP) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(CommonR.string.backup_dedup_title),
             options = vm.getAllowedDedupMinutes().map { ChoiceOption(value = it, label = formatDedupMinutes(it)) },
             selectedValue = current,
             onSelected = { vm.setDedupMinutes(it) }
-        )
+        ) }
     }
 
     private fun formatDedupMinutes(minutes: Int): String =
@@ -527,6 +537,7 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
 
     override fun onDestroyView() {
         dismissAllDialogs()
+        pageDialogs.dismiss()
         binding.rvBackupReports.adapter = null
         super.onDestroyView()
     }

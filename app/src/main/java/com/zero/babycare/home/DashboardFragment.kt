@@ -40,7 +40,7 @@ import com.zero.common.util.DurationFormatUtils
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareActionSheet
-import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.DialogRestorer
 import com.zero.components.dialog.SheetAction
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.CategoryIconView
@@ -61,6 +61,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         fun create(): DashboardFragment {
             return DashboardFragment()
         }
+
+        private const val DIALOG_PREDICTION = "prediction"
+        private const val DIALOG_FEEDING_SIDE = "feeding_side"
     }
 
     private val vm by viewModels<DashboardViewModel>()
@@ -72,7 +75,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     private var content: DashboardUiState.Content? = null
     private var status: DashboardStatusMapper.Status? = null
     private var band: DashboardPredictionMapper.Band? = null
-    private var sheet: BabyCareDialogHandle? = null
+    // 预测依据和选左右侧的面板：旋转、分屏重建后等首页内容渲染出来再重新弹出。
+    private val dialogs = DialogRestorer()
+    private var pendingDialogKey: String? = null
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
@@ -96,6 +101,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         binding.rowTodayRecords.setOnClickListener {
             mainVm.navigateTo(NavTarget.Statistics(returnTarget = NavTarget.Dashboard))
         }
+        dialogs.restore(savedInstanceState) { key, _ -> pendingDialogKey = key }
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
@@ -130,9 +136,13 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        dialogs.save(outState)
+    }
+
     override fun onDestroyView() {
-        sheet?.dismiss()
-        sheet = null
+        dialogs.dismiss()
         binding.chStatusTimer.stop()
         super.onDestroyView()
     }
@@ -186,6 +196,21 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                 renderStatus(state)
                 renderPrediction(state)
                 renderRecent(state)
+                reopenPendingDialog()
+            }
+        }
+    }
+
+    /** 重建前开着的面板：内容到了才知道预测和上次的喂养方式；情况已经变了（如已开始计时）就不再弹。 */
+    private fun reopenPendingDialog() {
+        val key = pendingDialogKey ?: return
+        pendingDialogKey = null
+        when (key) {
+            DIALOG_PREDICTION -> showPredictionSheet()
+            DIALOG_FEEDING_SIDE -> {
+                val data = content?.data ?: return
+                val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)
+                if (action is FeedingQuickStartPolicy.Action.ChooseSide) showSideChooser(action, data)
             }
         }
     }
@@ -366,8 +391,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
 
     private fun showPredictionSheet() {
         val items = band?.items?.takeIf { it.isNotEmpty() } ?: return
-        sheet?.dismiss()
-        sheet = PredictionInfoSheet.show(requireContext(), items.map { item ->
+        dialogs.show(DIALOG_PREDICTION) { PredictionInfoSheet.show(requireContext(), items.map { item ->
             val prediction = item.prediction
             val basis = if (DashboardPredictionMapper.isAgeBased(prediction)) getString(CommonR.string.prediction_evidence_default)
                 else getString(CommonR.string.prediction_evidence_samples, prediction.evidenceCount)
@@ -379,7 +403,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             }
             PredictionInfoSheet.Row(getString(predictionLabel(item.kind)), categoryColor(item.kind), rangeText(item),
                 confidence?.let { dotPair(basis, it) } ?: basis)
-        })
+        }) }
     }
 
     // ==================== 最近：喂奶、尿布、其他记录 ====================
@@ -457,21 +481,23 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             // 配方奶、辅食和其他的小表单随记录流程一起做；在那之前打开喂奶页并预选上次的方式。
             is FeedingQuickStartPolicy.Action.OpenForm ->
                 mainVm.navigateTo(NavTarget.FeedingRecord(preSelectedType = action.feedingType))
-            is FeedingQuickStartPolicy.Action.ChooseSide -> {
-                val lastUsed = getString(CommonR.string.feeding_side_last_used)
-                sheet?.dismiss()
-                sheet = BabyCareActionSheet.show(
-                    requireContext(),
-                    getString(CommonR.string.feeding_start_side_title),
-                    listOf(
-                        SheetAction(DashboardData.Side.LEFT, getString(CommonR.string.side_left_option),
-                            lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.LEFT }),
-                        SheetAction(DashboardData.Side.RIGHT, getString(CommonR.string.side_right_option),
-                            lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.RIGHT })
-                    )
-                ) { side -> vm.startFeeding(action.feedingType, side) }
-            }
+            is FeedingQuickStartPolicy.Action.ChooseSide -> showSideChooser(action, data)
         }
+    }
+
+    /** 母乳类开始计时前选左右侧，标出上次用的一侧。 */
+    private fun showSideChooser(action: FeedingQuickStartPolicy.Action.ChooseSide, data: DashboardData) {
+        val lastUsed = getString(CommonR.string.feeding_side_last_used)
+        dialogs.show(DIALOG_FEEDING_SIDE) { BabyCareActionSheet.show(
+            requireContext(),
+            getString(CommonR.string.feeding_start_side_title),
+            listOf(
+                SheetAction(DashboardData.Side.LEFT, getString(CommonR.string.side_left_option),
+                    lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.LEFT }),
+                SheetAction(DashboardData.Side.RIGHT, getString(CommonR.string.side_right_option),
+                    lastUsed.takeIf { data.lastFeedingSide == DashboardData.Side.RIGHT })
+            )
+        ) { side -> vm.startFeeding(action.feedingType, side) } }
     }
 
     private fun handleEvent(event: DashboardViewModel.Event) {

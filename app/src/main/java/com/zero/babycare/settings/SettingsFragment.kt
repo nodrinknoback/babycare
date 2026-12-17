@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -30,7 +31,7 @@ import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
-import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.DialogRestorer
 import com.zero.components.dialog.BabyCareTextSheet
 import com.zero.components.dialog.ChoiceOption
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,8 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     private val vm by viewModels<SettingsViewModel>()
     private val mainVm by activityViewModels<MainViewModel>()
-    private var sheet: BabyCareDialogHandle? = null
+    // 页面上的面板和提示框：旋转、分屏重建后按记录重新弹出。
+    private val dialogs = DialogRestorer()
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -77,6 +79,28 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         binding.toolbar.hideAction()
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollSettings)
         setupRows()
+        dialogs.restore(savedInstanceState, ::reopenDialog)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        dialogs.save(outState)
+    }
+
+    private fun reopenDialog(key: String, args: Bundle?) {
+        when (key) {
+            DIALOG_THEME_COLOR -> showThemeColorPicker()
+            DIALOG_DARK_MODE -> showDarkModePicker()
+            DIALOG_LANGUAGE -> showLanguagePicker()
+            DIALOG_DIMMING -> showDimmingPeriodSheet(
+                args?.getString(ARG_DIMMING_EDITING)?.let(NightDimmingSheet.Editing::valueOf) ?: NightDimmingSheet.Editing.NONE
+            )
+            DIALOG_PERMISSION_RATIONALE -> showPermissionRationale()
+            DIALOG_NOTIFICATION_SETTINGS -> showNotificationSettingsDialog()
+            DIALOG_UNITS -> showUnitsSheet()
+            DIALOG_PRIVACY -> showPrivacyPolicy()
+            DIALOG_LICENSES -> showLicenses()
+        }
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
@@ -93,8 +117,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     }
 
     override fun onDestroyView() {
-        sheet?.dismiss()
-        sheet = null
+        dialogs.dismiss()
         super.onDestroyView()
     }
 
@@ -109,10 +132,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         binding.rowReminder.onCheckedChange = ::handleReminderToggle
         binding.rowUnits.setOnClickListener { showUnitsSheet() }
         binding.rowBackup.setOnClickListener { mainVm.navigateTo(NavTarget.Backup()) }
-        binding.rowPrivacy.setOnClickListener {
-            showSheet(BabyCareTextSheet.show(requireContext(), getString(com.zero.common.R.string.privacy_policy_title),
-                getString(com.zero.common.R.string.privacy_policy_body)))
-        }
+        binding.rowPrivacy.setOnClickListener { showPrivacyPolicy() }
         binding.rowLicenses.setOnClickListener { showLicenses() }
         binding.rowVersion.value = AppUtils.getAppVersionName()
         // 版本行只读：读屏能读到，但不是按钮。
@@ -160,7 +180,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     private fun showThemeColorPicker() {
         // 选项值包一层：「跟随宝宝性别」是 null，和面板「没有指定选中项」的默认值区分开。
         val options = listOf<ThemeManager.ThemeColor?>(null) + ThemeManager.ThemeColor.entries
-        showSheet(BabyCareChoiceSheet.show(
+        dialogs.show(DIALOG_THEME_COLOR) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(R.string.settings_theme_color),
             options = options.map { ChoiceOption(ThemeChoice(it), themeColorLabel(it)) },
@@ -173,11 +193,11 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
                     ThemeSwitchTransition.recreateWithFade(requireActivity())
                 }
             }
-        ))
+        ) }
     }
 
     private fun showDarkModePicker() {
-        showSheet(BabyCareChoiceSheet.show(
+        dialogs.show(DIALOG_DARK_MODE) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(R.string.settings_dark_mode),
             options = DarkModeSetting.Mode.entries.map { ChoiceOption(it, getString(darkModeLabel(it))) },
@@ -192,30 +212,36 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
                 }
                 vm.setDarkMode(mode)
             }
-        ))
+        ) }
     }
 
     private fun showLanguagePicker() {
         val current = vm.settingsState.value.languageOption
-        showSheet(BabyCareChoiceSheet.show(
+        dialogs.show(DIALOG_LANGUAGE) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.settings_language),
             options = LanguageOption.entries.map { ChoiceOption(it, getString(it.labelResId)) },
             selectedValue = current,
             onSelected = { selected -> if (selected != current) vm.setLanguage(selected) }
-        ))
+        ) }
     }
 
-    private fun showDimmingPeriodSheet() {
+    private fun showDimmingPeriodSheet(reopenEditing: NightDimmingSheet.Editing = NightDimmingSheet.Editing.NONE) {
         val state = vm.settingsState.value
         if (!state.nightDimmingEnabled) return
-        showSheet(NightDimmingSheet.show(
-            context = requireContext(),
-            startMinutes = state.dimmingStartMinutes,
-            endMinutes = state.dimmingEndMinutes,
-            formatMinutes = ::formatMinutes,
-            onChanged = vm::setDimmingPeriod
-        ))
+        // 面板里的时间面板开着时把在改的一端一起存下，重建后接着弹出。
+        dialogs.show(DIALOG_DIMMING, argsProvider = {
+            (dialogs.current as? NightDimmingSheet)?.let { bundleOf(ARG_DIMMING_EDITING to it.editingEnd.name) }
+        }) {
+            NightDimmingSheet.show(
+                context = requireContext(),
+                startMinutes = state.dimmingStartMinutes,
+                endMinutes = state.dimmingEndMinutes,
+                formatMinutes = ::formatMinutes,
+                onChanged = vm::setDimmingPeriod,
+                reopenEditing = reopenEditing
+            )
+        }
     }
 
     private fun periodLabel(start: Int, end: Int): String =
@@ -256,29 +282,31 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            // 用户拒绝过一次：先说明用途，再交给系统弹窗。
-            showSheet(BabyCareAlertDialog.showConfirm(
-                context = requireContext(),
-                title = getString(com.zero.common.R.string.settings_reminder_switch_title),
-                content = getString(com.zero.common.R.string.settings_notification_permission_rationale),
-                confirmText = getString(com.zero.common.R.string.notification_allow_action),
-                onConfirm = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-            ))
-        } else {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        // 用户拒绝过一次：先说明用途，再交给系统弹窗。
+        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) showPermissionRationale()
+        else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun showPermissionRationale() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        dialogs.show(DIALOG_PERMISSION_RATIONALE) { BabyCareAlertDialog.showConfirm(
+            context = requireContext(),
+            title = getString(com.zero.common.R.string.settings_reminder_switch_title),
+            content = getString(com.zero.common.R.string.settings_notification_permission_rationale),
+            confirmText = getString(com.zero.common.R.string.notification_allow_action),
+            onConfirm = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        ) }
     }
 
     /** 系统总开关、渠道关闭或永久拒绝都给一个能恢复的入口。 */
     private fun showNotificationSettingsDialog() {
-        showSheet(BabyCareAlertDialog.showConfirm(
+        dialogs.show(DIALOG_NOTIFICATION_SETTINGS) { BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.settings_reminder_switch_title),
             content = getString(com.zero.common.R.string.settings_notifications_blocked),
             confirmText = getString(com.zero.common.R.string.settings_open_notification_settings),
             onConfirm = { startActivity(notificationSettingsIntent()) }
-        ))
+        ) }
     }
 
     private fun notificationSettingsIntent(): Intent =
@@ -291,13 +319,20 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     // ==================== 记录、关于 ====================
 
     private fun showUnitsSheet() {
-        showSheet(UnitsSheet.show(
+        dialogs.show(DIALOG_UNITS) { UnitsSheet.show(
             context = requireContext(),
             state = vm.settingsState.value,
             onFeeding = vm::setFeedingUnit,
             onWeight = vm::setWeightUnit,
             onHeight = vm::setHeightUnit
-        ))
+        ) }
+    }
+
+    private fun showPrivacyPolicy() {
+        dialogs.show(DIALOG_PRIVACY) {
+            BabyCareTextSheet.show(requireContext(), getString(com.zero.common.R.string.privacy_policy_title),
+                getString(com.zero.common.R.string.privacy_policy_body))
+        }
     }
 
     /** 开源许可：一句致谢（随语言）+ 许可原文（英文，随安装包提供）。 */
@@ -309,14 +344,11 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
                     runCatching { context.assets.open(name).bufferedReader().use { it.readText().trim() } }.getOrDefault("")
                 }
             }
-            showSheet(BabyCareTextSheet.show(context, getString(R.string.settings_licenses),
-                getString(R.string.licenses_intro) + "\n\n" + notices))
+            dialogs.show(DIALOG_LICENSES) {
+                BabyCareTextSheet.show(context, getString(R.string.settings_licenses),
+                    getString(R.string.licenses_intro) + "\n\n" + notices)
+            }
         }
-    }
-
-    private fun showSheet(handle: BabyCareDialogHandle) {
-        sheet?.dismiss()
-        sheet = handle
     }
 
     /** 返回只是回到上一页，交给页面栈弹出，预测返回才能跟手。 */
@@ -332,3 +364,14 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 }
 
 private val LICENSE_ASSETS = listOf("licenses/lucide.txt", "licenses/third_party.txt")
+
+private const val DIALOG_THEME_COLOR = "theme_color"
+private const val DIALOG_DARK_MODE = "dark_mode"
+private const val DIALOG_LANGUAGE = "language"
+private const val DIALOG_DIMMING = "dimming"
+private const val DIALOG_PERMISSION_RATIONALE = "permission_rationale"
+private const val DIALOG_NOTIFICATION_SETTINGS = "notification_settings"
+private const val DIALOG_UNITS = "units"
+private const val DIALOG_PRIVACY = "privacy"
+private const val DIALOG_LICENSES = "licenses"
+private const val ARG_DIMMING_EDITING = "dimming_editing"

@@ -25,6 +25,12 @@ interface BabyCareDialogHandle {
      * Activity 重建拆除弹层时不回调，页面按自身状态决定是否重新弹出。
      */
     fun setOnDismissListener(listener: (() -> Unit)?)
+
+    /**
+     * 弹层已显示、还没开始关闭。按钮回调里触发的 Activity 重建（换主题色、深色模式）发生在关闭之后，
+     * 此时为 false，[DialogRestorer] 据此不在重建后重新弹出已经选完的面板。
+     */
+    val isOpen: Boolean
 }
 
 private val mainHandler = Handler(Looper.getMainLooper())
@@ -39,6 +45,9 @@ internal class DialogSession(private val fragment: DialogFragment) {
 
     private var manager: FragmentManager? = null
     private var detached = false
+    private var dismissRequested = false
+
+    val isOpen: Boolean get() = manager != null && !detached && !dismissRequested
     private var dismissNotified = false
     private var dismissListener: (() -> Unit)? = null
 
@@ -53,6 +62,7 @@ internal class DialogSession(private val fragment: DialogFragment) {
 
     fun dismiss() {
         val fm = manager ?: return
+        dismissRequested = true
         // 已被系统拆除的实例不再关联 FragmentManager，再提交移除事务会抛异常。
         if (detached || fm.isDestroyed) return
         fragment.dismissAllowingStateLoss()
@@ -73,6 +83,7 @@ internal class DialogSession(private val fragment: DialogFragment) {
     }
 
     fun onDismiss() {
+        dismissRequested = true
         if (dismissNotified) return
         dismissNotified = true
         // Activity 重建拆除时状态已保存，不算用户关闭。

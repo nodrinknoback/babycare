@@ -103,6 +103,8 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
 
     override fun setOnDismissListener(listener: (() -> Unit)?) = session.setOnDismissListener(listener)
 
+    override val isOpen: Boolean get() = session.isOpen
+
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
         session.onDismiss()

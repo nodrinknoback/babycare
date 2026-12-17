@@ -86,6 +86,7 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 ### 底部面板与提示框
 
 - 所有面板都继承 `BabyCareSheet`（`BottomSheetDialogFragment`）：子类实现 `hasContent()` 与 `onCreateSheetView()`，用 `bindHeader` 生成「取消 · 标题 · 确定」顶栏，通过 `showIn(context)` 显示。回调只存在内存里，系统重建恢复出来的实例会自己关掉，页面重建后按状态重新弹出。app 模块的页面专属面板也继承它。
+- 旋转、分屏和窗口尺寸变化都会重建页面，弹窗不能因此消失。由 ViewModel 状态驱动的弹窗（备份导入确认、失败说明、欢迎页恢复）本来就会重放；其余页面级面板和提示框用 `DialogRestorer`：弹出时 `show(key) { … }`，`onSaveInstanceState` 里 `save`，initView 里 `restore` 按 key 重新弹出（需要先有数据的，等内容渲染或表单恢复后再弹），`onDestroyView` 里 `dismiss`。只记仍在显示的弹窗，选完立即重建的面板（主题色、深色模式）不会再弹出；面板里再打开的下一层用 `argsProvider` 写进参数（如调光时段面板里的时间面板）。页面不要在 `onPause` 里关页面级弹窗：旋转时 `onPause` 早于保存状态。
 - 面板高度：`Detent.FIT` 按内容高度；`Detent.LARGE` 先停半屏、可上拉到全高，长内容放在面板内的 NestedScrollView 里滚动。
 - 面板里有滚轮、可滚列表等需要竖向拖动的内容时，用 `protectFromSheetDrag(view)` 包起来，手指在上面时面板不跟着下拉，只能拖抓手和顶栏关闭。
 - 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。

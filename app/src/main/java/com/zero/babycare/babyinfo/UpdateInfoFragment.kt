@@ -23,7 +23,7 @@ import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareChoiceSheet
 import com.zero.components.dialog.BabyCareDateTimeSheet
-import com.zero.components.dialog.BabyCareDialogHandle
+import com.zero.components.dialog.DialogRestorer
 import com.zero.components.dialog.ChoiceOption
 import com.zero.components.dialog.DateTimeMode
 import com.zero.components.widget.BabyCareSnackbar
@@ -50,6 +50,11 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         private val GENDER_SEGMENTS = listOf(BabyGender.BOY, BabyGender.GIRL, "")
         private const val ONBOARDING_STEP = 2
         private const val ONBOARDING_STEP_COUNT = 3
+
+        private const val DIALOG_DELETE = "delete"
+        private const val DIALOG_DISCARD = "discard"
+        private const val DIALOG_BLOOD_TYPE = "blood_type"
+        private const val DIALOG_BIRTHDAY = "birthday"
     }
 
     // 页面出栈即销毁，但保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
@@ -74,7 +79,10 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     private var initialSnapshot = BabyInfoFormSnapshot()
     private var activeTargetKey: String? = null
     private var isRestoringForm = false
-    private var formDialog: BabyCareDialogHandle? = null
+    // 表单上的面板和确认框：旋转、分屏重建后按记录重新弹出。
+    private val dialogs = DialogRestorer()
+    /** 重建前开着的弹窗：等表单按草稿恢复完再弹（删除确认要知道是哪个宝宝，放弃确认要比对改动）。 */
+    private var pendingDialogKey: String? = null
     private var primaryActionText: String = ""
     private var lastInterceptsBack = false
 
@@ -101,6 +109,12 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         binding.rowBirthExpand.setOnClickListener { expandBirthProfile() }
         binding.btnDeleteBaby.setOnClickListener { showDeleteConfirm() }
         bindFormWatchers()
+        dialogs.restore(savedInstanceState) { key, _ -> pendingDialogKey = key }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        dialogs.save(outState)
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
@@ -137,7 +151,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     }
 
     override fun onPause() {
-        dismissFormDialog()
+        // 弹窗不在这里关：旋转时 onPause 早于保存状态，关掉就记不住了；回调由 currentFormGuard 兜底。
         binding.pageState.hide()
         super.onPause()
     }
@@ -201,6 +215,18 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         renderAvatar()
         isRestoringForm = false
         refreshPrimaryActionState()
+        reopenPendingDialog()
+    }
+
+    private fun reopenPendingDialog() {
+        val key = pendingDialogKey ?: return
+        pendingDialogKey = null
+        when (key) {
+            DIALOG_DELETE -> showDeleteConfirm()
+            DIALOG_DISCARD -> if (currentSnapshot() != initialSnapshot) showDiscardConfirm()
+            DIALOG_BLOOD_TYPE -> showBloodTypeSheet()
+            DIALOG_BIRTHDAY -> showBirthdayPickerSheet()
+        }
     }
 
     /** 标题、步骤、主操作、删除按钮与出生档案折叠状态。 */
@@ -360,14 +386,14 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         val baby = editingBaby ?: return
         if (mainVm.isDeletingBaby(baby.babyId) || vm.isSavePending) return
         val acceptsCallback = currentFormGuard()
-        formDialog = BabyCareAlertDialog.showConfirm(
+        dialogs.show(DIALOG_DELETE) { BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(R.string.delete_baby_named, baby.name),
             content = getString(R.string.delete_baby_confirm_all, baby.name),
             confirmText = getString(com.zero.common.R.string.action_delete),
             onConfirm = { if (acceptsCallback()) mainVm.deleteBaby(baby) },
             isDestructive = true
-        )
+        ) }
     }
 
     // ==================== 返回 ====================
@@ -382,23 +408,27 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     }
 
     private fun goBack() {
+        if (activeTargetKey == null || currentSnapshot() == initialSnapshot) leaveDiscardingDraft(currentFormGuard())
+        else showDiscardConfirm()
+    }
+
+    private fun showDiscardConfirm() {
         val acceptsCallback = currentFormGuard()
-        val leave = {
-            if (acceptsCallback()) {
-                vm.clearDraft()
-                activeTargetKey = null
-                mainVm.navigateBack()
-            }
-        }
-        if (activeTargetKey == null || currentSnapshot() == initialSnapshot) leave()
-        else formDialog = BabyCareAlertDialog.showConfirm(
+        dialogs.show(DIALOG_DISCARD) { BabyCareAlertDialog.showConfirm(
             context = requireContext(),
             title = getString(com.zero.common.R.string.discard_changes_title),
             content = getString(com.zero.common.R.string.discard_changes_message),
             confirmText = getString(com.zero.common.R.string.action_discard),
-            onConfirm = leave,
+            onConfirm = { leaveDiscardingDraft(acceptsCallback) },
             isDestructive = true
-        )
+        ) }
+    }
+
+    private fun leaveDiscardingDraft(acceptsCallback: () -> Boolean) {
+        if (!acceptsCallback()) return
+        vm.clearDraft()
+        activeTargetKey = null
+        mainVm.navigateBack()
     }
 
     /** 弹窗可能晚于重建或切换目标返回，不能访问旧 View 或修改另一份资料。 */
@@ -414,8 +444,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     }
 
     private fun dismissFormDialog() {
-        formDialog?.dismiss()
-        formDialog = null
+        dialogs.dismiss()
     }
 
     // ==================== 选择面板 ====================
@@ -429,7 +458,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             com.zero.common.R.string.blood_type_o,
             com.zero.common.R.string.blood_type_unknown
         ).map { getString(it) }
-        formDialog = BabyCareChoiceSheet.show(
+        dialogs.show(DIALOG_BLOOD_TYPE) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyBloodType),
             options = labels.map { ChoiceOption(it, it) },
@@ -440,13 +469,13 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
                     refreshPrimaryActionState()
                 }
             }
-        )
+        ) }
     }
 
     private fun showBirthdayPickerSheet() {
         val acceptsCallback = currentFormGuard()
         val initialTime = vm.resolveBirthdayTimestamp(currentSnapshot()) ?: System.currentTimeMillis()
-        formDialog = BabyCareDateTimeSheet.show(
+        dialogs.show(DIALOG_BIRTHDAY) { BabyCareDateTimeSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyBirthday),
             initialTime = initialTime,
@@ -458,7 +487,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
                     refreshPrimaryActionState()
                 }
             }
-        )
+        ) }
     }
 
     // ==================== 生日显示 ====================

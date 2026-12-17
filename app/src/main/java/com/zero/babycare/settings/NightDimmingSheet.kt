@@ -23,16 +23,24 @@ import java.time.ZoneId
  */
 class NightDimmingSheet : BabyCareSheet() {
 
+    /** 正在用时间面板改哪一端；重建后由设置页带回来，接着弹出同一个时间面板。 */
+    enum class Editing { NONE, START, END }
+
     private class Spec(
         var startMinutes: Int,
         var endMinutes: Int,
         val formatMinutes: (Int) -> String,
-        val onChanged: (start: Int, end: Int) -> Unit
+        val onChanged: (start: Int, end: Int) -> Unit,
+        var reopenEditing: Editing
     )
 
     private var spec: Spec? = null
     private var binding: SheetNightDimmingBinding? = null
     private var timePicker: BabyCareDialogHandle? = null
+    private var editing = Editing.NONE
+
+    /** 时间面板还开着时返回在改的一端，供设置页保存。 */
+    val editingEnd: Editing get() = if (timePicker?.isOpen == true) editing else Editing.NONE
 
     override fun hasContent(): Boolean = spec != null
 
@@ -51,6 +59,11 @@ class NightDimmingSheet : BabyCareSheet() {
             binding.chipDimmingPresets.addView(chip)
         }
         render(spec)
+        if (spec.reopenEditing != Editing.NONE) {
+            val reopen = spec.reopenEditing
+            spec.reopenEditing = Editing.NONE
+            binding.root.post { if (isAdded) pickTime(isStart = reopen == Editing.START) }
+        }
         return binding.root
     }
 
@@ -69,6 +82,7 @@ class NightDimmingSheet : BabyCareSheet() {
         // 只选时间：用今天的日期承载时分，确认后只取时、分。
         val initial = LocalDate.now(zone).atTime(LocalTime.of(minutes / 60, minutes % 60)).atZone(zone).toInstant().toEpochMilli()
         timePicker?.dismiss()
+        editing = if (isStart) Editing.START else Editing.END
         timePicker = BabyCareDateTimeSheet.show(
             context = context,
             title = getString(if (isStart) R.string.night_dimming_start else R.string.night_dimming_end),
@@ -116,10 +130,11 @@ class NightDimmingSheet : BabyCareSheet() {
             startMinutes: Int,
             endMinutes: Int,
             formatMinutes: (Int) -> String,
-            onChanged: (start: Int, end: Int) -> Unit
-        ): BabyCareDialogHandle {
+            onChanged: (start: Int, end: Int) -> Unit,
+            reopenEditing: Editing = Editing.NONE
+        ): NightDimmingSheet {
             val sheet = NightDimmingSheet()
-            sheet.spec = Spec(startMinutes, endMinutes, formatMinutes, onChanged)
+            sheet.spec = Spec(startMinutes, endMinutes, formatMinutes, onChanged, reopenEditing)
             sheet.showIn(context)
             return sheet
         }
