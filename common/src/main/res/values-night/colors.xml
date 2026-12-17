@@ -43,7 +43,7 @@
     <!-- 石墨 -->
     <color name="theme_graphite_brand">#64707F</color>
     <color name="theme_graphite_foreground">#C9CFD8</color>
-    <color name="theme_graphite_container">#2B3038</color>
+    <color name="theme_graphite_container">#3F4652</color>
     <color name="theme_graphite_highlight">#4D64707F</color>
     <color name="theme_graphite_ripple">#33C9CFD8</color>
     <color name="theme_graphite_inverse">#C9CFD8</color>
