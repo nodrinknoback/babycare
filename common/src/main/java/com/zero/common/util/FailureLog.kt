@@ -11,6 +11,10 @@ object FailureLog {
     const val RECORD_REFRESH = "record_refresh"
     /** 首页、通知等不经记录页的一键计时命令 */
     const val QUICK_TIMER = "quick_timer"
+    /** 胶囊提示里的「撤销」「继续计时」 */
+    const val RECORD_UNDO = "record_undo"
+    /** 首页一键尿布、配方奶面板等不经记录页的新增 */
+    const val QUICK_RECORD = "quick_record"
 
     @Volatile var enabled: Boolean = true
 

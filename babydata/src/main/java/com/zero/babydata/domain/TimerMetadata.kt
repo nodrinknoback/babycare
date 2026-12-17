@@ -17,7 +17,8 @@ enum class TimerRecordKind { FEEDING, SLEEP, EVENT }
 enum class DurationBasis { UNMEASURED, MANUAL_INTERVAL, MANUAL_TOTAL, SEGMENTED }
 enum class TimerPart { LEFT, RIGHT, UNSPECIFIED, SLEEP, ACTIVITY }
 enum class TimerSegmentSource { OBSERVED, MANUAL, ESTIMATED }
-enum class TimerFailure { NOT_FOUND, STALE_REVISION, INVALID_TRANSITION, INVALID_DATA, NEEDS_REVIEW }
+/** [SLOT_OCCUPIED]：「继续计时」时同一槽位已经有新的计时。 */
+enum class TimerFailure { NOT_FOUND, STALE_REVISION, INVALID_TRANSITION, INVALID_DATA, NEEDS_REVIEW, SLOT_OCCUPIED }
 class TimerOperationException(val reason: TimerFailure) : IllegalStateException(reason.name)
 
 /** endAt 为空只表示当前开放段；durationMs 保存此前确认的累计，运行增量由锚点推导。 */

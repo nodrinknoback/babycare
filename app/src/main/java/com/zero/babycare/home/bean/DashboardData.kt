@@ -44,6 +44,8 @@ data class DashboardData(
     val diaperWetCount: Int = 0,
     /** 今日脏的次数：大便 + 混合；混合同时计入湿和脏，两数之和可以大于次数 */
     val diaperDirtyCount: Int = 0,
+    /** 四种尿布（EventType.DIAPER_*）各自上次的时间，一键尿布面板在按钮下写「上次 2小时前」 */
+    val lastDiaperTimes: Map<Int, Long> = emptyMap(),
 
     // ==================== 喂养补充 ====================
     /** 今日配方奶与混合喂养的奶量（ml，按开始日计入） */

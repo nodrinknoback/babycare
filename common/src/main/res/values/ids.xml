@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="tag_view_binding" type="id"/>
+    <!-- 防连点：记录按钮上次响应点击的时间（setOnGuardedClickListener） -->
+    <item name="tag_guarded_click_time" type="id"/>
 </resources>

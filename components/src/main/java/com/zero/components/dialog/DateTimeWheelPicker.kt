@@ -40,7 +40,9 @@ internal class DateTimeWheelPicker(
     private val context: Context = root.context
     private val resources = root.resources
 
-    private val initialCalendar = calendarOf(clamp(initialTime))
+    /** 打开时的原始时间（含秒和毫秒）；用户没动到分钟时原样返回，计时片段的起止不会被截成整分。 */
+    private val originalTime = clamp(initialTime)
+    private val initialCalendar = calendarOf(originalTime)
     private var selectedYear = initialCalendar.get(Calendar.YEAR)
     private var selectedMonth = initialCalendar.get(Calendar.MONTH) + 1
     private var selectedDay = initialCalendar.get(Calendar.DAY_OF_MONTH)
@@ -70,8 +72,16 @@ internal class DateTimeWheelPicker(
         }
     }
 
-    /** 滚轮当前停留的时间，已按 [minTime, maxTime] 收紧。 */
-    fun selectedTime(): Long = clamp(buildSelectedCalendar().timeInMillis)
+    /**
+     * 滚轮当前停留的时间，已按 [minTime, maxTime] 收紧。
+     * 停在打开时的同一分钟（没有秒列，或秒也没变）时返回原始时间，保留秒和毫秒。
+     */
+    fun selectedTime(): Long {
+        val selected = clamp(buildSelectedCalendar().timeInMillis)
+        val sameMinute = selected / MINUTE_MS == originalTime / MINUTE_MS
+        val secondsUntouched = !showSecondColumn() || selectedSecond == initialCalendar.get(Calendar.SECOND)
+        return if (showTimeColumns() && sameMinute && secondsUntouched) originalTime else selected
+    }
 
     /**
      * 日期由外部 chip 选择时换一天：时、分保留，并按新的一天重新收紧到 [minTime, maxTime]。
@@ -687,5 +697,6 @@ internal class DateTimeWheelPicker(
     private companion object {
         const val DEFAULT_YEAR_LOOKBACK = 20
         const val VISIBLE_ITEM_COUNT = 3
+        const val MINUTE_MS = 60_000L
     }
 }

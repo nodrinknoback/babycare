@@ -2744,6 +2744,176 @@
         }
       },
       {
+        "codeKey": "undo",
+        "language": {
+          "zh-Hans": "撤销",
+          "en": "Undo",
+          "zh-Hant": "復原",
+          "ja": "元に戻す",
+          "ko": "실행 취소"
+        }
+      },
+      {
+        "codeKey": "record_added_format",
+        "language": {
+          "zh-Hans": "已记录 %1$s",
+          "en": "Logged %1$s",
+          "zh-Hant": "已記錄 %1$s",
+          "ja": "%1$sを記録しました",
+          "ko": "%1$s 기록했어요"
+        }
+      },
+      {
+        "codeKey": "record_deleted_format",
+        "language": {
+          "zh-Hans": "已删除 %1$s",
+          "en": "Deleted %1$s",
+          "zh-Hant": "已刪除 %1$s",
+          "ja": "%1$sを削除しました",
+          "ko": "%1$s 삭제했어요"
+        }
+      },
+      {
+        "codeKey": "record_updated_format",
+        "language": {
+          "zh-Hans": "已修改 %1$s",
+          "en": "Updated %1$s",
+          "zh-Hant": "已修改 %1$s",
+          "ja": "%1$sを変更しました",
+          "ko": "%1$s 수정했어요"
+        }
+      },
+      {
+        "codeKey": "undo_failed",
+        "language": {
+          "zh-Hans": "没能撤销，请稍后再试",
+          "en": "Couldn't undo. Try again later.",
+          "zh-Hant": "沒能復原，請稍後再試",
+          "ja": "元に戻せませんでした。しばらくしてからもう一度お試しください",
+          "ko": "되돌리지 못했어요. 잠시 후 다시 시도해 주세요"
+        }
+      },
+      {
+        "codeKey": "undo_record_changed",
+        "language": {
+          "zh-Hans": "这条记录已经变了，没有撤销",
+          "en": "This record has changed, so it wasn't undone",
+          "zh-Hant": "這筆記錄已經變了，沒有復原",
+          "ja": "この記録はすでに変更されているため、元に戻していません",
+          "ko": "이 기록이 이미 바뀌어서 되돌리지 않았어요"
+        }
+      },
+      {
+        "codeKey": "timer_continue_slot_busy",
+        "language": {
+          "zh-Hans": "已经有一个在计时，没法接着计",
+          "en": "Another timer is already running, so this one can't continue",
+          "zh-Hant": "已經有一個在計時，沒辦法接著計",
+          "ja": "別のタイマーが動いているため、続けられません",
+          "ko": "다른 타이머가 이미 돌고 있어서 이어서 잴 수 없어요"
+        }
+      },
+      {
+        "codeKey": "timer_continue_failed",
+        "language": {
+          "zh-Hans": "没能继续计时，记录已保存",
+          "en": "Couldn't resume the timer. The record is saved.",
+          "zh-Hant": "沒能繼續計時，記錄已儲存",
+          "ja": "タイマーを再開できませんでした。記録は保存されています",
+          "ko": "타이머를 이어 가지 못했어요. 기록은 저장됐어요"
+        }
+      },
+      {
+        "codeKey": "record_label_detail_format",
+        "language": {
+          "zh-Hans": "%1$s %2$s",
+          "en": "%1$s %2$s",
+          "zh-Hant": "%1$s %2$s",
+          "ja": "%1$s %2$s",
+          "ko": "%1$s %2$s"
+        }
+      },
+      {
+        "codeKey": "value_with_unit_format",
+        "language": {
+          "zh-Hans": "%1$s %2$s",
+          "en": "%1$s %2$s",
+          "zh-Hant": "%1$s %2$s",
+          "ja": "%1$s %2$s",
+          "ko": "%1$s %2$s"
+        }
+      },
+      {
+        "codeKey": "day_time_format",
+        "language": {
+          "zh-Hans": "%1$s %2$s",
+          "en": "%1$s %2$s",
+          "zh-Hant": "%1$s %2$s",
+          "ja": "%1$s %2$s",
+          "ko": "%1$s %2$s"
+        }
+      },
+      {
+        "codeKey": "time_chip_now",
+        "language": {
+          "zh-Hans": "现在",
+          "en": "Now",
+          "zh-Hant": "現在",
+          "ja": "今",
+          "ko": "지금"
+        }
+      },
+      {
+        "codeKey": "record_time_label",
+        "language": {
+          "zh-Hans": "时间",
+          "en": "Time",
+          "zh-Hant": "時間",
+          "ja": "時刻",
+          "ko": "시간"
+        }
+      },
+      {
+        "codeKey": "diaper_sheet_hint",
+        "language": {
+          "zh-Hans": "点一下即保存 · 长按补充颜色、性状和量",
+          "en": "Tap to save · Touch and hold to add color, texture and amount",
+          "zh-Hant": "點一下即儲存 · 長按補充顏色、性狀和量",
+          "ja": "タップで保存 · 長押しで色・状態・量を追加",
+          "ko": "탭하면 저장 · 길게 누르면 색, 상태, 양 추가"
+        }
+      },
+      {
+        "codeKey": "diaper_last_format",
+        "language": {
+          "zh-Hans": "上次 %1$s",
+          "en": "Last %1$s",
+          "zh-Hant": "上次 %1$s",
+          "ja": "前回 %1$s",
+          "ko": "지난번 %1$s"
+        }
+      },
+      {
+        "codeKey": "diaper_quick_dry",
+        "language": {
+          "zh-Hans": "干净",
+          "en": "Dry",
+          "zh-Hant": "乾淨",
+          "ja": "きれい",
+          "ko": "깨끗함"
+        }
+      },
+      {
+        "codeKey": "diaper_add_details",
+        "language": {
+          "zh-Hans": "补充详情",
+          "en": "Add details",
+          "zh-Hant": "補充詳情",
+          "ja": "詳細を追加",
+          "ko": "자세히 추가"
+        }
+      },
+      {
         "codeKey": "feeding_start_side_title",
         "language": {
           "zh-Hans": "从哪一侧开始",

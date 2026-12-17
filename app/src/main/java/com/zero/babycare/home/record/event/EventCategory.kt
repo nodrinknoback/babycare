@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zero.babydata.entity.EventType
 import com.zero.common.R
+import com.zero.components.widget.CategoryIconView
 
 /**
  * 事件大类定义
@@ -58,6 +59,30 @@ enum class EventCategory(
         colorResId = R.color.category_other
     );
 
+    /** 浅底圆形图标的类别色，和首页、统计的同一类别一致。 */
+    val tone: CategoryIconView.Tone
+        get() = when (this) {
+            DIAPER -> CategoryIconView.Tone.DIAPER
+            HEALTH -> CategoryIconView.Tone.HEALTH
+            GROWTH -> CategoryIconView.Tone.GROWTH
+            MILESTONE -> CategoryIconView.Tone.MILESTONE
+            CARE -> CategoryIconView.Tone.CARE
+            ACTIVITY -> CategoryIconView.Tone.ACTIVITY
+            OTHER -> CategoryIconView.Tone.OTHER
+        }
+
+    /** 类别图标（DESIGN.md「图标」表的类别列）。 */
+    val glyphResId: Int
+        @DrawableRes get() = when (this) {
+            DIAPER -> R.drawable.ic_cat_diaper
+            HEALTH -> R.drawable.ic_cat_health
+            GROWTH -> R.drawable.ic_cat_growth
+            MILESTONE -> R.drawable.ic_cat_milestone
+            CARE -> R.drawable.ic_cat_care
+            ACTIVITY -> R.drawable.ic_cat_activity
+            OTHER -> R.drawable.ic_cat_other
+        }
+
     companion object {
         fun fromId(id: Int): EventCategory? = entries.find { it.id == id }
     }
@@ -75,6 +100,45 @@ data class EventSubtype(
     /** 卡片的分词换行不进入记录名称，保证时间轴、导出和读屏仍使用连续文案。 */
     val cardLabelResId: Int
         @StringRes get() = if (type == EventType.DIAPER_DRY) R.string.event_diaper_dry_card_label else nameResId
+
+    /** 子类图形（DESIGN.md「图标」表的子类列），放进 CategoryIconView 的浅底圆形里。 */
+    val glyphResId: Int
+        @DrawableRes get() = when (type) {
+            EventType.DIAPER_WET -> R.drawable.ic_sym_droplet
+            EventType.DIAPER_DIRTY -> R.drawable.ic_sym_poop
+            EventType.DIAPER_MIXED -> R.drawable.ic_sym_diaper_mixed
+            EventType.DIAPER_DRY -> R.drawable.ic_sym_sparkles
+            EventType.HEALTH_TEMPERATURE -> R.drawable.ic_sym_thermometer
+            EventType.HEALTH_MEDICINE -> R.drawable.ic_sym_pill
+            EventType.HEALTH_VACCINE -> R.drawable.ic_sym_syringe
+            EventType.HEALTH_DOCTOR -> R.drawable.ic_sym_stethoscope
+            EventType.HEALTH_SYMPTOM -> R.drawable.ic_sym_clipboard_plus
+            EventType.GROWTH_WEIGHT -> R.drawable.ic_sym_weight
+            EventType.GROWTH_HEIGHT -> R.drawable.ic_sym_ruler
+            EventType.GROWTH_HEAD -> R.drawable.ic_sym_head_circumference
+            EventType.MILESTONE_ROLL -> R.drawable.ic_sym_baby_roll
+            EventType.MILESTONE_SIT -> R.drawable.ic_sym_baby_sit
+            EventType.MILESTONE_CRAWL -> R.drawable.ic_sym_baby_crawl
+            EventType.MILESTONE_STAND -> R.drawable.ic_sym_baby_stand
+            EventType.MILESTONE_WALK -> R.drawable.ic_sym_footprints
+            EventType.MILESTONE_FIRST_WORD -> R.drawable.ic_sym_speech
+            EventType.MILESTONE_FIRST_TOOTH -> R.drawable.ic_sym_tooth
+            EventType.MILESTONE_CUSTOM -> R.drawable.ic_sym_sparkles
+            EventType.CARE_BATH -> R.drawable.ic_sym_bath
+            EventType.CARE_NAIL -> R.drawable.ic_sym_scissors
+            EventType.CARE_SKINCARE -> R.drawable.ic_sym_droplets
+            EventType.CARE_MASSAGE -> R.drawable.ic_sym_hand_heart
+            EventType.CARE_NOSE -> R.drawable.ic_sym_nose_cleaning
+            EventType.CARE_EAR -> R.drawable.ic_sym_ear
+            EventType.ACTIVITY_OUTDOOR -> R.drawable.ic_sym_trees
+            EventType.ACTIVITY_TUMMY_TIME -> R.drawable.ic_sym_tummy_time
+            EventType.ACTIVITY_SWIMMING -> R.drawable.ic_sym_waves_horizontal
+            EventType.ACTIVITY_PLAY -> R.drawable.ic_sym_toy_brick
+            EventType.OTHER_BURP -> R.drawable.ic_sym_burp
+            EventType.OTHER_CRY -> R.drawable.ic_sym_face_slightly_frowning
+            EventType.OTHER_SPIT_UP -> R.drawable.ic_sym_spit_up
+            else -> R.drawable.ic_sym_pencil
+        }
 
     /** 本次线稿只用于记录页四张排泄卡，其他页面继续使用原图标资源。 */
     val cardIconResId: Int

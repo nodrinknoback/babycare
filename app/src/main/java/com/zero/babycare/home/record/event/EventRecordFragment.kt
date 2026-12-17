@@ -417,6 +417,7 @@ class EventRecordFragment : BaseFragment<FragmentEventRecordBinding>(), BackPres
         navTarget.preSelectedType?.let(EventSubtype::fromType)?.let { subtype ->
             vm.selectCategory(subtype.category)
             vm.selectSubtype(subtype)
+            navTarget.presetTime?.let(vm::setEventTime)
             return
         }
         navTarget.preSelectedCategory?.let(EventCategory::fromId)?.let(vm::selectCategory)

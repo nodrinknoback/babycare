@@ -158,6 +158,33 @@ class RecordTimerRepository internal constructor(private val database: BabyDatab
         completed
     }
 
+    /**
+     * 「继续计时」：把刚保存的计时记录改回进行中，从现在起接着计，保存到继续之间的空档不计入时长。
+     *
+     * 同一事务里先确认这个宝宝的同一槽位没有被新的计时占用，再换一个新的 sessionId：
+     * 保存回执以旧 sessionId 推出的 requestId 为键，回执要留着挡住过期草稿，沿用旧 sessionId 再保存会撞上它。
+     */
+    suspend fun reopenCompleted(kind: TimerRecordKind, babyId: Int, recordId: Int,
+        now: TimerClockSnapshot): TimerRecordSnapshot = database.withTransaction {
+        requireBaby(babyId)
+        val record = when (kind) {
+            TimerRecordKind.FEEDING -> feedingDao.getFeedingRecordById(recordId)?.takeIf { it.babyId == babyId && it.timerSessionId != null }?.let(::snapshot)
+            TimerRecordKind.SLEEP -> sleepDao.getSleepRecordById(recordId)?.takeIf { it.babyId == babyId && it.timerSessionId != null }?.let(::snapshot)
+            TimerRecordKind.EVENT -> eventDao.getEventRecordById(recordId)?.takeIf { it.babyId == babyId && it.timerSessionId != null }?.let(::snapshot)
+        } ?: fail(TimerFailure.NOT_FOUND)
+        requireStatus(record, TimerStatus.COMPLETED)
+        if (record.metadata.basis != DurationBasis.SEGMENTED || record.metadata.segments.isEmpty()) fail(TimerFailure.INVALID_TRANSITION)
+        if (findUnfinished(kind, babyId, record.event?.type) != null) fail(TimerFailure.SLOT_OCCUPIED)
+        val resumed = TimerTransitions.resume(record.metadata, now, record.part)
+        val session = UUID.randomUUID().toString()
+        val reopened = record.copy(
+            feeding = record.feeding?.copy(timerSessionId = session),
+            sleep = record.sleep?.copy(timerSessionId = session),
+            event = record.event?.copy(timerSessionId = session))
+        TimerMetadataCodec.validate(resumed, kind = kind)
+        write(reopened, resumed, TimerStatus.RUNNING, record.ref.revision + 1L)
+    }
+
     suspend fun discard(ref: TimerRef): Boolean = database.withTransaction {
         val current = getBySession(ref.kind, ref.babyId, ref.sessionId) ?: return@withTransaction false
         if (current.ref.recordId != ref.recordId || current.ref.revision != ref.revision) fail(TimerFailure.STALE_REVISION)

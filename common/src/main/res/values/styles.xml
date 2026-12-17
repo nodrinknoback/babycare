@@ -145,6 +145,19 @@
         <item name="backgroundTint">@color/button_tinted_background</item>
         <item name="rippleColor">?attr/colorBrandRipple</item>
     </style>
+    <!-- 小号次按钮：面板顶栏右侧「现在 ›」、时间 chip 旁的入口；视觉 36dp 胶囊，上下 inset 让触控区到 48dp -->
+    <style name="Widget.BabyCare.Button.Tinted.Small">
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:minWidth">@dimen/min_touch_target</item>
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingStart">@dimen/chip_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/content_gap_large</item>
+        <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body2</item>
+        <item name="iconSize">@dimen/icon_size_small</item>
+        <item name="iconPadding">2dp</item>
+        <item name="iconGravity">end</item>
+    </style>
     <!-- 文字按钮：无底，强调字；触控区仍保证 48dp -->
     <style name="Widget.BabyCare.Button.Plain" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">@dimen/min_touch_target</item>

@@ -2,17 +2,20 @@ package com.zero.babycare.home
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
+import com.zero.babycare.home.record.QuickRecordCommands
 import com.zero.babycare.home.record.QuickTimerCommands
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.prediction.PredictionManager
 import com.zero.babycare.home.prediction.PredictionRecordSelector
 import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.domain.RecordDurationCalculator
+import com.zero.babydata.domain.StoredRecord
 import com.zero.babydata.domain.TimerMetadataCodec
 import com.zero.babydata.domain.TimerPart
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.domain.TimerRecordSnapshot
 import com.zero.babydata.entity.BabyInfo
+import com.zero.babydata.entity.EventRecord
 import com.zero.babydata.entity.EventType
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.FeedingType
@@ -45,7 +48,11 @@ class DashboardViewModel : BaseViewModel() {
 
     /** 首页按钮的一次性结果：保存后的胶囊提示、需要去记录页处理、失败提示；无需在重建后重放。 */
     sealed interface Event {
-        data class Saved(val kind: TimerRecordKind, val feedingType: Int, val durationMs: Long) : Event
+        /** 计时已保存，胶囊提示带「继续计时」 */
+        data class Saved(val kind: TimerRecordKind, val feedingType: Int, val durationMs: Long,
+            val babyId: Int, val recordId: Int) : Event
+        /** 一键尿布、配方奶面板等瞬时新增已保存，胶囊提示带「撤销」 */
+        data class Added(val record: StoredRecord) : Event
         data class OpenTimer(val kind: TimerRecordKind) : Event
         data class Failed(@StringRes val messageRes: Int) : Event
     }
@@ -54,6 +61,7 @@ class DashboardViewModel : BaseViewModel() {
     val events: Flow<Event> = _events.receiveAsFlow()
 
     private val quickTimer = QuickTimerCommands()
+    private val quickRecords = QuickRecordCommands()
     private var commandJob: Job? = null
 
     private var currentBaby: BabyInfo? = null
@@ -64,6 +72,8 @@ class DashboardViewModel : BaseViewModel() {
         /** 预测使用的最近记录数 */
         private const val PREDICTION_RECORD_COUNT = 15
         private const val CLOCK_TICK_MS = 60_000L
+        private val DIAPER_TYPES = listOf(EventType.DIAPER_WET, EventType.DIAPER_DIRTY,
+            EventType.DIAPER_MIXED, EventType.DIAPER_DRY)
     }
 
     init {
@@ -113,6 +123,26 @@ class DashboardViewModel : BaseViewModel() {
     /** 状态卡「醒了」「结束」：结束并保存；需要核对或确认时改为打开记录页。 */
     fun finishTimer(kind: TimerRecordKind) = runCommand { quickTimer.finish(it, kind) }
 
+    /**
+     * 一键尿布：点一下就保存，[time] 为空表示「现在」。提交中再点被忽略（防连点的第二道锁）。
+     */
+    fun addDiaper(type: Int, time: Long?) {
+        val babyId = currentBaby?.babyId ?: return
+        if (commandJob?.isActive == true) return
+        commandJob = viewModelScope.launch {
+            val event = try {
+                val at = time ?: System.currentTimeMillis()
+                Event.Added(quickRecords.addEvent(EventRecord(babyId = babyId, type = type, time = at,
+                    createdAt = System.currentTimeMillis())))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Event.Failed(com.zero.common.R.string.save_failed)
+            }
+            _events.send(event)
+        }
+    }
+
     /** 提交中只执行一次，半夜连点不会产生重复记录；结果经 BabyRecordChangeBus 刷新首页。 */
     private fun runCommand(action: suspend (babyId: Int) -> QuickTimerCommands.Outcome) {
         val babyId = currentBaby?.babyId ?: return
@@ -120,7 +150,8 @@ class DashboardViewModel : BaseViewModel() {
         commandJob = viewModelScope.launch {
             val event = try {
                 when (val outcome = action(babyId)) {
-                    is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType, outcome.durationMs)
+                    is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType,
+                        outcome.durationMs, outcome.babyId, outcome.recordId)
                     is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
                     QuickTimerCommands.Outcome.Started, QuickTimerCommands.Outcome.Gone -> null
                 }
@@ -255,6 +286,9 @@ class DashboardViewModel : BaseViewModel() {
                 diaperCount = diapers.size,
                 diaperWetCount = diapers.count { it.type in wetTypes },
                 diaperDirtyCount = diapers.count { it.type in dirtyTypes },
+                lastDiaperTimes = DIAPER_TYPES.mapNotNull { type ->
+                    repository.getLatestEventRecordsByType(babyId, type, 1).firstOrNull()?.let { type to it.time }
+                }.toMap(),
                 todayMilkMl = bottleFeedings.sumOf { it.feedingAmount ?: 0 },
                 hasBottleToday = bottleFeedings.isNotEmpty(),
                 lastFeedingType = lastFeeding?.feedingType,

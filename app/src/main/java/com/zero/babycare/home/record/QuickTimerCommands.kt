@@ -32,8 +32,12 @@ internal class QuickTimerCommands(
     sealed interface Outcome {
         data object Started : Outcome
 
-        /** 已保存；[feedingType] 只对喂奶有意义，用来在胶囊提示里写「母乳」「配方奶」 */
-        data class Saved(val kind: TimerRecordKind, val feedingType: Int, val durationMs: Long) : Outcome
+        /**
+         * 已保存；[feedingType] 只对喂奶有意义，用来在胶囊提示里写「母乳」「配方奶」；
+         * [babyId]、[recordId] 给胶囊提示的「继续计时」用。
+         */
+        data class Saved(val kind: TimerRecordKind, val feedingType: Int, val durationMs: Long,
+            val babyId: Int, val recordId: Int) : Outcome
 
         /** 需要家长在记录页里确认或核对 */
         data class NeedsPage(val kind: TimerRecordKind) : Outcome
@@ -92,7 +96,7 @@ internal class QuickTimerCommands(
             }
             TimerRecordKind.EVENT -> error("unreachable")
         }
-        Outcome.Saved(kind, stopped.feedingType, stopped.durationMs)
+        Outcome.Saved(kind, stopped.feedingType, stopped.durationMs, babyId, stopped.ref.recordId)
     }
 
     /** 与记录页保存前的时间校验一致：起止都有、不在未来、结束晚于开始。 */

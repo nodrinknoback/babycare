@@ -28,6 +28,9 @@ import com.zero.babycare.home.DashboardStatusMapper.Headline
 import com.zero.babycare.home.DashboardStatusMapper.Kind
 import com.zero.babycare.home.bean.DashboardData
 import com.zero.babycare.home.bean.DashboardData.OngoingState
+import com.zero.babycare.home.record.RecordFeedback
+import com.zero.babycare.home.record.RecordLabels
+import com.zero.babycare.home.record.RecordUndo
 import com.zero.babycare.home.record.event.EventSubtype
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babydata.domain.TimerRecordKind
@@ -37,6 +40,7 @@ import com.zero.babydata.entity.FeedingType
 import com.zero.common.ext.launchInLifecycle
 import com.zero.common.util.DateUtils
 import com.zero.common.util.DurationFormatUtils
+import com.zero.common.util.DurationText
 import com.zero.components.base.BaseFragment
 import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareActionSheet
@@ -64,6 +68,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
 
         private const val DIALOG_PREDICTION = "prediction"
         private const val DIALOG_FEEDING_SIDE = "feeding_side"
+        private const val DIALOG_DIAPER = "diaper"
     }
 
     private val vm by viewModels<DashboardViewModel>()
@@ -78,6 +83,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     // 预测依据和选左右侧的面板：旋转、分屏重建后等首页内容渲染出来再重新弹出。
     private val dialogs = DialogRestorer()
     private var pendingDialogKey: String? = null
+    private var pendingDialogArgs: Bundle? = null
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
@@ -101,7 +107,10 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         binding.rowTodayRecords.setOnClickListener {
             mainVm.navigateTo(NavTarget.Statistics(returnTarget = NavTarget.Dashboard))
         }
-        dialogs.restore(savedInstanceState) { key, _ -> pendingDialogKey = key }
+        dialogs.restore(savedInstanceState) { key, args ->
+            pendingDialogKey = key
+            pendingDialogArgs = args
+        }
     }
 
     override fun initData(view: View, savedInstanceState: Bundle?) {
@@ -204,9 +213,12 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     /** 重建前开着的面板：内容到了才知道预测和上次的喂养方式；情况已经变了（如已开始计时）就不再弹。 */
     private fun reopenPendingDialog() {
         val key = pendingDialogKey ?: return
+        val args = pendingDialogArgs
         pendingDialogKey = null
+        pendingDialogArgs = null
         when (key) {
             DIALOG_PREDICTION -> showPredictionSheet()
+            DIALOG_DIAPER -> showDiaperSheet(args)
             DIALOG_FEEDING_SIDE -> {
                 val data = content?.data ?: return
                 val action = FeedingQuickStartPolicy.resolve(data.lastFeedingType, data.ongoingFeedingState != null)
@@ -422,12 +434,9 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
             ivRecordCategory.setImageResource(CommonR.drawable.ic_cat_diaper)
             tvRecordTitle.setText(CommonR.string.diaper)
             btnRecordAdd.contentDescription = getString(R.string.dashboard_add_diaper)
-            // 一键尿布面板随记录流程一起做；在那之前点行和「+」都进尿布记录页。
-            val openDiaper = View.OnClickListener {
-                mainVm.navigateTo(NavTarget.EventRecord(preSelectedCategory = EventType.CATEGORY_DIAPER))
-            }
-            root.setOnClickListener(openDiaper)
-            btnRecordAdd.setOnClickListener(openDiaper)
+            // 点行和「+」都打开一键尿布面板：换尿布最频繁，两步内记完。
+            root.setOnClickListener { showDiaperSheet(null) }
+            btnRecordAdd.setOnClickListener { showDiaperSheet(null) }
         }
         with(binding.rowOther) {
             ivRecordCategory.tone = CategoryIconView.Tone.OTHER
@@ -500,17 +509,38 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         ) { side -> vm.startFeeding(action.feedingType, side) } }
     }
 
+    /**
+     * 一键尿布面板：点一下保存（首页出现「已记录 小便 · 撤销」），长按进记录页补充颜色、性状和量。
+     * [state] 是重建前面板里选好的时间和时间滚轮是否开着。
+     */
+    private fun showDiaperSheet(state: Bundle?) {
+        val data = content?.data ?: return
+        var sheet: DiaperQuickSheet? = null
+        dialogs.show(DIALOG_DIAPER, argsProvider = { sheet?.state() }) {
+            DiaperQuickSheet.show(requireContext(), state, data.lastDiaperTimes,
+                onRecord = { type, time -> vm.addDiaper(type, time) },
+                onDetails = { type, time ->
+                    mainVm.navigateTo(NavTarget.EventRecord(preSelectedCategory = EventType.CATEGORY_DIAPER,
+                        preSelectedType = type, presetTime = time))
+                }
+            ).also { sheet = it }
+        }
+    }
+
     private fun handleEvent(event: DashboardViewModel.Event) {
+        val activity = activity ?: return
         when (event) {
             is DashboardViewModel.Event.Saved -> {
                 val name = if (event.kind == TimerRecordKind.SLEEP) getString(CommonR.string.sleeping)
                     else getString(FeedingType.fromType(event.feedingType).displayNameResId)
-                BabyCareSnackbar.show(binding.root,
-                    getString(CommonR.string.timer_saved_format, name, resultDuration(event.durationMs)))
+                RecordFeedback.showTimerSaved(activity, name, event.durationMs,
+                    RecordUndo.ContinueTimer(event.kind, event.babyId, event.recordId))
             }
+            is DashboardViewModel.Event.Added -> RecordFeedback.showAdded(activity, event.record)
             is DashboardViewModel.Event.OpenTimer -> openTimer(
                 if (event.kind == TimerRecordKind.SLEEP) Kind.SLEEP else Kind.FEEDING, null)
-            is DashboardViewModel.Event.Failed -> BabyCareSnackbar.show(binding.root, getString(event.messageRes))
+            is DashboardViewModel.Event.Failed -> BabyCareSnackbar.show(activity.findViewById(android.R.id.content),
+                getString(event.messageRes))
         }
     }
 
@@ -580,40 +610,15 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     }
 
     /** 状态卡右上和「最近」副行的紧凑时长：9小时5分 / 9h 5m。 */
-    private fun compactDuration(minutes: Long): String {
-        val hours = minutes / 60
-        val rest = minutes % 60
-        return when {
-            hours > 0 && rest > 0 -> getString(CommonR.string.summary_duration_hours_minutes_compact, hours, rest)
-            hours > 0 -> getString(CommonR.string.summary_duration_hours_compact, hours)
-            rest > 0 -> getString(CommonR.string.summary_duration_minutes_compact, rest)
-            else -> getString(CommonR.string.summary_duration_zero_compact)
-        }
-    }
+    private fun compactDuration(minutes: Long): String = DurationText.compactMinutes(requireContext(), minutes)
 
     /** 大号时长：不到 1 天按「42分钟 / 1小时25分」，满 1 天改按天，长时间没记录时不显示四位小时数。 */
     private fun elapsedText(millis: Long): String =
         if (millis >= TimeUnit.DAYS.toMillis(1)) getString(CommonR.string.summary_duration_days_compact, TimeUnit.MILLISECONDS.toDays(millis))
         else DateUtils.formatDuration(requireContext(), millis)
 
-    /** 计时结果（胶囊提示）：12分08秒；满 1 小时带小时。 */
-    private fun resultDuration(millis: Long): String {
-        val totalSeconds = millis.coerceAtLeast(0L) / 1000L
-        val hours = (totalSeconds / 3600).toInt()
-        val minutes = ((totalSeconds % 3600) / 60).toInt()
-        val seconds = (totalSeconds % 60).toInt()
-        return when {
-            hours > 0 -> getString(CommonR.string.duration_hour_min_sec_format, hours, minutes, seconds)
-            minutes > 0 -> getString(CommonR.string.duration_min_sec_format, minutes, seconds)
-            else -> getString(CommonR.string.duration_sec_format, seconds)
-        }
-    }
-
-    private fun feedingAmountText(ml: Int): String {
-        val unit = com.zero.common.util.UnitConfig.getFeedingUnit()
-        val value = com.zero.common.util.UnitConverter.feedingToDisplay(ml, unit)
-        return com.zero.common.util.UnitConverter.formatFeedingAmount(value, unit)
-    }
+    /** 今日奶量「680 ml」：按设置的单位换算，带单位。 */
+    private fun feedingAmountText(ml: Int): String = RecordLabels.feedingAmount(requireContext(), ml)
 
     /** 大号时长里数字用大字，单位用正文二级样式（「42分钟」的「分钟」），各语言的单位都按非数字处理。 */
     private fun emphasizeDigits(text: String): CharSequence {

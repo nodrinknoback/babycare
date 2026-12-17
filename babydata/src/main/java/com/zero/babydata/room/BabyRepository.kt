@@ -16,6 +16,9 @@ import com.zero.babydata.domain.RecordWritePayload
 import com.zero.babydata.domain.TimerRecordNormalizer
 import com.zero.babydata.domain.TimerMetadataCodec
 import com.zero.babydata.domain.DurationBasis
+import com.zero.babydata.domain.DeletedRecord
+import com.zero.babydata.domain.StoredRecord
+import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.util.TimerClock
 import com.zero.babydata.entity.RecordWriteReceipt
 import com.zero.babydata.entity.BabyCreationReceipt
@@ -138,15 +141,17 @@ class BabyRepository(private val database: BabyDatabase) {
             RecordWritePayload.feeding(snapshot)) { feedingRecordDao.getFeedingRecordById(it)?.babyId }
     }
 
-    suspend fun updateFeedingRecord(feedingRecord: FeedingRecord) {
+    /** 返回编辑前的那一行，撤销编辑时原样写回。 */
+    suspend fun updateFeedingRecord(feedingRecord: FeedingRecord): FeedingRecord {
         val snapshot = feedingRecord.copy()
-        database.withTransaction {
+        return database.withTransaction {
             // 覆盖/删除可能先于排队的编辑提交；零行更新不能伪报保存成功，也不能迁移宝宝归属。
             val existing = feedingRecordDao.getFeedingRecordById(snapshot.feedingId)
-            if (existing?.babyId != snapshot.babyId) {
+            if (existing == null || existing.babyId != snapshot.babyId) {
                 throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
             }
             feedingRecordDao.updateFeedingRecord(TimerRecordNormalizer.feeding(snapshot, existing, TimerClock.snapshot()))
+            existing
         }
     }
 
@@ -226,14 +231,16 @@ class BabyRepository(private val database: BabyDatabase) {
             RecordWritePayload.sleep(snapshot)) { sleepRecordDao.getSleepRecordById(it)?.babyId }
     }
 
-    suspend fun updateSleepRecord(sleepRecord: SleepRecord) {
+    /** 返回编辑前的那一行，撤销编辑时原样写回。 */
+    suspend fun updateSleepRecord(sleepRecord: SleepRecord): SleepRecord {
         val snapshot = sleepRecord.copy()
-        database.withTransaction {
+        return database.withTransaction {
             val existing = sleepRecordDao.getSleepRecordById(snapshot.sleepId)
-            if (existing?.babyId != snapshot.babyId) {
+            if (existing == null || existing.babyId != snapshot.babyId) {
                 throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
             }
             sleepRecordDao.updateSleepRecord(TimerRecordNormalizer.sleep(snapshot, existing, TimerClock.snapshot()))
+            existing
         }
     }
 
@@ -407,14 +414,16 @@ class BabyRepository(private val database: BabyDatabase) {
         return receipt.recordId
     }
 
-    suspend fun updateEventRecord(record: EventRecord) {
+    /** 返回编辑前的那一行，撤销编辑时原样写回。 */
+    suspend fun updateEventRecord(record: EventRecord): EventRecord {
         val snapshot = record.copy()
-        database.withTransaction {
+        return database.withTransaction {
             val existing = eventRecordDao.getEventRecordById(snapshot.eventId)
-            if (existing?.babyId != snapshot.babyId) {
+            if (existing == null || existing.babyId != snapshot.babyId) {
                 throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
             }
             eventRecordDao.updateEventRecord(TimerRecordNormalizer.event(snapshot, existing, TimerClock.snapshot()))
+            existing
         }
     }
 
@@ -453,6 +462,92 @@ class BabyRepository(private val database: BabyDatabase) {
 
     suspend fun getEventRecordById(eventId: Int): EventRecord? =
         eventRecordDao.getEventRecordById(eventId)
+
+    // ==================== 撤销 ====================
+
+    /**
+     * 删除一条已完成记录，并返回删除前的快照与宝宝 stableId，供胶囊提示里的「撤销」原样插回。
+     * 未完成的计时不走这里：放弃计时必须先确认，不提供撤销。记录已不在或不属于该宝宝时返回 null。
+     */
+    suspend fun deleteRecordForUndo(kind: TimerRecordKind, recordId: Int, babyId: Int): DeletedRecord? =
+        database.withTransaction {
+            val baby = babyInfoDao.getBabyInfo(babyId) ?: return@withTransaction null
+            val snapshot: StoredRecord = when (kind) {
+                TimerRecordKind.FEEDING -> feedingRecordDao.getFeedingRecordById(recordId)?.let(StoredRecord::Feeding)
+                TimerRecordKind.SLEEP -> sleepRecordDao.getSleepRecordById(recordId)?.let(StoredRecord::Sleep)
+                TimerRecordKind.EVENT -> eventRecordDao.getEventRecordById(recordId)?.let(StoredRecord::Event)
+            }?.takeIf { it.babyId == babyId } ?: return@withTransaction null
+            if (timerStatusOf(snapshot) != com.zero.babydata.domain.TimerStatus.COMPLETED.code) {
+                throw RecordWriteException(RecordWriteFailure.INVALID_REQUEST)
+            }
+            when (kind) {
+                TimerRecordKind.FEEDING -> feedingRecordDao.deleteFeedingRecordById(recordId)
+                TimerRecordKind.SLEEP -> sleepRecordDao.deleteSleepRecordById(recordId)
+                TimerRecordKind.EVENT -> eventRecordDao.deleteEventRecordById(recordId)
+            }
+            DeletedRecord(snapshot, baby.stableId)
+        }
+
+    /**
+     * 撤销删除：宝宝仍在、stableId 没变（没有被覆盖导入替换）时，按原快照和原 ID 插回。
+     * 主键是自增且不复用的，原 ID 只会被这条记录自己占用；已经插回过就当作完成。
+     */
+    suspend fun restoreDeletedRecord(deleted: DeletedRecord) = database.withTransaction {
+        val snapshot = deleted.snapshot
+        val baby = babyInfoDao.getBabyInfo(snapshot.babyId)
+        if (baby == null || baby.stableId != deleted.babyStableId) {
+            throw RecordWriteException(RecordWriteFailure.BABY_NOT_FOUND)
+        }
+        when (snapshot) {
+            is StoredRecord.Feeding -> if (feedingRecordDao.getFeedingRecordById(snapshot.recordId) == null)
+                feedingRecordDao.insertFeedingRecord(snapshot.record.copy())
+            is StoredRecord.Sleep -> if (sleepRecordDao.getSleepRecordById(snapshot.recordId) == null)
+                sleepRecordDao.insertSleepRecord(snapshot.record.copy())
+            is StoredRecord.Event -> if (eventRecordDao.getEventRecordById(snapshot.recordId) == null)
+                eventRecordDao.insertEventRecord(snapshot.record.copy())
+        }
+    }
+
+    /** 撤销刚新增的记录：仍属于该宝宝且已完成时删除；已经不在就当作完成。 */
+    suspend fun removeInsertedRecord(kind: TimerRecordKind, recordId: Int, babyId: Int) {
+        deleteRecordForUndo(kind, recordId, babyId)
+    }
+
+    /**
+     * 撤销编辑：记录仍在、仍属于同一宝宝、仍是已完成状态时，整行写回编辑前的快照。
+     * 记录已被删除或改成了进行中的计时，就不再覆盖。
+     */
+    suspend fun revertRecordEdit(before: StoredRecord) = database.withTransaction {
+        val current: StoredRecord? = when (before) {
+            is StoredRecord.Feeding -> feedingRecordDao.getFeedingRecordById(before.recordId)?.let(StoredRecord::Feeding)
+            is StoredRecord.Sleep -> sleepRecordDao.getSleepRecordById(before.recordId)?.let(StoredRecord::Sleep)
+            is StoredRecord.Event -> eventRecordDao.getEventRecordById(before.recordId)?.let(StoredRecord::Event)
+        }
+        if (current == null || current.babyId != before.babyId) {
+            throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
+        }
+        if (timerStatusOf(current) != com.zero.babydata.domain.TimerStatus.COMPLETED.code) {
+            throw RecordWriteException(RecordWriteFailure.CONTENT_CONFLICT)
+        }
+        // 计时记录的版本号继续往上加，不退回旧值：还开着旧版本的页面再保存时仍会被识别为过期。
+        when (before) {
+            is StoredRecord.Feeding -> feedingRecordDao.updateFeedingRecord(before.record.copy(
+                timerRevision = nextUndoRevision(before.record.timerSessionId, (current as StoredRecord.Feeding).record.timerRevision)))
+            is StoredRecord.Sleep -> sleepRecordDao.updateSleepRecord(before.record.copy(
+                timerRevision = nextUndoRevision(before.record.timerSessionId, (current as StoredRecord.Sleep).record.timerRevision)))
+            is StoredRecord.Event -> eventRecordDao.updateEventRecord(before.record.copy(
+                timerRevision = nextUndoRevision(before.record.timerSessionId, (current as StoredRecord.Event).record.timerRevision)))
+        }
+    }
+
+    private fun nextUndoRevision(sessionId: String?, currentRevision: Long): Long =
+        if (sessionId == null) 0L else currentRevision + 1L
+
+    private fun timerStatusOf(record: StoredRecord): Int = when (record) {
+        is StoredRecord.Feeding -> record.record.timerStatus
+        is StoredRecord.Sleep -> record.record.timerStatus
+        is StoredRecord.Event -> record.record.timerStatus
+    }
 
     // ==================== 统计页面相关查询 ====================
 
