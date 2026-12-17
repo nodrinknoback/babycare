@@ -48,7 +48,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 - **要跨重建保留的反馈**（失败说明、导入报告、字段校验错误）放在状态里，用户关闭后由 View 调用 ViewModel 的 `consume*` / `dismiss*` 清除；只有无需重放的一次性结果才用 `Channel`（如 `MainViewModel` 的删除结果）。
 - **业务规则**放在可单独验证的 `*Policy`、负责流程编排的 `*Controller` / `*Coordinator`、负责 UI Model 映射的 `*Mapper`，以及 `babydata/domain`。项目没有 UseCase 层：ViewModel 负责编排和状态组合，Adapter 只绑定 ViewModel 给出的 UI Model。
 - **导航**：进入页面调用 `MainViewModel.navigateTo(NavTarget.X)`，回上一页调用 `navigateBack()`；页面从 `PageStackNavigator.targetOf(this)` 读自己的参数。系统返回默认交给页面栈弹出（预测返回跟手），只有需要先确认时页面才实现 `BackPressHandler` 并让 `interceptsSystemBack()` 返回 true。
-- **线程**：数据库、磁盘和备份读写放在 `Dispatchers.IO`；View 层用 `launchInLifecycle`（`common/ext/LifecycleExt.kt`）收集 Flow；`BroadcastReceiver` 只提交 WorkManager 任务（参考 `ReminderSystemReceiver`）。
+- **线程**：数据库、磁盘和备份读写放在 `Dispatchers.IO`；View 层用 `launchInLifecycle`（`common/ext/LifecycleExt.kt`）收集 Flow；`BroadcastReceiver` 只提交 WorkManager 任务（参考 `ReminderSystemReceiver`）；唯一例外是小组件按钮的 `WidgetActionReceiver`，提交前先把小组件局部更新成「处理中」。
 - **列表**：新列表基于 `baby_recyclerview`（`BaseQuickAdapter`、`BaseSingleItemAdapter`）。原生 `RecyclerView.Adapter` 只保留在统计页的日历、摘要和空态这几个专用实现中。
 - **非页面代码取文案**（ViewModel、通知）：用 `LanguageManager.localizedContext` 或 `Context.getAppString`，每次按当前应用语言获取。
 
@@ -70,6 +70,7 @@ BabyCare 是面向父母的离线婴儿生活记录 Android App：记录喂养�
 | 预测 | `home/prediction/PredictionManager`：首页与提醒共用；新策略实现 `Predictor` 后从这里接入 |
 | 提醒 | `reminder/ReminderScheduler`（WorkManager 规划）、`ReminderCandidatePolicy`（何时提醒）、`ReminderNotifier`（到期再校验后发送） |
 | 计时通知 | `outside/TimerNotifications`（按 Room 投影成常驻通知，划掉后恢复、开机补发）、`TimerNotificationPolicy`（阶段与按钮）、`TimerActionReceiver` → `TimerActionWorker`（按钮写库，规则与首页共用 `home/record/QuickTimerCommands`） |
+| 小组件、快捷方式、磁贴 | `outside/OutsideEntry`（打开 App 的入口统一打包，经 `MainViewModel.openQuickEntry` 按宝宝和页面栈分发）、`OutsideWidgets` + `OutsideSurfaces`（桌面小组件与刷新）、`QuickShortcuts`、`FeedingTileService`；提醒上的「30分钟后再提醒」在 `reminder/ReminderActions` |
 | 备份导入导出 | 规则在 `babydata/backup/`；界面与流程在 `settings/backup/BackupViewModel` |
 | 数据访问 | `babydata/room/BabyRepository`、`BabyDatabase` |
 | 主题与语言 | `common/theme/ThemeManager`、`common/util/LanguageManager` |
