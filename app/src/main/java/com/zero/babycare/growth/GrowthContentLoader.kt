@@ -18,6 +18,7 @@ import com.zero.babycare.statistics.mapper.StatisticsDateText
 import com.zero.babycare.statistics.mapper.StatisticsGrowthCutoff
 import com.zero.babycare.statistics.mapper.WhoSexParser
 import com.zero.babycare.statistics.standard.DAYS_PER_MONTH
+import com.zero.babycare.statistics.standard.WHO_MAX_MONTHS
 import com.zero.babycare.statistics.standard.WhoGrowthStandardProvider
 import com.zero.babycare.statistics.standard.WhoSex
 import com.zero.babydata.entity.EventRecord
@@ -368,7 +369,6 @@ internal class GrowthContentLoader(
     }
 
     private companion object {
-        const val WHO_MAX_MONTHS = 60.0
         const val MONTHS_PER_YEAR = 12
         val WINDOWS = listOf(6, 12, 24, 60)
         /** P3、P15、P50、P85、P97 对应的 z 分数。 */

@@ -24,6 +24,7 @@ import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
 import com.zero.components.widget.CategoryIconView
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.time.Instant
@@ -81,6 +82,7 @@ class StatisticsTimelineMapper(
     private val yearDateTimeFormat = SimpleDateFormat("yyyy-MM-dd $timePattern", locale).apply {
         timeZone = TimeZone.getTimeZone(zone)
     }
+    private val decimalFormat = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale))
 
     /** 跨日记录会在覆盖日重复可见，原起点必须带日期，不能让昨天的 22 点看成今天。 */
     private fun formatIntervalStart(start: Long, end: Long): String {
@@ -308,7 +310,7 @@ class StatisticsTimelineMapper(
     }
 
     private fun formatDecimal(value: Double): String {
-        return DecimalFormat("0.##").format(value)
+        return decimalFormat.format(value)
     }
 
     private fun mapStoolColor(color: String?): String? {

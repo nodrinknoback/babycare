@@ -94,7 +94,7 @@
                     <com.zero.components.widget.SegmentedControlView
                         android:id="@+id/segPeriod"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/segmented_height"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_large" />
 
                     <!-- ==================== 日视图：宽度够时左右两栏（左 42% 月历和作息条，右边当天时间线），窄窗上下排 ==================== -->
@@ -238,12 +238,13 @@
                         </LinearLayout>
                     </com.zero.components.widget.TwoPaneLayout>
 
-                    <!-- ==================== 周 / 月 / 年视图：宽度够时左边 KPI、作息图和柱状图，右边构成、健康和观察 ==================== -->
+                    <!-- ==================== 周 / 月 / 年视图：宽度够时左边 54% 放 KPI、作息图和柱状图，右边放构成、健康和观察 ==================== -->
                     <com.zero.components.widget.TwoPaneLayout
                         android:id="@+id/periodContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:minTwoPaneWidth="@dimen/statistics_two_pane_min_width"
+                        app:startPaneRatio="0.54"
                         android:visibility="gone"
                         tools:visibility="visible">
 
@@ -263,13 +264,16 @@
 
                                 <include
                                     android:id="@+id/kpi1"
-                                    layout="@layout/item_statistics_kpi" />
+                                    layout="@layout/item_statistics_kpi"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1" />
 
                                 <include
                                     android:id="@+id/kpi2"
                                     layout="@layout/item_statistics_kpi"
                                     android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
+                                    android:layout_height="match_parent"
                                     android:layout_marginStart="@dimen/content_gap_medium"
                                     android:layout_weight="1" />
 
@@ -277,7 +281,7 @@
                                     android:id="@+id/kpi3"
                                     layout="@layout/item_statistics_kpi"
                                     android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
+                                    android:layout_height="match_parent"
                                     android:layout_marginStart="@dimen/content_gap_medium"
                                     android:layout_weight="1" />
                             </LinearLayout>
@@ -324,13 +328,17 @@
                                             android:text="@string/statistics_schedule_title"
                                             android:textAppearance="@style/TextAppearance.BabyCare.Heading3" />
 
+                                        <!-- 横轴起点筛选胶囊用中性填充底，避免借用主题选中底被误认为「已选中」 -->
                                         <com.google.android.material.button.MaterialButton
                                             android:id="@+id/btnScheduleStart"
                                             style="@style/Widget.BabyCare.Button.Tinted.Small"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:textColor="?attr/colorTextSecondary"
+                                            app:backgroundTint="?attr/colorFill"
                                             app:icon="@drawable/ic_sym_chevron_down"
                                             app:iconGravity="textEnd"
+                                            app:iconTint="?attr/colorTextSecondary"
                                             tools:text="0 点起" />
                                     </LinearLayout>
 
@@ -364,7 +372,7 @@
                                 <com.zero.components.widget.SegmentedControlView
                                     android:id="@+id/segMetric"
                                     android:layout_width="match_parent"
-                                    android:layout_height="@dimen/segmented_height" />
+                                    android:layout_height="wrap_content" />
 
                                 <com.zero.babycare.statistics.widget.StatisticsBarChartView
                                     android:id="@+id/barChart"

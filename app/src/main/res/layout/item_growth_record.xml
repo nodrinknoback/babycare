@@ -3,23 +3,20 @@
   成长页测量行：左边日期和当时的月龄，右边数值（等宽数字）和「+0.3 kg · 约 P45」。
   行本身透明，放在 GroupedInsetDecoration 的分组卡片里；点按修改，长按在行旁弹出「编辑 / 删除」。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.zero.components.widget.AdaptiveTrailingLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
     android:minHeight="@dimen/record_row_min_height"
-    android:orientation="horizontal"
     android:paddingStart="@dimen/page_horizontal_padding"
     android:paddingTop="@dimen/content_gap_large"
     android:paddingEnd="@dimen/page_horizontal_padding"
     android:paddingBottom="@dimen/content_gap_large">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:importantForAccessibility="noHideDescendants"
         android:orientation="vertical">
 
@@ -27,8 +24,9 @@
             android:id="@+id/tvDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Body1"
             tools:text="12月10日" />
 
@@ -37,8 +35,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/content_gap_small"
+            android:ellipsize="end"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Body2"
             tools:text="4个月0天" />
     </LinearLayout>
@@ -46,7 +45,6 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/content_gap_large"
         android:gravity="end"
         android:importantForAccessibility="noHideDescendants"
         android:orientation="vertical">
@@ -55,8 +53,9 @@
             android:id="@+id/tvValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Heading3"
             tools:text="6.8 kg" />
 
@@ -65,9 +64,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/content_gap_small"
+            android:ellipsize="end"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Body2"
             tools:text="+0.3 kg · 约 P45" />
     </LinearLayout>
-</LinearLayout>
+</com.zero.components.widget.AdaptiveTrailingLayout>

@@ -63,7 +63,7 @@
 
                         <TextView
                             android:id="@+id/tvSubtitle"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFeatureSettings="tnum"
@@ -94,7 +94,7 @@
                     <com.zero.components.widget.SegmentedControlView
                         android:id="@+id/segMetric"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/segmented_height"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/content_gap_large" />
 
                     <!-- 曲线卡：百分位带 + 测量折线，下面是图例和超出 5 岁的说明 -->
@@ -112,15 +112,27 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content" />
 
-                        <LinearLayout
+                        <androidx.constraintlayout.widget.ConstraintLayout
                             android:id="@+id/llLegend"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
                             android:paddingTop="@dimen/content_gap_medium">
 
+                            <androidx.constraintlayout.helper.widget.Flow
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                app:constraint_referenced_ids="tvLegendOuter,tvLegendInner,tvLegendMedian"
+                                app:flow_horizontalBias="0"
+                                app:flow_horizontalGap="@dimen/content_gap_large"
+                                app:flow_horizontalStyle="packed"
+                                app:flow_verticalGap="@dimen/content_gap_small"
+                                app:flow_wrapMode="chain"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent" />
+
                             <TextView
+                                android:id="@+id/tvLegendOuter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:drawablePadding="@dimen/content_gap_small"
@@ -130,9 +142,9 @@
                                 app:drawableStartCompat="@drawable/bg_growth_legend_outer" />
 
                             <TextView
+                                android:id="@+id/tvLegendInner"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/content_gap_large"
                                 android:drawablePadding="@dimen/content_gap_small"
                                 android:gravity="center_vertical"
                                 android:text="@string/growth_legend_inner"
@@ -140,15 +152,15 @@
                                 app:drawableStartCompat="@drawable/bg_growth_legend_inner" />
 
                             <TextView
+                                android:id="@+id/tvLegendMedian"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/content_gap_large"
                                 android:drawablePadding="@dimen/content_gap_small"
                                 android:gravity="center_vertical"
                                 android:text="@string/growth_legend_median"
                                 android:textAppearance="@style/TextAppearance.BabyCare.Label"
                                 app:drawableStartCompat="@drawable/bg_growth_legend_median" />
-                        </LinearLayout>
+                        </androidx.constraintlayout.widget.ConstraintLayout>
 
                         <TextView
                             android:id="@+id/tvBeyondWho"

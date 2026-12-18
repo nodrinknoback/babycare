@@ -109,11 +109,18 @@ internal class StatisticsContentLoader(
         }
         val calculator = StatisticsPeriodCalculator(zone, clock.today, now)
         // 作息图 6 点起时最后一行跨进下一周第一天的清晨，多读一天；20 点起时第一行从上周日晚上开始，
-        // 睡眠和喂奶从上一周期起读（观察也要和上一周期比）。
-        val queryEnd = if (period == StatisticsPeriod.WEEK) calculator.startOf(range.endDate.plusDays(2)) - 1L
-            else range.endMillis
-        val snapshot = repository.getStatisticsRange(babyId, previous?.startMillis ?: range.startMillis,
-            range.startMillis, queryEnd)
+        // 月/年视图最后一天夜间窗口延伸至次日 06:00，保证最后一晚 00:00–06:00 新入睡记录计入夜醒统计。
+        val queryEnd = when (period) {
+            StatisticsPeriod.WEEK -> calculator.startOf(range.endDate.plusDays(2)) - 1L
+            else -> calculator.atHour(range.endDate.plusDays(1), NIGHT_WINDOW_END_HOUR)
+        }
+        val snapshot = repository.getStatisticsRange(
+            babyId = babyId,
+            extendedStart = previous?.startMillis ?: range.startMillis,
+            start = range.startMillis,
+            end = queryEnd,
+            vaccineEnd = range.endMillis
+        )
         currentCoroutineContext().ensureActive()
         val context = localized()
         val inRange = { time: Long -> time in range.startMillis..range.endMillis }
@@ -133,8 +140,9 @@ internal class StatisticsContentLoader(
                     label = weekdayLabel(context, day, clock.today), today = clock.today)
             } else emptyList(),
             bars = BarMetric.entries.associateWith { metric ->
-                if (period == StatisticsPeriod.YEAR) yearBars(context, calculator, metric, days, date.year, clock.today)
-                else dayBars(context, metric, days, period, clock.today)
+                val periodKey = "${period.name}:${range.startDate}"
+                if (period == StatisticsPeriod.YEAR) yearBars(context, calculator, metric, days, date.year, clock.today, periodKey)
+                else dayBars(context, metric, days, period, clock.today, periodKey)
             },
             structure = if (detailed) structure(feedings, events) else StructureOverview(emptyList()),
             health = if (detailed) health(context, events, snapshot.lastVaccineTime, now) else null,
@@ -236,7 +244,8 @@ internal class StatisticsContentLoader(
         metric: BarMetric,
         days: List<DayStats>,
         period: StatisticsPeriod,
-        today: LocalDate
+        today: LocalDate,
+        periodKey: String
     ): BarSeriesUiModel {
         val points = days.map { day ->
             if (day.date > today) return@map BarPointUiModel(null, "")
@@ -252,7 +261,7 @@ internal class StatisticsContentLoader(
                 else -> if ((day.date.dayOfMonth - 1) % 7 == 0) day.date.dayOfMonth.toString() else ""
             }
         }
-        return series(context, metric, points, labels)
+        return series(context, metric, points, labels, periodKey = periodKey)
     }
 
     /** 年视图 12 根按月的柱子，每根是这个月的日均（和 KPI 同一口径）；还没到的月份不画。 */
@@ -262,7 +271,8 @@ internal class StatisticsContentLoader(
         metric: BarMetric,
         days: List<DayStats>,
         year: Int,
-        today: LocalDate
+        today: LocalDate,
+        periodKey: String
     ): BarSeriesUiModel {
         val points = (1..12).map { monthNumber ->
             val month = YearMonth.of(year, monthNumber)
@@ -276,17 +286,33 @@ internal class StatisticsContentLoader(
                     context.getString(CommonR.string.statistics_bar_daily_average_format, averageText(context, metric, it)))
             }.orEmpty())
         }
-        return series(context, metric, points, (1..12).map { it.toString() })
+        // 横轴隔月标注本地化月份名（「1月 3月 5月…」/「Jan Mar May…」），纵轴标明「日均」避免误解为月总量。
+        val labels = (1..12).map { monthNumber ->
+            if (monthNumber % 2 == 1) format(context, YearMonth.of(year, monthNumber).atDay(1), "MMM") else ""
+        }
+        return series(context, metric, points, labels, dailyAverage = true, periodKey = periodKey)
     }
 
-    private fun series(context: Context, metric: BarMetric, points: List<BarPointUiModel>, labels: List<String>): BarSeriesUiModel {
+    private fun series(
+        context: Context,
+        metric: BarMetric,
+        points: List<BarPointUiModel>,
+        labels: List<String>,
+        dailyAverage: Boolean = false,
+        periodKey: String = ""
+    ): BarSeriesUiModel {
         val max = points.mapNotNull { it.value }.maxOrNull() ?: 0f
         val niceMax = niceCeiling(metric, max)
-        val maxLabel = when (metric) {
+        val rawMaxLabel = when (metric) {
             BarMetric.SLEEP -> context.getString(CommonR.string.statistics_kpi_hours_format, niceMax.roundToInt().toString())
             else -> count(context, niceMax.roundToInt())
         }
-        return BarSeriesUiModel(metric, points, labels, niceMax, maxLabel)
+        val maxLabel = if (dailyAverage) {
+            context.getString(CommonR.string.statistics_bar_daily_average_format, rawMaxLabel)
+        } else {
+            rawMaxLabel
+        }
+        return BarSeriesUiModel(metric, points, labels, niceMax, maxLabel, periodKey)
     }
 
     /** 纵轴上限取「好读」的整数：睡眠按 2 小时取整，次数按 2、5、10 的倍数取整。 */
@@ -462,6 +488,8 @@ internal class StatisticsContentLoader(
     private companion object {
         /** 起点在这个钟点及以后（20 点）时，一行从前一天晚上开始。 */
         const val EVENING_START_HOUR = 12
+        /** 夜醒统计的夜间截止时刻（次日 06:00），与 StatisticsPeriodCalculator 一致。 */
+        const val NIGHT_WINDOW_END_HOUR = 6
         const val MINUTE_MS = 60_000L
         const val HOUR_MS = 3_600_000L
         const val SAME_THRESHOLD_MS = 5 * MINUTE_MS

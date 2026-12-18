@@ -36,26 +36,43 @@ class TimelineAdapter(
         var actionIds: List<Int> = emptyList()
     }
 
-    /** 时间列的最小宽度：按当前钟点格式里最宽的「22:58」量一次，12 小时制的「10:58 PM」也能让各行图标对齐。 */
+    /** 缓存测量键（24小时制、语言、字号缩放），系统设置变化后自动重测时间列宽度。 */
+    private var widthCacheKey: Triple<Boolean, String, Float>? = null
     private var timeColumnWidth = 0
 
-    override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent).also { holder ->
-        val time = holder.binding.tvTime
-        if (timeColumnWidth == 0) {
-            val sample = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 22)
-                set(Calendar.MINUTE, 58)
-            }.time
-            val text = DateFormat.getTimeFormat(context).format(sample)
-            timeColumnWidth = maxOf(time.minWidth, ceil(time.paint.measureText(text)).toInt())
+    /** 按当前钟点格式与字体配置测量时间列最小宽度，供分割线缩进与列表项共享，避免 12 小时制和大字号错位。 */
+    fun measuredTimeColumnWidth(context: Context): Int {
+        val config = context.resources.configuration
+        val key = Triple(DateFormat.is24HourFormat(context), config.locales[0].toLanguageTag(), config.fontScale)
+        if (widthCacheKey == key && timeColumnWidth > 0) return timeColumnWidth
+        val minWidthPx = context.resources.getDimensionPixelSize(com.zero.babycare.R.dimen.statistics_timeline_time_width)
+        val sample = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 22)
+            set(Calendar.MINUTE, 58)
+        }.time
+        val text = DateFormat.getTimeFormat(context).format(sample)
+        val paint = android.text.TextPaint().apply {
+            val attrs = context.obtainStyledAttributes(
+                CommonR.style.TextAppearance_BabyCare_Label,
+                intArrayOf(android.R.attr.textSize)
+            )
+            textSize = try { attrs.getDimension(0, 0f) } finally { attrs.recycle() }
+            fontFeatureSettings = "tnum"
         }
-        time.minWidth = timeColumnWidth
+        timeColumnWidth = maxOf(minWidthPx, ceil(paint.measureText(text)).toInt())
+        widthCacheKey = key
+        return timeColumnWidth
+    }
+
+    override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent).also { holder ->
+        holder.binding.tvTime.minWidth = measuredTimeColumnWidth(context)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int, item: TimelineUiItem?) {
         if (item == null) return
         val binding = holder.binding
         val context = binding.root.context
+        binding.tvTime.minWidth = measuredTimeColumnWidth(context)
         binding.tvTime.text = item.timeText
         binding.ivCategory.bind(item.tone, item.glyphResId)
         binding.tvTitle.text = item.titleText

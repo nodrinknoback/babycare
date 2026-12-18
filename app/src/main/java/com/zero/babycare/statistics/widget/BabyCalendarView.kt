@@ -76,7 +76,7 @@ class BabyCalendarView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
     }
     private val selectedBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val todayBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val focusRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -88,7 +88,7 @@ class BabyCalendarView @JvmOverloads constructor(
     private var todayTextColor: Int = 0
     private var otherMonthTextColor: Int = 0
     private var selectedBgColor: Int = 0
-    private var todayBgColor: Int = 0
+    private var focusRingColor: Int = 0
     private var dotColor: Int = 0
 
     // ==================== 尺寸 ====================
@@ -194,7 +194,7 @@ class BabyCalendarView @JvmOverloads constructor(
         // 初始化 displayWeekStart：与周规则一致
         displayWeekStart = selectedDate.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
         isFocusable = true
-        isFocusableInTouchMode = true
+        isFocusableInTouchMode = false
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
     }
 
@@ -205,9 +205,9 @@ class BabyCalendarView @JvmOverloads constructor(
         todayTextColor = selectedTextColor
         otherMonthTextColor = getThemeColor(com.zero.common.R.attr.colorTextHint)
         selectedBgColor = getThemeColor(com.zero.common.R.attr.colorBrandContainer)
-        todayBgColor = selectedTextColor
+        focusRingColor = getThemeColor(com.zero.common.R.attr.colorBrand)
         dotColor = getThemeColor(com.zero.common.R.attr.colorTextSecondary)
-        todayBgPaint.strokeWidth = resources.getDimension(com.zero.common.R.dimen.surface_stroke_width)
+        focusRingPaint.strokeWidth = resources.getDimension(com.zero.common.R.dimen.focus_ring_width)
     }
 
     private fun initSizes() {
@@ -219,7 +219,8 @@ class BabyCalendarView @JvmOverloads constructor(
         dateTextSize = datePaint.textSize
         weekDayHeight = max(24 * density, weekDayPaint.fontSpacing + 8 * density)
         dotRadius = 2.5f * density
-        recordDotTextGap = 4 * density
+        // 留足日期数字与记录点之间的垂直呼吸距离，避免点与数字底部相贴。
+        recordDotTextGap = 6 * density
         selectedRadius = max(14 * density, datePaint.fontSpacing / 2 + 4 * density)
     }
 
@@ -330,13 +331,10 @@ class BabyCalendarView @JvmOverloads constructor(
             val hasRecord = datesWithRecords.contains(date)
             val shouldDrawRecordDot = hasRecord && !isSelected && !isToday
 
+            // 选中态严格使用浅主题底 + 强调字（不加描边圆环）；今天用强调色加粗与下划线区分，避免双重装饰。
             if (isSelected) {
                 selectedBgPaint.color = selectedBgColor
                 canvas.drawCircle(centerX, centerY, selectedRadius, selectedBgPaint)
-            }
-            if (isSelected || isToday) {
-                todayBgPaint.color = todayBgColor
-                canvas.drawCircle(centerX, centerY, selectedRadius, todayBgPaint)
             }
 
             datePaint.color = when {
@@ -346,21 +344,19 @@ class BabyCalendarView @JvmOverloads constructor(
                 else -> otherMonthTextColor
             }
             datePaint.isFakeBoldText = isSelected || isToday
-            // 今天恰好被选中时仍保留独立提示，不再用第二层底色叠加。
-            datePaint.isUnderlineText = isSelected && isToday
+            datePaint.isUnderlineText = isToday
 
             val textY = centerY - (datePaint.fontMetrics.ascent + datePaint.fontMetrics.descent) / 2
             canvas.drawText(date.dayOfMonth.toString(), centerX, textY, datePaint)
 
-            if (index == accessibilityHelper.keyboardFocusedVirtualViewId ||
-                index == accessibilityHelper.accessibilityFocusedVirtualViewId
-            ) {
+            // 仅在键盘聚焦态绘制 2dp 品牌色焦点环，TalkBack 读屏焦点由系统自带绿框负责，避免重叠。
+            if (hasFocus() && index == accessibilityHelper.keyboardFocusedVirtualViewId) {
                 val bounds = dateBounds(index)
-                val inset = 2 * resources.displayMetrics.density
-                todayBgPaint.color = todayBgColor
+                val inset = focusRingPaint.strokeWidth / 2
+                focusRingPaint.color = focusRingColor
                 canvas.drawRoundRect(
                     bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset,
-                    inset * 2, inset * 2, todayBgPaint
+                    inset * 4, inset * 4, focusRingPaint
                 )
             }
 
@@ -703,7 +699,7 @@ class BabyCalendarView @JvmOverloads constructor(
     fun getFormattedTitle(): String {
         val monthFormatter = DateTimeFormatter.ofPattern(
             context.getString(com.zero.common.R.string.calendar_month_title_pattern),
-            Locale.getDefault()
+            resources.configuration.locales[0]
         )
         return when (currentMode) {
             ViewMode.WEEK -> {

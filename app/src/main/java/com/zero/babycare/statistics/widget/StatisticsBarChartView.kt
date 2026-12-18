@@ -53,13 +53,17 @@ class StatisticsBarChartView @JvmOverloads constructor(
     private val focusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = resources.getDimension(CommonR.dimen.focus_ring_width)
-        color = getThemeColor(CommonR.attr.colorBrandForeground)
+        color = getThemeColor(CommonR.attr.colorBrand)
     }
 
     private val plotHeight = resources.getDimension(R.dimen.statistics_bar_plot_height)
-    private val bubbleHeight = resources.getDimension(R.dimen.statistics_bar_bubble_height)
     private val bubblePadding = resources.getDimension(CommonR.dimen.content_gap_medium)
     private val bubbleGap = resources.getDimension(CommonR.dimen.content_gap_small)
+    // 大字号下按气泡文字行高自动增高气泡，防止文字上下裁切。
+    private val bubbleHeight = max(
+        resources.getDimension(R.dimen.statistics_bar_bubble_height),
+        bubbleTextPaint.lineHeight() + bubbleGap * 2
+    )
     private val maxBarWidth = resources.getDimension(R.dimen.statistics_bar_max_width)
     private val barRadius = resources.getDimension(R.dimen.statistics_bar_radius)
     private val minBarHeight = resources.getDimension(CommonR.dimen.dp_2)
@@ -75,22 +79,28 @@ class StatisticsBarChartView @JvmOverloads constructor(
     private val accessibilityHelper = BarAccessibilityHelper()
 
     init {
-        isFocusable = true
+        isFocusable = false
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
     }
 
     /** 换数据时收起气泡；同一组数据重绑（比如重新加载）保留选中的柱子。 */
     fun setSeries(series: BarSeriesUiModel, @ColorInt color: Int) {
         val previous = this.series
-        if (previous == null || previous.metric != series.metric || previous.points.size != series.points.size ||
-            series.points.getOrNull(selectedIndex)?.value == null
+        if (previous == null || previous.metric != series.metric || previous.periodKey != series.periodKey ||
+            previous.points.size != series.points.size || series.points.getOrNull(selectedIndex)?.value == null
         ) {
             selectedIndex = NONE
         }
         this.series = series
+        isFocusable = series.points.any { it.value != null }
         barPaint.color = color
         accessibilityHelper.invalidateRoot()
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        accessibilityHelper.invalidateRoot()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -130,10 +140,11 @@ class StatisticsBarChartView @JvmOverloads constructor(
         return Rect(left.toInt(), plotTop().toInt(), (left + slotWidth()).toInt(), plotBottom().toInt())
     }
 
-    private fun indexAt(x: Float): Int {
+    private fun indexAt(x: Float, y: Float): Int {
         val count = series?.points?.size ?: return NONE
-        if (count == 0 || x < plotLeft() || x > plotRight()) return NONE
-        return ((x - plotLeft()) / slotWidth()).toInt().coerceIn(0, count - 1)
+        val slot = slotWidth()
+        if (count == 0 || slot <= 0f || x < plotLeft() || x > plotRight() || y < plotTop() || y > plotBottom()) return NONE
+        return ((x - plotLeft()) / slot).toInt().coerceIn(0, count - 1)
     }
 
     // ==================== 绘制 ====================
@@ -192,7 +203,7 @@ class StatisticsBarChartView @JvmOverloads constructor(
         data.axisLabels.forEachIndexed { index, label ->
             if (label.isEmpty()) return@forEachIndexed
             val textWidth = axisPaint.measureText(label)
-            val x = (slotCenter(index) - textWidth / 2).coerceIn(left, right - textWidth)
+            val x = (slotCenter(index) - textWidth / 2).coerceInSafe(left, right - textWidth)
             canvas.drawText(label, x, baseline, axisPaint)
         }
     }
@@ -200,11 +211,11 @@ class StatisticsBarChartView @JvmOverloads constructor(
     /** 气泡画在图表上方预留的一行里，水平方向跟着柱子，靠边时收进视图内。 */
     private fun drawBubble(canvas: Canvas, data: BarSeriesUiModel) {
         val text = data.points.getOrNull(selectedIndex)?.bubbleText?.takeIf { it.isNotEmpty() } ?: return
-        val available = width - paddingLeft - paddingRight - bubblePadding * 2
+        val available = (width - paddingLeft - paddingRight - bubblePadding * 2).coerceAtLeast(0f)
         val shown = android.text.TextUtils.ellipsize(text, bubbleTextPaint, available, android.text.TextUtils.TruncateAt.END).toString()
         val bubbleWidth = bubbleTextPaint.measureText(shown) + bubblePadding * 2
         val center = slotCenter(selectedIndex)
-        val bubbleLeft = (center - bubbleWidth / 2).coerceIn(paddingLeft.toFloat(), width - paddingRight - bubbleWidth)
+        val bubbleLeft = (center - bubbleWidth / 2).coerceInSafe(paddingLeft.toFloat(), width - paddingRight - bubbleWidth)
         val top = paddingTop.toFloat()
         rect.set(bubbleLeft, top, bubbleLeft + bubbleWidth, top + bubbleHeight)
         canvas.drawRoundRect(rect, bubbleHeight / 2, bubbleHeight / 2, bubblePaint)
@@ -213,6 +224,9 @@ class StatisticsBarChartView @JvmOverloads constructor(
         // 气泡到柱子之间一条细线，指明说的是哪一根
         canvas.drawRect(center - gridWidth / 2, top + bubbleHeight, center + gridWidth / 2, plotBottom(), gridPaint)
     }
+
+    /** 极窄宽度或大字号下上限可能小于下限，避免 coerceIn 抛出 IllegalArgumentException。 */
+    private fun Float.coerceInSafe(min: Float, max: Float): Float = if (max < min) min else coerceIn(min, max)
 
     // ==================== 触摸 ====================
 
@@ -225,7 +239,7 @@ class StatisticsBarChartView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP -> if (abs(event.x - downX) <= touchSlop && abs(event.y - downY) <= touchSlop) {
                 performClick()
-                toggle(indexAt(event.x))
+                toggle(indexAt(event.x, event.y))
             }
         }
         return true
@@ -234,10 +248,13 @@ class StatisticsBarChartView @JvmOverloads constructor(
     override fun performClick(): Boolean = super.performClick()
 
     private fun toggle(index: Int): Boolean {
+        val previous = selectedIndex
         val point = series?.points?.getOrNull(index)
         selectedIndex = if (point?.value == null || index == selectedIndex) NONE else index
         invalidate()
+        if (previous != NONE) accessibilityHelper.invalidateVirtualView(previous)
         if (selectedIndex != NONE) {
+            accessibilityHelper.invalidateVirtualView(selectedIndex)
             accessibilityHelper.sendEventForVirtualView(selectedIndex, AccessibilityEvent.TYPE_VIEW_SELECTED)
         }
         return point?.value != null
@@ -258,7 +275,7 @@ class StatisticsBarChartView @JvmOverloads constructor(
     private inner class BarAccessibilityHelper : ExploreByTouchHelper(this@StatisticsBarChartView) {
 
         override fun getVirtualViewAt(x: Float, y: Float): Int {
-            val index = indexAt(x)
+            val index = indexAt(x, y)
             return if (index != NONE && series?.points?.getOrNull(index)?.value != null) index else INVALID_ID
         }
 

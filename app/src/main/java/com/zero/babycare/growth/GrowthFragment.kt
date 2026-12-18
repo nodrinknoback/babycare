@@ -136,7 +136,9 @@ class GrowthFragment : BaseFragment<FragmentGrowthBinding>(), BackPressHandler {
         binding.progressLocal.visibility = if (state.isLoading) View.VISIBLE else View.INVISIBLE
         binding.segMetric.setSelectedIndex(state.metric.ordinal, animate = previous != null, notify = false)
         binding.tvSubtitle.text = content.ageText
-        binding.subtitleRow.visibility = if (content.ageText == null) View.GONE else View.VISIBLE
+        binding.tvSubtitle.visibility = if (content.ageText == null) View.GONE else View.VISIBLE
+        // 无生日时仍保留局部转圈位，防止刷新阶段整个副标题行被收起导致看不到加载状态。
+        binding.subtitleRow.visibility = if (content.ageText != null || state.isLoading) View.VISIBLE else View.GONE
         binding.btnCompleteProfile.visibility = if (content.guide == null) View.GONE else View.VISIBLE
         content.guide?.let { binding.btnCompleteProfile.setText(guideTextRes(it)) }
 

@@ -69,10 +69,14 @@ class ScheduleChartView @JvmOverloads constructor(
     private val focusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = resources.getDimension(CommonR.dimen.focus_ring_width)
-        color = getThemeColor(CommonR.attr.colorBrandForeground)
+        color = getThemeColor(CommonR.attr.colorBrand)
     }
 
-    private val weekTrackHeight = resources.getDimension(R.dimen.statistics_schedule_track_height)
+    // 200% 大字号下按行标签行高自适应放大行轨高度，防止相邻两行文字撞在一起。
+    private val weekTrackHeight = max(
+        resources.getDimension(R.dimen.statistics_schedule_track_height),
+        labelPaint.lineHeight()
+    )
     private val dayTrackHeight = resources.getDimension(R.dimen.statistics_schedule_day_track_height)
     private val rowGap = resources.getDimension(R.dimen.statistics_schedule_row_gap)
     private val trackRadius = resources.getDimension(R.dimen.statistics_schedule_track_radius)
@@ -94,7 +98,7 @@ class ScheduleChartView @JvmOverloads constructor(
     private val accessibilityHelper = RowAccessibilityHelper()
 
     init {
-        isFocusable = true
+        isFocusable = false
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
     }
 
@@ -106,10 +110,16 @@ class ScheduleChartView @JvmOverloads constructor(
         this.rows = rows
         this.startHour = startHour
         this.showLabels = !dayMode
+        isFocusable = rows.isNotEmpty()
         pressedRow = NO_ROW
         accessibilityHelper.invalidateRoot()
         if (sizeChanged) requestLayout()
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        accessibilityHelper.invalidateRoot()
     }
 
     private val trackHeight: Float get() = if (showLabels) weekTrackHeight else dayTrackHeight

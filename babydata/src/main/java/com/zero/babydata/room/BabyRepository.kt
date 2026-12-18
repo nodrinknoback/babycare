@@ -681,7 +681,17 @@ class BabyRepository(private val database: BabyDatabase) {
      * [extendedStart] 可以早于 [start]：「和上一周期比」要读上一周期的睡眠，作息图 20 点起时第一行从前一天晚上开始；
      * [end] 可以晚于周期末尾，留给作息图 6 点起时最后一行的清晨。
      */
-    suspend fun getStatisticsRange(babyId: Int, extendedStart: Long, start: Long, end: Long): StatisticsRangeSnapshot =
+    /**
+     * 读取周期统计快照。
+     * @param vaccineEnd 最近接种查询的截止时刻，默认与 end 一致；周/月/年视图扩展睡眠/作息查询边界时需传真实周期末，避免混入下一周期的接种记录。
+     */
+    suspend fun getStatisticsRange(
+        babyId: Int,
+        extendedStart: Long,
+        start: Long,
+        end: Long,
+        vaccineEnd: Long = end
+    ): StatisticsRangeSnapshot =
         database.withTransaction {
             val from = minOf(extendedStart, start)
             StatisticsRangeSnapshot(
@@ -690,7 +700,7 @@ class BabyRepository(private val database: BabyDatabase) {
                 sleeps = getSleepRecordsIntersectingRange(babyId, from, end),
                 events = getEventRecordsBetween(babyId, start, end),
                 lastVaccineTime = eventRecordDao.getAllEventRecordByType(babyId, EventType.HEALTH_VACCINE)
-                    .filter { it.time <= end }.maxOfOrNull { it.time }
+                    .filter { it.time <= vaccineEnd }.maxOfOrNull { it.time }
             )
         }
 

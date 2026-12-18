@@ -2,6 +2,7 @@ package com.zero.babycare.statistics.standard
 
 import android.content.Context
 import com.google.gson.Gson
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -16,7 +17,8 @@ import kotlin.math.roundToInt
 class WhoGrowthStandardProvider(private val context: Context) {
 
     private val gson = Gson()
-    private val cache = mutableMapOf<String, WhoLmsTable>()
+    // 统计页与成长页可能在 IO 线程池并发查表，使用并发 Map 避免数据竞争。
+    private val cache = ConcurrentHashMap<String, WhoLmsTable>()
 
     /**
      * 获取 LMS 表
@@ -27,8 +29,7 @@ class WhoGrowthStandardProvider(private val context: Context) {
         val cached = cache[assetName]
         if (cached != null) return cached
         val table = readTableFromAssets(assetName) ?: return null
-        cache[assetName] = table
-        return table
+        return cache.putIfAbsent(assetName, table) ?: table
     }
 
     /**
@@ -41,6 +42,8 @@ class WhoGrowthStandardProvider(private val context: Context) {
         ageMonths: Double,
         value: Double
     ): Int? {
+        // 体重/头围表按月到 60.0，身长/身高表按天到 1856；统一以 5 岁（60 个月）截断，避免 1827–1856 天期间口径不一致。
+        if (ageDays < 0 || ageMonths < 0.0 || ageMonths > WHO_MAX_MONTHS) return null
         val table = getTable(indicator, sex) ?: return null
         val age = when (table.unit) {
             AgeUnit.DAY -> ageDays.toDouble()
@@ -60,6 +63,7 @@ class WhoGrowthStandardProvider(private val context: Context) {
      * 月龄按 WHO 的约定换算（1 个月 = 30.4375 天）；超出表的范围返回 null。
      */
     fun valueAt(indicator: WhoIndicator, sex: WhoSex, ageMonths: Double, z: Double): Double? {
+        if (ageMonths < 0.0 || ageMonths > WHO_MAX_MONTHS) return null
         val table = getTable(indicator, sex) ?: return null
         val age = when (table.unit) {
             AgeUnit.DAY -> ageMonths * DAYS_PER_MONTH
@@ -159,6 +163,9 @@ class WhoGrowthStandardProvider(private val context: Context) {
 
 /** WHO 标准里「月」的长度：365.25 / 12 天。 */
 const val DAYS_PER_MONTH = 30.4375
+
+/** WHO 儿童生长标准覆盖的统一上限（5 岁 = 60 个月）。 */
+const val WHO_MAX_MONTHS = 60.0
 
 /**
  * WHO 指标类型

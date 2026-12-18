@@ -112,6 +112,8 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         binding.toolbar.title = getString(CommonR.string.statistics)
         binding.toolbar.showBackUnlessTopLevel(this, mainVm.navStack.value) { mainVm.navigateTo(getReturnTarget()) }
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollStatistics)
+        // 首帧即按当前窗口宽度预估单/双栏列宽，减少平板进入统计页时的首帧跳变。
+        updateContentColumnWidth(resources.displayMetrics.widthPixels)
         binding.scrollStatistics.addOnLayoutChangeListener(pageWidthListener)
 
         binding.segPeriod.setSegments(listOf(
@@ -218,14 +220,16 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         )
         binding.rvTimeline.layoutManager = LinearLayoutManager(requireContext())
         binding.rvTimeline.adapter = timelineAdapter
-        // 整条时间线是一组：卡片底、首尾圆角，分隔线从标题文字处开始（时间列 + 图标之后）
-        val separatorInset = resources.getDimensionPixelSize(CommonR.dimen.page_horizontal_padding) +
-            resources.getDimensionPixelSize(R.dimen.statistics_timeline_time_width) +
+        // 整条时间线是一组：卡片底、首尾圆角，分隔线按实测时间列宽对齐标题文字（兼容 12 小时制与 200% 字号）
+        val fixedInset = resources.getDimensionPixelSize(CommonR.dimen.page_horizontal_padding) +
             resources.getDimensionPixelSize(CommonR.dimen.content_gap_medium) +
             resources.getDimensionPixelSize(CommonR.dimen.category_icon_list) +
             resources.getDimensionPixelSize(CommonR.dimen.icon_text_gap)
         binding.rvTimeline.addItemDecoration(GroupedInsetDecoration(
-            requireContext(), groupKeyOf = { 0 }, separatorInsetOf = { separatorInset }, horizontalInset = 0
+            requireContext(),
+            groupKeyOf = { 0 },
+            separatorInsetOf = { fixedInset + timelineAdapter.measuredTimeColumnWidth(requireContext()) },
+            horizontalInset = 0
         ))
     }
 
@@ -248,9 +252,10 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         binding.segPeriod.setSelectedIndex(state.period.ordinal, animate = previous != null, notify = false)
         binding.progressLocal.visibility = if (state.isLoading) View.VISIBLE else View.INVISIBLE
         renderToolbarAction(state)
-        // 新内容回来之前保留旧内容；只在内容属于当前视图时绑定，旧视图的内容不冒充新视图
+        // 新内容回来之前保持旧视图可见（标题旁转小圈），避免切换日/周时闪出空白骨架。
         val content = state.content?.takeIf { it.period == state.period }
-        val isDay = state.period == StatisticsPeriod.DAY
+        val showingPeriod = state.content?.period ?: state.period
+        val isDay = showingPeriod == StatisticsPeriod.DAY
         binding.dayContent.visibility = if (isDay) View.VISIBLE else View.GONE
         binding.periodContent.visibility = if (isDay) View.GONE else View.VISIBLE
         binding.tvSubtitle.text = subtitle(state, (content as? DayContent)?.takeIf { it.anchor == state.selectedDate })
@@ -368,7 +373,8 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
         binding.structureSection.visibility =
             if (detailed && content.structure.sections.isNotEmpty()) View.VISIBLE else View.GONE
         val health = content.health
-        binding.healthSection.visibility = if (detailed && health != null) View.VISIBLE else View.GONE
+        // 当前周期没有任何记录时不再单独弹出历史最近接种卡片，与空态说明保持一致。
+        binding.healthSection.visibility = if (detailed && hasData && health != null) View.VISIBLE else View.GONE
         binding.tvHealthSummary.text = health?.summary
         binding.tvHealthSummary.visibility = if (health?.summary == null) View.GONE else View.VISIBLE
         binding.tvHealthVaccine.text = health?.lastVaccine
@@ -465,6 +471,7 @@ class StatisticsFragment : BaseFragment<FragmentStatisticsBinding>(), BackPressH
                     ChoiceOption(it, getString(CommonR.string.statistics_schedule_start_format, it))
                 },
                 selectedValue = vm.uiState.value.scheduleStartHour,
+                instantSelect = true,
                 onSelected = vm::setScheduleStartHour
             )
         }

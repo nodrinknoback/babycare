@@ -50,7 +50,7 @@ class GrowthChartView @JvmOverloads constructor(
     private val pointRadius = resources.getDimension(R.dimen.growth_point_radius)
     private val ringWidth = resources.getDimension(R.dimen.growth_point_ring)
     private val plotHeight = resources.getDimension(R.dimen.growth_chart_plot_height)
-    private val bubbleHeight = resources.getDimension(CommonR.dimen.dp_28)
+    private val minBubbleHeight = resources.getDimension(CommonR.dimen.dp_28)
     private val bubblePadding = resources.getDimension(CommonR.dimen.content_gap_medium)
     private val bubbleGap = resources.getDimension(CommonR.dimen.content_gap_small)
     private val gridWidth = max(1f, resources.getDimension(CommonR.dimen.separator_width))
@@ -74,7 +74,9 @@ class GrowthChartView @JvmOverloads constructor(
     private val bubbleTextPaint = context.chartTextPaint(
         CommonR.style.TextAppearance_BabyCare_Label, getThemeColor(CommonR.attr.colorTextPrimary)
     )
-    private val focusPaint = strokePaint(getThemeColor(CommonR.attr.colorBrandForeground),
+    // 大字号下按文字行高自动增高气泡，防止气泡文字上下裁切。
+    private val bubbleHeight = max(minBubbleHeight, bubbleTextPaint.lineHeight() + bubbleGap * 2)
+    private val focusPaint = strokePaint(getThemeColor(CommonR.attr.colorBrand),
         resources.getDimension(CommonR.dimen.focus_ring_width))
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -85,7 +87,7 @@ class GrowthChartView @JvmOverloads constructor(
     private val accessibilityHelper = PointAccessibilityHelper()
 
     init {
-        isFocusable = true
+        isFocusable = false
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
     }
 
@@ -98,9 +100,15 @@ class GrowthChartView @JvmOverloads constructor(
             selectedIndex = NONE
         }
         this.chart = chart
+        isFocusable = chart.points.isNotEmpty()
         contentDescription = chart.accessibilityText
         accessibilityHelper.invalidateRoot()
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        accessibilityHelper.invalidateRoot()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -240,7 +248,7 @@ class GrowthChartView @JvmOverloads constructor(
         val baseline = axisPaint.baselineBelow(xLabelTop())
         data.xTicks.forEach { tick ->
             val textWidth = axisPaint.measureText(tick.label)
-            val x = (xOf(data, tick.value) - textWidth / 2).coerceIn(paddingLeft.toFloat(), right - textWidth)
+            val x = (xOf(data, tick.value) - textWidth / 2).coerceInSafe(paddingLeft.toFloat(), right - textWidth)
             canvas.drawText(tick.label, x, baseline, axisPaint)
         }
         data.xTitle?.let { canvas.drawText(it, right + gutterGap, baseline, axisPaint) }
@@ -249,12 +257,12 @@ class GrowthChartView @JvmOverloads constructor(
     /** 气泡画在图表上方预留的一行里，水平方向跟着点，靠边时收进视图内；一条细线连到点上。 */
     private fun drawBubble(canvas: Canvas, data: GrowthChartUiModel) {
         val point = data.points.getOrNull(selectedIndex) ?: return
-        val available = width - paddingLeft - paddingRight - bubblePadding * 2
+        val available = (width - paddingLeft - paddingRight - bubblePadding * 2).coerceAtLeast(0f)
         val shown = TextUtils.ellipsize(point.description, bubbleTextPaint, available, TextUtils.TruncateAt.END).toString()
         val bubbleWidth = bubbleTextPaint.measureText(shown) + bubblePadding * 2
         val cx = xOf(data, point.x)
         val cy = yOf(data, point.y)
-        val bubbleLeft = (cx - bubbleWidth / 2).coerceIn(paddingLeft.toFloat(), width - paddingRight - bubbleWidth)
+        val bubbleLeft = (cx - bubbleWidth / 2).coerceInSafe(paddingLeft.toFloat(), width - paddingRight - bubbleWidth)
         val top = paddingTop.toFloat()
         canvas.drawRect(cx - gridWidth / 2, top + bubbleHeight, cx + gridWidth / 2, cy - pointRadius * SELECTED_SCALE, gridPaint)
         rect.set(bubbleLeft, top, bubbleLeft + bubbleWidth, top + bubbleHeight)
@@ -262,6 +270,9 @@ class GrowthChartView @JvmOverloads constructor(
         val baseline = top + bubbleHeight / 2 - (bubbleTextPaint.fontMetrics.ascent + bubbleTextPaint.fontMetrics.descent) / 2
         canvas.drawText(shown, bubbleLeft + bubblePadding, baseline, bubbleTextPaint)
     }
+
+    /** 极窄宽度或超大字号下上限可能小于下限，避免 coerceIn 抛 IllegalArgumentException。 */
+    private fun Float.coerceInSafe(min: Float, max: Float): Float = if (max < min) min else coerceIn(min, max)
 
     // ==================== 触摸 ====================
 
@@ -283,10 +294,15 @@ class GrowthChartView @JvmOverloads constructor(
     override fun performClick(): Boolean = super.performClick()
 
     private fun toggle(index: Int): Boolean {
+        val previous = selectedIndex
         val exists = chart?.points?.getOrNull(index) != null
         selectedIndex = if (!exists || index == selectedIndex) NONE else index
         invalidate()
-        if (selectedIndex != NONE) accessibilityHelper.sendEventForVirtualView(selectedIndex, AccessibilityEvent.TYPE_VIEW_SELECTED)
+        if (previous != NONE) accessibilityHelper.invalidateVirtualView(previous)
+        if (selectedIndex != NONE) {
+            accessibilityHelper.invalidateVirtualView(selectedIndex)
+            accessibilityHelper.sendEventForVirtualView(selectedIndex, AccessibilityEvent.TYPE_VIEW_SELECTED)
+        }
         return exists
     }
 

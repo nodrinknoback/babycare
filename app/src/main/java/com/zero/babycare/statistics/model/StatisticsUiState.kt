@@ -126,7 +126,9 @@ data class BarSeriesUiModel(
     val points: List<BarPointUiModel>,
     val axisLabels: List<String>,
     val maxValue: Float,
-    val maxLabel: String
+    val maxLabel: String,
+    /** 周期标识（如周期类型 + 起始日），切换周/月/年时收起旧气泡，同周期刷新时保留选中态。 */
+    val periodKey: String = ""
 )
 
 data class BarPointUiModel(val value: Float?, val bubbleText: String)
