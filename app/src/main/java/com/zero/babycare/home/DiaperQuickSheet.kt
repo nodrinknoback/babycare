@@ -134,7 +134,7 @@ class DiaperQuickSheet : BabyCareSheet() {
             detailsLabel, null)
         BabyCareMotion.attachPressFeedback(tile)
         tile.setOnGuardedClickListener {
-            BabyCareHaptics.perform(tile, BabyCareHaptics.Moment.CONFIRM)
+            // 不在这里震动：保存成功的胶囊提示（RecordFeedback.showAdded）会给一次确认触感，两次会连震。
             // 先关面板再保存：保存后的胶囊提示出现在首页，不会被面板挡住。
             val time = spec.time
             dismiss()
