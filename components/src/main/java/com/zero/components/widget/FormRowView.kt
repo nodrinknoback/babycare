@@ -150,6 +150,9 @@ class FormRowView @JvmOverloads constructor(
         if (input) {
             // 点到行的空白处也聚焦输入框，再弹键盘。
             super.setOnClickListener { focusInput() }
+        } else {
+            // 从 INPUT 切回 SELECT 时清掉内部聚焦监听，避免点击空选择行误弹键盘。
+            super.setOnClickListener(null)
         }
         renderValue()
         renderSuffix()

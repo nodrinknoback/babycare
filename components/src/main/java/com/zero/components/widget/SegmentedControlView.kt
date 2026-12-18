@@ -207,6 +207,8 @@ class SegmentedControlView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         rebuildLayouts(w - paddingLeft - paddingRight)
+        computeTrackRect()
+        accessibilityHelper.invalidateRoot()
     }
 
     override fun onDraw(canvas: Canvas) {

@@ -11,7 +11,7 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvLeftActions"
         android:layout_width="wrap_content"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/toolbar_height"
         android:overScrollMode="never"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -86,8 +86,8 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:gravity="center"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="@dimen/content_gap_medium"
+        android:layout_marginEnd="@dimen/content_gap_medium"
         android:singleLine="true"
         android:textColor="?attr/colorTextPrimary"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -100,10 +100,10 @@
     <LinearLayout
         android:id="@+id/llRightActions"
         android:layout_width="wrap_content"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/toolbar_height"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingEnd="4dp"
+        android:paddingEnd="@dimen/content_gap_small"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">

@@ -86,6 +86,10 @@ class TwoPaneLayout @JvmOverloads constructor(
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val panes = visiblePanes()
+        // 没有可见内容的栏在 onLayout 阶段归零，不在 onMeasure 中调用 layout。
+        (0 until childCount).map(::getChildAt).filter { it.visibility != GONE && it !in panes }.forEach { empty ->
+            empty.layout(0, 0, 0, 0)
+        }
         if (isTwoPane && panes.size == 2) {
             val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
             val start = panes[0]
@@ -106,11 +110,10 @@ class TwoPaneLayout @JvmOverloads constructor(
         pane.visibility != GONE && (pane !is ViewGroup || (0 until pane.childCount).any { pane.getChildAt(it).visibility != GONE })
     }
 
-    /** 没有可见内容的栏不参与测量，把它收成 0 大小，免得留着上次的位置 */
+    /** 没有可见内容的栏不参与测量，测量为 0 大小，具体 layout 归零留在 onLayout 执行。 */
     private fun hideEmptyPanes(visible: List<View>) {
         (0 until childCount).map(::getChildAt).filter { it.visibility != GONE && it !in visible }.forEach { empty ->
             empty.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY))
-            empty.layout(0, 0, 0, 0)
         }
     }
 

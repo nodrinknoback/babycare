@@ -6,6 +6,7 @@ import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import androidx.core.view.ViewCompat
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -42,7 +43,9 @@ class BabyCareDateTimeSheet : BabyCareSheet() {
         val maxTime: Long?,
         val yearRange: IntRange?,
         val onConfirm: (Long) -> Unit,
-        val onCancel: (() -> Unit)?
+        val onCancel: (() -> Unit)?,
+        val clearText: String?,
+        val onClear: (() -> Unit)?
     )
 
     private var spec: Spec? = null
@@ -69,7 +72,18 @@ class BabyCareDateTimeSheet : BabyCareSheet() {
         ViewCompat.setAccessibilityPaneTitle(wheelArea, spec.title)
         protectFromSheetDrag(wheelArea)
         if (spec.mode == DateTimeMode.DAY_CHIP_TIME) bindDayChips(view, spec, wheel)
-        bindHeader(view, spec.title, spec.onCancel) { spec.onConfirm(wheel.selectedTime()) }
+        bindHeader(view, spec.title, spec.onCancel) {
+            spec.onConfirm(wheel.selectedTime())
+        }
+        val btnClear = view.findViewById<Button>(R.id.btn_picker_clear)
+        if (!spec.clearText.isNullOrEmpty() && spec.onClear != null) {
+            btnClear.text = spec.clearText
+            btnClear.visibility = View.VISIBLE
+            btnClear.setOnClickListener {
+                dismiss()
+                spec.onClear.invoke()
+            }
+        }
     }
 
     /**
@@ -80,10 +94,11 @@ class BabyCareDateTimeSheet : BabyCareSheet() {
         root.findViewById<View>(R.id.day_chip_scroll).visibility = View.VISIBLE
         val group = root.findViewById<ChipGroup>(R.id.day_chip_group)
         val context = root.context
+        val effectiveMin = if (spec.minTime != null && spec.maxTime != null && spec.minTime > spec.maxTime) null else spec.minTime
         val lastDay = startOfDay(spec.maxTime ?: System.currentTimeMillis())
-        val firstAllowedDay = spec.minTime?.let(::startOfDay)
+        val firstAllowedDay = effectiveMin?.let(::startOfDay)
         val clampedInitial = spec.initialTime.coerceIn(
-            spec.minTime ?: Long.MIN_VALUE,
+            effectiveMin ?: Long.MIN_VALUE,
             spec.maxTime ?: Long.MAX_VALUE
         )
         val initialDay = startOfDay(clampedInitial)
@@ -161,10 +176,12 @@ class BabyCareDateTimeSheet : BabyCareSheet() {
             maxTime: Long? = null,
             yearRange: IntRange? = null,
             onConfirm: (Long) -> Unit,
-            onCancel: (() -> Unit)? = null
+            onCancel: (() -> Unit)? = null,
+            clearText: String? = null,
+            onClear: (() -> Unit)? = null
         ): BabyCareDialogHandle {
             val sheet = BabyCareDateTimeSheet()
-            sheet.spec = Spec(title, mode, initialTime, minTime, maxTime, yearRange, onConfirm, onCancel)
+            sheet.spec = Spec(title, mode, initialTime, minTime, maxTime, yearRange, onConfirm, onCancel, clearText, onClear)
             sheet.showIn(context)
             return sheet
         }

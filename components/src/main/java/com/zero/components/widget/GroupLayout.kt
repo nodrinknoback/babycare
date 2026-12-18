@@ -29,10 +29,17 @@ class GroupLayout @JvmOverloads constructor(
     }
     private val separatorHeight = max(1f, resources.getDimension(com.zero.common.R.dimen.separator_width))
 
-    /** 分隔线起点到卡片起始边的距离，默认与行内文字对齐（行的水平内边距）。 */
-    var separatorInset: Int = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
+    private val defaultInset = resources.getDimensionPixelSize(com.zero.common.R.dimen.page_horizontal_padding)
+    private val iconInset = defaultInset +
+        resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_size_standard) +
+        resources.getDimensionPixelSize(com.zero.common.R.dimen.icon_text_gap)
+    private var hasExplicitInset = false
+
+    /** 分隔线起点到卡片起始边的距离，默认与行内文字对齐（带图标的 ListRowView 自动从标题起始处开始）。 */
+    var separatorInset: Int = defaultInset
         set(value) {
             field = value
+            hasExplicitInset = true
             invalidate()
         }
 
@@ -41,20 +48,25 @@ class GroupLayout @JvmOverloads constructor(
         setBackgroundResource(com.zero.common.R.drawable.bg_surface_group)
         clipToOutline = true
         context.obtainStyledAttributes(attrs, R.styleable.GroupLayout, defStyleAttr, 0).use { array ->
-            separatorInset = array.getDimensionPixelSize(R.styleable.GroupLayout_separatorInset, separatorInset)
+            if (array.hasValue(R.styleable.GroupLayout_separatorInset)) {
+                separatorInset = array.getDimensionPixelSize(R.styleable.GroupLayout_separatorInset, defaultInset)
+            }
         }
     }
 
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
         val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val left = if (rtl) 0f else separatorInset.toFloat()
-        val right = if (rtl) (width - separatorInset).toFloat() else width.toFloat()
         var hasVisibleAbove = false
         for (index in 0 until childCount) {
             val child = getChildAt(index)
             if (child.visibility == View.GONE) continue
             if (hasVisibleAbove) {
+                val inset = if (hasExplicitInset) separatorInset
+                else if (child is ListRowView && child.hasLeadingIcon) iconInset
+                else defaultInset
+                val left = if (rtl) 0f else inset.toFloat()
+                val right = if (rtl) (width - inset).toFloat() else width.toFloat()
                 val top = child.top.toFloat()
                 canvas.drawRect(left, top, right, top + separatorHeight, separatorPaint)
             }

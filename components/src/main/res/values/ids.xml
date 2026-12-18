@@ -5,4 +5,6 @@
     <item name="tag_grouped_inset_position" type="id"/>
     <!-- 窗口根 View 上记录已装好的 KeyboardFocusRing，避免重复安装 -->
     <item name="keyboard_focus_ring" type="id" />
+    <!-- HorizontalNestedScrollTouchDelegate 在 RecyclerView 上挂载的监听标签，避免 WeakHashMap 强引用环 -->
+    <item name="horizontal_nested_scroll_listener" type="id" />
 </resources>

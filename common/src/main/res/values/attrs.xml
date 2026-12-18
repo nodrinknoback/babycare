@@ -20,6 +20,9 @@
     <attr name="colorSurface" format="color"/>
     <attr name="colorSurfaceVariant" format="color"/>
     <attr name="colorFill" format="color"/>
+    <!-- 分组型底部面板（尿布快捷、动作面板、其他记录）：浅色页底配白卡，深色卡片底配次级深灰卡 -->
+    <attr name="colorSheetGroupedBackground" format="color"/>
+    <attr name="colorSheetGroupedSurface" format="color"/>
     <attr name="colorSeparator" format="color"/>
     <attr name="colorControlBorder" format="color"/>
 

@@ -43,9 +43,15 @@ class TimerRingView @JvmOverloads constructor(
     /** 圆环颜色取哪个类别（喂养、睡眠……）。 */
     var tone: CategoryIconView.Tone = CategoryIconView.Tone.FEEDING
         set(value) {
+            if (field == value) return
             field = value
+            categoryColor = ContextCompat.getColor(context, value.foreground)
+            categoryTrackColor = ContextCompat.getColor(context, value.background)
             invalidate()
         }
+
+    /** 存在跨重启或时钟漂移待核对时为 true，供读屏一并朗读待核对状态。 */
+    var requiresReview: Boolean = false
 
     /** 按状态换掉圆环里的状态词（睡眠把「进行中」「已暂停」叫「睡着」「醒着」）；没给的状态用默认文字。 */
     var stateLabels: Map<State, CharSequence> = emptyMap()
@@ -89,6 +95,15 @@ class TimerRingView @JvmOverloads constructor(
     private val digitsTextSize = spToPx(DIGITS_SP)
     private val labelTextSize = spToPx(LABEL_SP)
     private val labelGap = resources.getDimension(com.zero.common.R.dimen.content_gap_small)
+
+    // 缓存主题色与类别色，避免 100ms 逐帧绘制时反复解析 TypedValue。
+    private var categoryColor = ContextCompat.getColor(context, tone.foreground)
+    private var categoryTrackColor = ContextCompat.getColor(context, tone.background)
+    private val neutralTrackColor = context.getThemeColor(com.zero.common.R.attr.colorFill)
+    private val textHintColor = context.getThemeColor(com.zero.common.R.attr.colorTextHint)
+    private val textPrimaryColor = context.getThemeColor(com.zero.common.R.attr.colorTextPrimary)
+    private val textSecondaryColor = context.getThemeColor(com.zero.common.R.attr.colorTextSecondary)
+    private val nextFrameRunnable = Runnable { invalidate() }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -140,10 +155,7 @@ class TimerRingView @JvmOverloads constructor(
     }
 
     private fun drawRing(canvas: Canvas, elapsed: Long) {
-        val categoryColor = ContextCompat.getColor(context, tone.foreground)
-        val categoryTrack = ContextCompat.getColor(context, tone.background)
-        val neutralTrack = context.getThemeColor(com.zero.common.R.attr.colorFill)
-        trackPaint.color = if (state == State.RUNNING || state == State.PENDING_SAVE) categoryTrack else neutralTrack
+        trackPaint.color = if (state == State.RUNNING || state == State.PENDING_SAVE) categoryTrackColor else neutralTrackColor
         canvas.drawOval(ringRect, trackPaint)
         when (state) {
             State.NOT_STARTED -> Unit
@@ -152,11 +164,7 @@ class TimerRingView @JvmOverloads constructor(
                 canvas.drawOval(ringRect, arcPaint)
             }
             State.RUNNING, State.PAUSED -> {
-                arcPaint.color = if (state == State.RUNNING) {
-                    categoryColor
-                } else {
-                    context.getThemeColor(com.zero.common.R.attr.colorTextHint)
-                }
+                arcPaint.color = if (state == State.RUNNING) categoryColor else textHintColor
                 // 偶数分钟从顶部长满，奇数分钟尾部收回，圆环在分钟交界处连续。
                 val minuteIndex = elapsed / MINUTE_MS
                 val fraction = (elapsed % MINUTE_MS) / MINUTE_MS.toFloat()
@@ -173,18 +181,14 @@ class TimerRingView @JvmOverloads constructor(
     private fun drawTexts(canvas: Canvas, cx: Float, cy: Float, radius: Float, elapsed: Long) {
         val innerWidth = (radius - strokeWidth) * 2f * INNER_TEXT_RATIO
         val digits = DateUtils.formatElapsedTime(elapsed / 1000L)
-        digitsPaint.color = if (state == State.NOT_STARTED) {
-            context.getThemeColor(com.zero.common.R.attr.colorTextHint)
-        } else {
-            context.getThemeColor(com.zero.common.R.attr.colorTextPrimary)
-        }
+        digitsPaint.color = if (state == State.NOT_STARTED) textHintColor else textPrimaryColor
         // 大字号或超过 1 小时时数字变宽，按圆内可用宽度等比缩小，不截断。
         digitsPaint.textSize = digitsTextSize
         val measured = digitsPaint.measureText(digits)
         if (measured > innerWidth) digitsPaint.textSize = digitsTextSize * innerWidth / measured
 
         labelPaint.textSize = labelTextSize
-        labelPaint.color = context.getThemeColor(com.zero.common.R.attr.colorTextSecondary)
+        labelPaint.color = textSecondaryColor
         val status = stateText()
         fitLabel(status, innerWidth)
 
@@ -216,12 +220,19 @@ class TimerRingView @JvmOverloads constructor(
 
     /** 进行中时安排下一次重画：有动画时 100ms 一帧，关闭动画时对齐到下一秒。 */
     private fun scheduleNextFrame(elapsed: Long) {
+        removeCallbacks(nextFrameRunnable)
+        if (!isAttachedToWindow) return
         val delay = if (BabyCareMotion.areAnimationsEnabled(context)) {
             FRAME_MS
         } else {
             SECOND_MS - (elapsed % SECOND_MS)
         }
-        postInvalidateDelayed(delay)
+        postDelayed(nextFrameRunnable, delay)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(nextFrameRunnable)
+        super.onDetachedFromWindow()
     }
 
     private fun stateText(): String = stateLabels[state]?.toString() ?: context.getString(
@@ -249,7 +260,8 @@ class TimerRingView @JvmOverloads constructor(
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
         val pairFormat = com.zero.common.R.string.accessibility_pair_format
-        var description = context.getString(pairFormat, spokenDuration(currentElapsedMillis()), stateText())
+        val stateDesc = if (requiresReview) context.getString(com.zero.common.R.string.timer_state_needs_review) else stateText()
+        var description = context.getString(pairFormat, spokenDuration(currentElapsedMillis()), stateDesc)
         sideLabel?.takeIf { it.isNotEmpty() }?.let { description = context.getString(pairFormat, it, description) }
         info.contentDescription = description
     }

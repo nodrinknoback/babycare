@@ -10,6 +10,8 @@
     <color name="neutral_page">#F2F2F7</color>
     <color name="neutral_card">#FFFFFF</color>
     <color name="neutral_fill">#E9E9EE</color>
+    <color name="sheet_grouped_background">@color/neutral_page</color>
+    <color name="sheet_grouped_surface">@color/neutral_card</color>
     <color name="neutral_separator">#D9D9DE</color>
     <color name="neutral_control_border">#8E8E93</color>
 

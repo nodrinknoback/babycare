@@ -25,7 +25,7 @@
         android:importantForAccessibility="no"
         android:visibility="gone"
         app:tint="?attr/colorTextHint"
-        tools:src="@drawable/ic_info_circle"
+        tools:src="@drawable/ic_sym_info"
         tools:visibility="visible" />
 
     <TextView

@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseQuickAdapter
 import com.zero.common.ext.getThemeColor
 import com.zero.components.R
+import com.zero.components.motion.BabyCareHaptics
 import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -39,6 +40,9 @@ internal class DateTimeWheelPicker(
 
     private val context: Context = root.context
     private val resources = root.resources
+    // 时钟回拨或导入快钟记录可能出现 minTime > maxTime，放宽下限避免区间倒置崩溃。
+    private val effectiveMinTime: Long? = if (minTime != null && maxTime != null && minTime > maxTime) null else minTime
+    private val effectiveMaxTime: Long? = maxTime
 
     /** 打开时的原始时间（含秒和毫秒）；用户没动到分钟时原样返回，计时片段的起止不会被截成整分。 */
     private val originalTime = clamp(initialTime)
@@ -77,10 +81,23 @@ internal class DateTimeWheelPicker(
      * 停在打开时的同一分钟（没有秒列，或秒也没变）时返回原始时间，保留秒和毫秒。
      */
     fun selectedTime(): Long {
+        // 用户在滚轮惯性滑行中直接点「确定」时，先停住滚动并同步中心吸附项，避免保存旧时间。
+        commitPendingScrolls()
         val selected = clamp(buildSelectedCalendar().timeInMillis)
         val sameMinute = selected / MINUTE_MS == originalTime / MINUTE_MS
         val secondsUntouched = !showSecondColumn() || selectedSecond == initialCalendar.get(Calendar.SECOND)
         return if (showTimeColumns() && sameMinute && secondsUntouched) originalTime else selected
+    }
+
+    private fun commitPendingScrolls() {
+        listOf(yearColumn, monthColumn, dayColumn, hourColumn, minuteColumn, secondColumn)
+            .filter { it.recyclerView.visibility == View.VISIBLE }
+            .forEach { column ->
+                if (column.recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE) {
+                    column.recyclerView.stopScroll()
+                }
+                selectSnappedValue(column)
+            }
     }
 
     /**
@@ -138,6 +155,17 @@ internal class DateTimeWheelPicker(
             if (bottom - top != oldBottom - oldTop) scrollColumnToSelected(column)
         }
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy == 0 || column.isSelecting || isBindingColumns) return
+                // 滚轮经过每一格时给时钟刻度触感，与系统滚轮手感一致。
+                val snapView = column.snapHelper.findSnapView(column.layoutManager) ?: return
+                val position = column.layoutManager.getPosition(snapView)
+                if (position in column.values.indices && position != column.lastHapticIndex) {
+                    column.lastHapticIndex = position
+                    BabyCareHaptics.perform(recyclerView, BabyCareHaptics.Moment.CLOCK_TICK)
+                }
+            }
+
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE && !column.isSelecting) {
                     selectSnappedValue(column)
@@ -213,7 +241,7 @@ internal class DateTimeWheelPicker(
         val itemHeight = visibleColumns.maxOfOrNull { it.adapter.requiredHeightPx(widths.getValue(it)) }
             ?: resources.getDimensionPixelSize(com.zero.common.R.dimen.min_touch_target)
         visibleColumns.forEach { column ->
-            column.adapter.updateItemHeight(itemHeight)
+            column.adapter.updateItemHeight(column.recyclerView, itemHeight)
             setViewSize(column.recyclerView, widths.getValue(column), itemHeight * VISIBLE_ITEM_COUNT)
         }
         fun configureGroup(group: View, columns: List<PickerColumn>, selectionId: Int, fadeTopId: Int, fadeBottomId: Int): Int {
@@ -389,6 +417,7 @@ internal class DateTimeWheelPicker(
         val selectedIndex = values.indexOf(selectedValue).coerceAtLeast(0)
         column.values = values
         column.selectedIndex = selectedIndex
+        column.lastHapticIndex = selectedIndex
         column.onSelected = onSelected
         val accessibilityFormat = when (column.recyclerView.id) {
             R.id.list_year -> com.zero.common.R.string.picker_year_accessibility_format
@@ -470,7 +499,7 @@ internal class DateTimeWheelPicker(
         } else {
             12
         }
-        return (start..end).toList()
+        return safeRange(start, end)
     }
 
     private fun dayValues(): List<Int> {
@@ -491,29 +520,32 @@ internal class DateTimeWheelPicker(
         } else {
             maxDay
         }
-        return (start..end).toList()
+        return safeRange(start, end)
     }
 
     private fun hourValues(): List<Int> {
         if (!showTimeColumns()) return listOf(selectedHour)
         val start = if (sameYearMonthDay(minCalendar())) minCalendar()?.get(Calendar.HOUR_OF_DAY) ?: 0 else 0
         val end = if (sameYearMonthDay(maxCalendar())) maxCalendar()?.get(Calendar.HOUR_OF_DAY) ?: 23 else 23
-        return (start..end).toList()
+        return safeRange(start, end)
     }
 
     private fun minuteValues(): List<Int> {
         if (!showTimeColumns()) return listOf(selectedMinute)
         val start = if (sameYearMonthDayHour(minCalendar())) minCalendar()?.get(Calendar.MINUTE) ?: 0 else 0
         val end = if (sameYearMonthDayHour(maxCalendar())) maxCalendar()?.get(Calendar.MINUTE) ?: 59 else 59
-        return (start..end).toList()
+        return safeRange(start, end)
     }
 
     private fun secondValues(): List<Int> {
         if (!showSecondColumn()) return listOf(selectedSecond)
         val start = if (sameYearMonthDayHourMinute(minCalendar())) minCalendar()?.get(Calendar.SECOND) ?: 0 else 0
         val end = if (sameYearMonthDayHourMinute(maxCalendar())) maxCalendar()?.get(Calendar.SECOND) ?: 59 else 59
-        return (start..end).toList()
+        return safeRange(start, end)
     }
+
+    /** 兜底区间有序，杜绝时钟边界倒挂时产出空列表导致 first()/last() 崩溃。 */
+    private fun safeRange(start: Int, end: Int): List<Int> = if (start <= end) (start..end).toList() else listOf(end)
 
     private fun sameYearMonth(calendar: Calendar?): Boolean {
         return calendar != null &&
@@ -553,9 +585,9 @@ internal class DateTimeWheelPicker(
         }
     }
 
-    private fun minCalendar(): Calendar? = minTime?.let(::calendarOf)
+    private fun minCalendar(): Calendar? = effectiveMinTime?.let(::calendarOf)
 
-    private fun maxCalendar(): Calendar? = maxTime?.let(::calendarOf)
+    private fun maxCalendar(): Calendar? = effectiveMaxTime?.let(::calendarOf)
 
     private fun calendarOf(time: Long): Calendar {
         return Calendar.getInstance().apply {
@@ -565,8 +597,8 @@ internal class DateTimeWheelPicker(
     }
 
     private fun clamp(time: Long): Long {
-        val min = minTime
-        val max = maxTime
+        val min = effectiveMinTime
+        val max = effectiveMaxTime
         return when {
             min != null && time < min -> min
             max != null && time > max -> max
@@ -589,6 +621,7 @@ internal class DateTimeWheelPicker(
         val snapHelper: LinearSnapHelper,
         var values: List<Int> = emptyList(),
         var selectedIndex: Int = 0,
+        var lastHapticIndex: Int = 0,
         var isSelecting: Boolean = false,
         var scrollRequest: Runnable? = null,
         var onSelected: ((Int) -> Unit)? = null
@@ -624,10 +657,16 @@ internal class DateTimeWheelPicker(
             return max(minimumTouch, measurementLabel.measuredHeight + textPadding * 2)
         }
 
-        fun updateItemHeight(height: Int) {
+        fun updateItemHeight(recyclerView: RecyclerView, height: Int) {
             if (itemHeightPx == height) return
             itemHeightPx = height
-            if (itemCount > 0) notifyItemRangeChanged(0, itemCount)
+            if (itemCount <= 0) return
+            // 避免在 RecyclerView 布局阶段同步 notifyItemRangeChanged 触发 IllegalStateException。
+            if (recyclerView.isComputingLayout) {
+                recyclerView.post { if (itemCount > 0) notifyItemRangeChanged(0, itemCount) }
+            } else {
+                notifyItemRangeChanged(0, itemCount)
+            }
         }
 
         private val primaryColor = viewContext.getThemeColor(com.zero.common.R.attr.colorTextPrimary)

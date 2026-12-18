@@ -3,22 +3,22 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/flLeftActionRoot"
-    android:layout_width="48dp"
-    android:layout_height="56dp"
+    android:layout_width="@dimen/min_touch_target"
+    android:layout_height="@dimen/toolbar_height"
     android:background="?attr/selectableItemBackgroundBorderless"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="16dp">
+    android:paddingStart="@dimen/content_gap_large"
+    android:paddingEnd="@dimen/content_gap_large"
+    android:paddingTop="@dimen/page_horizontal_padding"
+    android:paddingBottom="@dimen/page_horizontal_padding">
 
     <!-- 左侧动作图标，统一 24dp 规格 -->
     <ImageView
         android:id="@+id/ivLeftActionIcon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="@dimen/icon_size_standard"
+        android:layout_height="@dimen/icon_size_standard"
         android:layout_gravity="center"
         android:contentDescription="@null"
         app:tint="?attr/colorTextPrimary"
-        tools:src="@drawable/ic_menu" />
+        tools:src="@drawable/ic_sym_menu" />
 
 </FrameLayout>

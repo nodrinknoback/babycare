@@ -25,6 +25,7 @@ UI 修改的目标是整屏舒适、协调，信息清楚，操作自然。每�
 | 用途 | 属性 |
 |---|---|
 | 页面底 / 卡片、面板 | `?attr/colorBackground` / `?attr/colorSurface` |
+| 分组型底部面板底 / 面板内卡片与磁贴（浅色灰底配白卡，深色深灰底配次级深灰卡） | `?attr/colorSheetGroupedBackground` / `?attr/colorSheetGroupedSurface` |
 | 填充（分段轨道、圆形图标按钮、未选中 chip、进度槽） | `?attr/colorFill` |
 | 装饰分隔线 / 需要边界的控件描边 | `?attr/colorSeparator` / `?attr/colorControlBorder` |
 | 文字：主 / 二级 / 三级（提示、刻度） | `?attr/colorTextPrimary` / `?attr/colorTextSecondary` / `?attr/colorTextHint` |
@@ -90,7 +91,7 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 - 面板高度：`Detent.FIT` 按内容高度；`Detent.LARGE` 先停半屏、可上拉到全高，长内容放在面板内的 NestedScrollView 里滚动。
 - 面板里有滚轮、可滚列表等需要竖向拖动的内容时，用 `protectFromSheetDrag(view)` 包起来，手指在上面时面板不跟着下拉，只能拖抓手和顶栏关闭。
 - 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。
-- 二到四个互斥动作、点一下就执行（如「从哪一侧开始」）用 `BabyCareActionSheet.show(context, title, actions, columns, onSelected)`：填充色圆角方块，可带类别图标和一行提示（如「上次」），点按即关闭并执行，没有「确定」。要先选再确认的设置项仍用选项面板。
+- 二到四个互斥动作、点一下就执行（如「从哪一侧开始」）用 `BabyCareActionSheet.show(context, title, actions, columns, onSelected)`：分组面板（`groupedSurface = true`）上的圆角卡片方块，可带类别图标和一行提示（如「上次」），点按即关闭并执行，没有「确定」。要先选再确认的设置项仍用选项面板。
 - 整页阅读的长文本（隐私政策、开源许可）用 `BabyCareTextSheet.show(context, title, body)`：抓手 + 标题 + 可滚动正文，先停半屏、上拉全高，不用提示框。
 - 时间用 `BabyCareDateTimeSheet.show(context, title, initialTime, mode, minTime, maxTime, …)`。记录时间默认 `DateTimeMode.DAY_CHIP_TIME`（今天、昨天等日期 chip + 时、分两列滚轮）；只选时间用 `TIME`。结束时间用 `minTime` 限制不早于开始，不在确认后再报错。
 - 列表条目的长按菜单用 `BabyCareActionMenu.show(anchor, items)`：贴着条目靠行尾弹出一列动作（「编辑」「删除」，删除用 `destructive = true` 红字），放不下时翻到条目上方，带长按触感；它是一次性的，旋转后不恢复，页面在 `onDestroyView` 里调用返回值的 `dismiss()`。不用整页对话框或 `ListPopupWindow`。
@@ -258,7 +259,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
   - 不在后台静默保存：带待核对标记只给「去核对」；喂奶超过 2 小时点「结束」停成待保存，正文「已计时 4小时4分，时间对吗？」+「去核对」；手机重启后运行中的计时按墙钟接着走秒，正文「手机重启过，结束后需要核对时间」，只给「结束 / 醒了」，点了进待核对。
   - 用户划掉后不自动重发，首页状态卡下出现「在通知栏显示」；两个宝宝同时计时、名字没打开时胶囊提示一次，动作「去设置」。开机、App 更新、改时间或时区后按 Room 补发；「锁屏实时计时」关掉时全部撤掉。
   - Live Updates：Android 16 QPR2（API 36.1）起请求推广（`setRequestPromotedOngoing(true)`，权限 `POST_PROMOTED_NOTIFICATIONS`），计时显示在锁屏和状态栏 chip。运行中交给系统走秒、不设 `setShortCriticalText`；暂停、待保存、待核对时关掉走秒，chip 写状态词「已暂停 / 醒着 / 待保存 / 待核对」。系统更低、用户或厂商不允许推广时就是普通常驻通知。为保持推广资格，不用自定义 RemoteViews、不着色、不用假进度的 ProgressStyle。
-- 「其他记录」分组面板 `OtherRecordsSheet`（首页「其他记录」行）：先停半屏、上拉全高。最上面「常用」4 项，下面健康 5、成长 3、里程碑 8、护理 6、活动 4、其他 4 共 6 组；每组是组标题 + 填充色底的 4 列网格（44dp 浅底圆形类别图标 + 名称），不满一行用空位补齐。常用 4 项冷启动是体温、体重、洗澡、趴卧练习，有记录后按近 30 天次数排（`OtherRecordsCatalog`），次数相同按默认顺序；只在打开时排一次，旋转后用同一份顺序。里程碑记过的在名称下写第一次达成的日期。点一项先收起面板：6 种计时活动 / 护理进计时页，其余打开小表单。
+- 「其他记录」分组面板 `OtherRecordsSheet`（首页「其他记录」行）：分组型底部面板（`groupedSurface = true`），默认半展 58%、上拉全高。最上面「常用」4 项，下面健康 5、成长 3、里程碑 8、护理 6、活动 4、其他 4 共 6 组；每组是组标题 + 卡片底的 4 列网格（44dp 浅底圆形类别图标 + 名称），不满一行用空位补齐。常用 4 项冷启动是体温、体重、洗澡、趴卧练习，有记录后按近 30 天次数排（`OtherRecordsCatalog`），次数相同按默认顺序；只在打开时排一次，旋转后用同一份顺序。里程碑记过的在名称下写第一次达成的日期。点一项先收起面板：6 种计时活动 / 护理进计时页，其余打开小表单。
 - 小表单 `EventFormSheet`（「其他记录」的瞬时与数值类、尿布的补充详情、时间轴编辑瞬时事件共用）：标题 + 右侧「现在 ›」（里程碑是日期，默认今天）；字段放在填充色分组里，次要字段收进「补充信息 ⌄」，最后是备注；底部「保存」，编辑时多一个红字「删除记录」（不确认，可撤销）。
   - 数值和必填项打开即聚焦键盘（体温、体重类是数字键盘），可见输入框按顺序串成「下一项」，最后一个「完成」；必填项的占位写「必填」，没填就保存时错误写在行下并把焦点移过去。
   - 体温：体温值 + 测量部位（选项面板，沿用上次的部位）；只在不正常时于分组下显示状态词和图标（`EventTemperatureStatusResolver`），高烧危险色，偏低和低烧提醒色。体重、身高、头围：数值后跟设置里的单位，分组下灰字「上次 6.6 kg · 12月10日」（只在新增时），保存后不弹百分位。

@@ -3,16 +3,24 @@ package com.zero.components.dialog
 import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
+import android.content.res.ColorStateList
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDialogFragment
 import androidx.core.view.ViewCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.shape.MaterialShapeDrawable
+import com.google.android.material.shape.ShapeAppearanceModel
+import com.zero.common.ext.getThemeColor
 import com.zero.components.R
 import com.zero.components.base.KeyboardFocusRing
 import com.zero.components.base.NightDimming
@@ -54,15 +62,40 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
         // 从深夜调光的计时页打开时，提示框也用夜间配置
         val host = requireContext()
         val dialogContext = NightDimming.dialogContext(host)
-        val builder = MaterialAlertDialogBuilder(dialogContext)
-        val content = LayoutInflater.from(builder.context)
+        if (dialogContext === host) {
+            val builder = MaterialAlertDialogBuilder(host)
+            val content = LayoutInflater.from(builder.context)
+                .inflate(R.layout.dialog_babycare_confirm, null, false) as MaxHeightLinearLayout
+            content.maxHeightPx = (resources.displayMetrics.heightPixels * WINDOW_RATIO).toInt()
+            bindContent(content, spec)
+            return builder.setView(content).create().apply {
+                setCanceledOnTouchOutside(spec.cancelOnTouchOutside)
+            }
+        }
+        // 深夜调光时直接构造覆写 getDelegate 的 AlertDialog 子类，确保构造期即声明深色，
+        // 避免先由 Builder 触发 AppCompat 将共享 Resources 改回浅色再二次改回。
+        val themedContext = ContextThemeWrapper(dialogContext, com.zero.common.R.style.ThemeOverlay_BabyCare_Alert)
+        val content = LayoutInflater.from(themedContext)
             .inflate(R.layout.dialog_babycare_confirm, null, false) as MaxHeightLinearLayout
         content.maxHeightPx = (resources.displayMetrics.heightPixels * WINDOW_RATIO).toInt()
         bindContent(content, spec)
-        return builder.setView(content).create().apply {
+        return object : AlertDialog(themedContext, com.zero.common.R.style.ThemeOverlay_BabyCare_Alert) {
+            override fun getDelegate(): AppCompatDelegate = super.getDelegate().also(NightDimming::keepNight)
+        }.apply {
+            setView(content)
             setCanceledOnTouchOutside(spec.cancelOnTouchOutside)
-            // AlertDialog 只能由 Builder 构造，AppCompat 已在构造时把资源改回浅色，这里立刻改回深色
-            if (dialogContext !== host) NightDimming.keepNight(delegate)
+            val surface = MaterialShapeDrawable(
+                ShapeAppearanceModel.builder(
+                    themedContext, com.zero.common.R.style.ShapeAppearance_BabyCare_Dialog, 0
+                ).build()
+            ).apply {
+                fillColor = ColorStateList.valueOf(themedContext.getThemeColor(com.zero.common.R.attr.colorSurface))
+                elevation = themedContext.resources.getDimension(com.zero.common.R.dimen.floating_elevation)
+            }
+            window?.setBackgroundDrawable(surface)
+            val dim = TypedValue()
+            themedContext.resources.getValue(com.zero.common.R.dimen.scrim_alert, dim, true)
+            window?.setDimAmount(dim.float)
         }
     }
 
@@ -93,16 +126,17 @@ class BabyCareAlertDialog : AppCompatDialogFragment(), BabyCareDialogHandle {
         btnDestructive.visibility = if (spec.destructive) View.VISIBLE else View.GONE
         confirm.text = spec.confirmText
         confirm.setOnClickListener {
-            spec.onConfirm?.invoke()
+            // 先标记关闭再回调，确保回调里触发页面跳转、重弹或 Activity 重建时 DialogRestorer 不会误判为仍打开。
             dismiss()
+            spec.onConfirm?.invoke()
         }
         if (spec.cancelText == null) {
             btnCancel.visibility = View.GONE
         } else {
             btnCancel.text = spec.cancelText
             btnCancel.setOnClickListener {
-                spec.onCancel?.invoke()
                 dismiss()
+                spec.onCancel?.invoke()
             }
         }
     }

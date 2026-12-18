@@ -137,8 +137,6 @@ class BaseToolbar @JvmOverloads constructor(
             itemAnimator = null
         }
         requestTitleInsetsUpdate()
-
-        // 系统安全区由 Activity 根容器统一处理；工具栏只测量内容，避免再次加状态栏高度。
     }
 
     // ==================== 左侧按钮 ====================
@@ -160,7 +158,7 @@ class BaseToolbar @JvmOverloads constructor(
      */
     fun showMenuButton(listener: (() -> Unit)? = null) {
         val action = ToolbarAction(
-            iconRes = com.zero.common.R.drawable.ic_menu,
+            iconRes = com.zero.common.R.drawable.ic_sym_menu,
             contentDescription = context.getString(com.zero.common.R.string.menu)
         )
         setLeftActions(listOf(action)) { listener?.invoke() }
@@ -221,6 +219,12 @@ class BaseToolbar @JvmOverloads constructor(
                 listener.invoke()
                 true
             }
+        } else {
+            // 常驻侧栏下身份区不可点，清理残留的读屏点击动作，避免播报“点按两次即可打开菜单”。
+            ViewCompat.removeAccessibilityAction(
+                binding.llIdentityTitle,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK.id
+            )
         }
         requestTitleInsetsUpdate()
     }
@@ -249,8 +253,8 @@ class BaseToolbar @JvmOverloads constructor(
         }
         onMultiActionClick = listener
         binding.rvActions.visibility = View.VISIBLE
-        actionAdapter.submitList(actions)
-        requestTitleInsetsUpdate()
+        // 列表提交完成并测量后再重算标题对称留白，避免旧宽度导致标题偏心。
+        actionAdapter.submitList(actions) { requestTitleInsetsUpdate() }
     }
 
     /**
@@ -272,8 +276,7 @@ class BaseToolbar @JvmOverloads constructor(
         showCenteredTitle()
         onLeftActionClick = listener
         binding.rvLeftActions.visibility = View.VISIBLE
-        leftActionAdapter.submitList(actions)
-        requestTitleInsetsUpdate()
+        leftActionAdapter.submitList(actions) { requestTitleInsetsUpdate() }
     }
 
     private fun showCenteredTitle() {
@@ -365,12 +368,13 @@ class BaseToolbar @JvmOverloads constructor(
         private val fadeHeight = resources.getDimensionPixelSize(com.zero.common.R.dimen.toolbar_fade_height)
         private var progress = -1f
         private var overlayHost: ViewGroup? = null
+        private var observedTree: ViewTreeObserver? = null
         private val scrollListener = ViewTreeObserver.OnScrollChangedListener { update() }
         private val layoutListener = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
 
         fun attach() {
             if (overlayHost != null) return
-            viewTreeObserver.addOnScrollChangedListener(scrollListener)
+            observedTree = viewTreeObserver.also { it.addOnScrollChangedListener(scrollListener) }
             scrollingView.addOnLayoutChangeListener(layoutListener)
             addOnLayoutChangeListener(layoutListener)
             overlayHost = (parent as? ViewGroup)?.also { it.overlay.add(fade) }
@@ -378,7 +382,8 @@ class BaseToolbar @JvmOverloads constructor(
         }
 
         fun detach() {
-            if (viewTreeObserver.isAlive) viewTreeObserver.removeOnScrollChangedListener(scrollListener)
+            observedTree?.takeIf { it.isAlive }?.removeOnScrollChangedListener(scrollListener)
+            observedTree = null
             scrollingView.removeOnLayoutChangeListener(layoutListener)
             removeOnLayoutChangeListener(layoutListener)
             overlayHost?.overlay?.remove(fade)

@@ -7,17 +7,17 @@
     android:layout_height="match_parent"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:gravity="center_vertical"
-    android:minWidth="48dp"
+    android:minWidth="@dimen/min_touch_target"
     android:orientation="horizontal"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp">
+    android:paddingStart="@dimen/content_gap_medium"
+    android:paddingEnd="@dimen/content_gap_medium">
 
     <!-- 右侧动作图标，按需显示 -->
     <ImageView
         android:id="@+id/ivActionIcon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="4dp"
+        android:layout_width="@dimen/icon_size_standard"
+        android:layout_height="@dimen/icon_size_standard"
+        android:layout_marginEnd="@dimen/content_gap_small"
         android:contentDescription="@null"
         android:visibility="gone"
         app:tint="?attr/colorTextPrimary"

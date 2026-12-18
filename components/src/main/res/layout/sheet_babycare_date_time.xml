@@ -197,4 +197,14 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- 可选清除按钮（如宝宝资料里的非必填生日），默认隐藏 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_picker_clear"
+        style="@style/Widget.BabyCare.Button.Plain"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/content_gap_small"
+        android:visibility="gone" />
 </LinearLayout>

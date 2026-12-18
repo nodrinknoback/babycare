@@ -35,16 +35,29 @@ object BabyCareSnackbar {
         message: CharSequence,
         actionText: CharSequence? = null,
         onAction: (() -> Unit)? = null,
-        onDismissed: ((actionTaken: Boolean) -> Unit)? = null
+        onDismissed: ((actionTaken: Boolean) -> Unit)? = null,
+        anchorView: View? = null
     ): Snackbar {
         val hasAction = !actionText.isNullOrEmpty() && onAction != null
         val snackbar = Snackbar.make(anchor, message, if (hasAction) ACTION_DURATION_MS else MESSAGE_DURATION_MS)
             .setAnimationMode(BaseTransientBottomBar.ANIMATION_MODE_FADE)
+        if (anchorView != null && anchorView.isShown) {
+            snackbar.setAnchorView(anchorView)
+        }
         if (hasAction) {
             snackbar.setAction(actionText) { onAction?.invoke() }
         }
+        val detachListener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                v.removeOnAttachStateChangeListener(this)
+                alive.remove(snackbar)
+            }
+        }
+        anchor.addOnAttachStateChangeListener(detachListener)
         snackbar.addCallback(object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
             override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
+                anchor.removeOnAttachStateChangeListener(detachListener)
                 alive.remove(transientBottomBar)
                 onDismissed?.invoke(event == DISMISS_EVENT_ACTION)
             }

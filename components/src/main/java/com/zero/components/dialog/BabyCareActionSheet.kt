@@ -14,6 +14,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.updateLayoutParams
 import com.zero.components.R
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.CategoryIconView
 
 /** 动作面板的一个选项：[label] 已本地化；[hint] 是选项下的一行小字（如「上次」），读屏会连同选项名一起读。 */
@@ -42,6 +44,8 @@ class BabyCareActionSheet<T> : BabyCareSheet() {
 
     private var spec: Spec<T>? = null
 
+    override val groupedSurface: Boolean get() = true
+
     override fun hasContent(): Boolean = spec != null
 
     override fun onCreateSheetView(inflater: LayoutInflater, container: ViewGroup): View =
@@ -57,28 +61,46 @@ class BabyCareActionSheet<T> : BabyCareSheet() {
         val container = view.findViewById<LinearLayout>(R.id.action_container)
         ViewCompat.setAccessibilityPaneTitle(container, spec.title)
         val gap = resources.getDimensionPixelSize(com.zero.common.R.dimen.content_gap_medium)
-        // 按列数排成网格；最后一行不足时用占位补齐，选项块保持同宽。
+        // 按列数排成网格；最后一行不足时用占位补齐，选项块保持同宽且同行等高、标题基线对齐。
         spec.actions.chunked(spec.columns).forEachIndexed { rowIndex, rowActions ->
+            val rowHasHint = rowActions.any { !it.hint.isNullOrEmpty() }
             val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
             container.addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { if (rowIndex > 0) topMargin = gap })
             for (column in 0 until spec.columns) {
                 val action = rowActions.getOrNull(column)
-                val tile = if (action != null) createTile(row, action, spec.onSelected)
+                val tile = if (action != null) createTile(row, action, rowHasHint, spec.onSelected)
                     else View(row.context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) }
                 row.addView(tile)
-                if (column > 0) tile.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = gap }
+                tile.updateLayoutParams<LinearLayout.LayoutParams> {
+                    if (action != null) height = LinearLayout.LayoutParams.MATCH_PARENT
+                    if (column > 0) marginStart = gap
+                }
             }
         }
     }
 
-    private fun createTile(parent: ViewGroup, action: SheetAction<T>, onSelected: (T) -> Unit): View {
+    private fun createTile(
+        parent: ViewGroup,
+        action: SheetAction<T>,
+        reserveHintLine: Boolean,
+        onSelected: (T) -> Unit
+    ): View {
         val tile = LayoutInflater.from(parent.context).inflate(R.layout.item_babycare_action_tile, parent, false)
         tile.findViewById<TextView>(R.id.action_label).text = action.label
         tile.findViewById<TextView>(R.id.action_hint).apply {
-            text = action.hint
-            visibility = if (action.hint.isNullOrEmpty()) View.GONE else View.VISIBLE
+            if (!action.hint.isNullOrEmpty()) {
+                text = action.hint
+                visibility = View.VISIBLE
+            } else if (reserveHintLine) {
+                text = "\u00A0"
+                visibility = View.INVISIBLE
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            } else {
+                text = null
+                visibility = View.GONE
+            }
         }
         if (action.iconRes != 0) {
             tile.findViewById<CategoryIconView>(R.id.action_icon).apply {
@@ -96,7 +118,9 @@ class BabyCareActionSheet<T> : BabyCareSheet() {
                 info.className = Button::class.java.name
             }
         })
+        BabyCareMotion.attachPressFeedback(tile)
         tile.setOnClickListener {
+            BabyCareHaptics.perform(tile, BabyCareHaptics.Moment.CONFIRM)
             // 先关面板再执行，执行里如果再弹面板或跳页不会叠在这个面板上。
             dismiss()
             onSelected(action.value)

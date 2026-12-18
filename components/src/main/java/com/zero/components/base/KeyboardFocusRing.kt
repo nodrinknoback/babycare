@@ -57,7 +57,8 @@ class KeyboardFocusRing private constructor(private val root: ViewGroup, themed:
     override fun onTouchModeChanged(isInTouchMode: Boolean) = update()
 
     override fun onPreDraw(): Boolean {
-        if (target != null || showing) update()
+        // 正常触摸模式下无需每帧计算焦点环几何，避免额外开销。
+        if (!root.isInTouchMode && target != null || showing) update()
         return true
     }
 
@@ -66,6 +67,16 @@ class KeyboardFocusRing private constructor(private val root: ViewGroup, themed:
     override fun onViewDetachedFromWindow(view: View) {
         hide()
         target = null
+        val vto = root.viewTreeObserver
+        if (vto.isAlive) {
+            vto.removeOnGlobalFocusChangeListener(this)
+            vto.removeOnTouchModeChangeListener(this)
+            vto.removeOnPreDrawListener(this)
+        }
+        root.removeOnAttachStateChangeListener(this)
+        if (root.getTag(R.id.keyboard_focus_ring) === this) {
+            root.setTag(R.id.keyboard_focus_ring, null)
+        }
     }
 
     private fun update() {

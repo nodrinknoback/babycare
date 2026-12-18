@@ -19,6 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.zero.components.R
 import com.zero.components.base.KeyboardFocusRing
+import com.zero.components.base.KeyboardSafeScrollDelegate
 import com.zero.components.base.NightDimming
 
 /**
@@ -33,6 +34,7 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
 
     private val session = DialogSession(this)
     private val dragProtectedViews = mutableListOf<View>()
+    private var keyboardSafeScroll: KeyboardSafeScrollDelegate? = null
 
     /** 子类是否已拿到显示所需的参数与回调；系统重建恢复出来的实例为 false。 */
     protected abstract fun hasContent(): Boolean
@@ -49,6 +51,16 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
     }
 
     protected open val detent: Detent get() = Detent.FIT
+
+    /** 是否为分组型面板（浅色灰底配白卡、深色深灰底配次级深灰卡），用于磁贴与分组卡片面板。 */
+    protected open val groupedSurface: Boolean get() = false
+
+    /** [Detent.LARGE] 半展开高度比例；子类可微调以避免末行被底部导航栏半截断。 */
+    protected open val halfExpandedRatio: Float get() = HALF_RATIO
+
+    override fun getTheme(): Int =
+        if (groupedSurface) com.zero.common.R.style.ThemeOverlay_BabyCare_BottomSheetDialog_Grouped
+        else super.getTheme()
 
     /** 经 DialogSession 显示；protected 是为了让 app 模块里的页面专属面板也走同一套显示与重建丢弃流程。 */
     protected fun showIn(context: Context) = session.show(context)
@@ -84,6 +96,12 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
         }
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // 为面板内的输入表单自动开启键盘安全滚动，避免多行表单（如疫苗/里程碑）被软键盘遮挡。
+        keyboardSafeScroll = KeyboardSafeScrollDelegate.install(view)
+    }
+
     override fun onStart() {
         super.onStart()
         dialog?.window?.let { KeyboardFocusRing.install(it) }
@@ -96,7 +114,7 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
                 sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
                     ?.updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.MATCH_PARENT }
                 behavior.isFitToContents = false
-                behavior.halfExpandedRatio = HALF_RATIO
+                behavior.halfExpandedRatio = halfExpandedRatio
                 if (behavior.state != BottomSheetBehavior.STATE_EXPANDED) {
                     behavior.state = BottomSheetBehavior.STATE_HALF_EXPANDED
                 }
@@ -114,16 +132,19 @@ abstract class BabyCareSheet : BottomSheetDialogFragment(), BabyCareDialogHandle
             ViewCompat.setAccessibilityHeading(this, true)
         }
         root.findViewById<View>(R.id.tv_cancel).setOnClickListener {
-            onCancel?.invoke()
+            // 先标记关闭再回调，确保回调里触发重建或打开下一层弹层时 DialogRestorer 不会误判为仍打开。
             dismiss()
+            onCancel?.invoke()
         }
         root.findViewById<View>(R.id.tv_confirm).setOnClickListener {
-            onConfirm()
             dismiss()
+            onConfirm()
         }
     }
 
     override fun onDestroyView() {
+        keyboardSafeScroll?.dispose()
+        keyboardSafeScroll = null
         dragProtectedViews.clear()
         super.onDestroyView()
     }

@@ -18,6 +18,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.zero.common.ext.getThemeColor
 import com.zero.common.ext.getThemeDrawable
 import com.zero.components.R
+import com.zero.components.motion.BabyCareHaptics
 
 /**
  * 分组列表的一行：图标 · 标题（副标题）· 值 · 行尾，用在抽屉、设置、备份这类导航和开关列表里。
@@ -156,6 +157,9 @@ class ListRowView @JvmOverloads constructor(
             valueBelowView.visibility = if (!fitsTrailing) View.VISIBLE else View.GONE
         }
 
+    /** 是否显示了行首图标，供 GroupLayout 自动对齐文本起始分隔线。 */
+    val hasLeadingIcon: Boolean get() = iconView.visibility == View.VISIBLE
+
     fun setIcon(@DrawableRes iconRes: Int) {
         if (iconRes == 0) {
             iconView.visibility = View.GONE
@@ -168,6 +172,10 @@ class ListRowView @JvmOverloads constructor(
     override fun performClick(): Boolean {
         if (accessory == Accessory.TOGGLE && isEnabled) {
             switchView.isChecked = !switchView.isChecked
+            BabyCareHaptics.perform(
+                this,
+                if (switchView.isChecked) BabyCareHaptics.Moment.TOGGLE_ON else BabyCareHaptics.Moment.TOGGLE_OFF
+            )
             onCheckedChange?.invoke(switchView.isChecked)
         }
         return super.performClick()

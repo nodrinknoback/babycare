@@ -27,6 +27,8 @@
         <item name="colorSurface">@color/neutral_card</item>
         <item name="colorSurfaceVariant">@color/neutral_fill</item>
         <item name="colorFill">@color/neutral_fill</item>
+        <item name="colorSheetGroupedBackground">@color/sheet_grouped_background</item>
+        <item name="colorSheetGroupedSurface">@color/sheet_grouped_surface</item>
         <item name="colorSeparator">@color/neutral_separator</item>
         <item name="colorControlBorder">@color/neutral_control_border</item>
         <item name="colorTextPrimary">@color/text_primary</item>
@@ -54,7 +56,7 @@
         <item name="colorOnPrimary">?attr/colorOnBrand</item>
         <item name="colorPrimaryContainer">?attr/colorBrandContainer</item>
         <item name="colorOnPrimaryContainer">?attr/colorBrandForeground</item>
-        <item name="colorPrimaryInverse">?attr/colorBrandContainer</item>
+        <item name="colorPrimaryInverse">?attr/colorBrandInverse</item>
         <item name="colorSecondary">?attr/colorBrand</item>
         <item name="colorOnSecondary">?attr/colorOnBrand</item>
         <item name="colorSecondaryContainer">?attr/colorBrandContainer</item>
@@ -90,7 +92,6 @@
         <item name="materialButtonStyle">@style/Widget.BabyCare.Button</item>
         <item name="radioButtonStyle">@style/Widget.BabyCare.RadioButton</item>
         <item name="checkboxStyle">@style/Widget.BabyCare.CheckBox</item>
-        <item name="switchStyle">@style/Widget.BabyCare.Switch.Legacy</item>
         <item name="materialSwitchStyle">@style/Widget.BabyCare.Switch</item>
         <item name="materialCardViewStyle">@style/Widget.BabyCare.CardView</item>
         <item name="drawerLayoutStyle">@style/Widget.BabyCare.DrawerLayout</item>
@@ -214,8 +215,6 @@
         <item name="android:minHeight">@dimen/min_touch_target</item>
         <item name="android:textAppearance">@style/TextAppearance.BabyCare.Body1</item>
     </style>
-    <!-- 旧页面的 SwitchCompat 先保留原外观，P2 起换成 MaterialSwitch -->
-    <style name="Widget.BabyCare.Switch.Legacy" parent="Widget.MaterialComponents.CompoundButton.Switch" />
 
     <style name="Widget.BabyCare.RadioButton" parent="Widget.MaterialComponents.CompoundButton.RadioButton" />
     <style name="Widget.BabyCare.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox" />
@@ -289,12 +288,19 @@
         <item name="android:backgroundDimAmount">@dimen/scrim_sheet</item>
         <item name="bottomSheetDragHandleStyle">@style/Widget.BabyCare.BottomSheet.DragHandle</item>
     </style>
+    <!-- 分组型底部面板（含磁贴或分组卡片）：浅色取页面灰底配白卡，深色取卡片底配次级深灰卡 -->
+    <style name="ThemeOverlay.BabyCare.BottomSheetDialog.Grouped" parent="ThemeOverlay.BabyCare.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.BabyCare.BottomSheet.Modal.Grouped</item>
+    </style>
     <style name="Widget.BabyCare.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">?attr/colorSurface</item>
         <item name="shapeAppearance">@style/ShapeAppearance.BabyCare.Sheet</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="android:maxWidth">@dimen/picker_sheet_max_width</item>
         <item name="android:elevation">@dimen/floating_elevation</item>
+    </style>
+    <style name="Widget.BabyCare.BottomSheet.Modal.Grouped" parent="Widget.BabyCare.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSheetGroupedBackground</item>
     </style>
     <style name="Widget.BabyCare.BottomSheet.DragHandle" parent="Widget.Material3.BottomSheet.DragHandle">
         <item name="tint">?attr/colorSeparator</item>

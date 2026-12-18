@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分组型底部面板内的卡片组底（如「其他记录」）：浅色白卡落于灰底，深色次级深灰卡落于深灰面板底，16dp 圆角 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorSheetGroupedSurface" />
+    <corners android:radius="@dimen/radius_group" />
+</shape>

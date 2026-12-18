@@ -1,6 +1,8 @@
 package com.zero.common.util
 
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -12,7 +14,14 @@ object UnitConverter {
     private const val OZ_TO_ML = 29.5735
     private const val LB_TO_KG = 0.45359237
     private const val IN_TO_CM = 2.54
-    private val decimalFormat = DecimalFormat("0.#")
+
+    // DecimalFormat 非线程安全，按线程隔离并固定 ASCII 小数点，避免多线程并发串值或逗号小数点解析失败。
+    private val oneDecimalFormat = ThreadLocal.withInitial {
+        DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.US))
+    }
+    private val twoDecimalFormat = ThreadLocal.withInitial {
+        DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US))
+    }
 
     /**
      * 喂养量：存储值（ml）转为展示值
@@ -42,7 +51,7 @@ object UnitConverter {
     fun formatFeedingAmount(value: Double, unit: String): String {
         return if (unit == UnitConfig.FEEDING_UNIT_OZ) {
             // oz 允许小数，避免换算后被截断影响精度感知
-            decimalFormat.format(value)
+            oneDecimalFormat.get()!!.format(value)
         } else {
             value.roundToInt().toString()
         }
@@ -88,7 +97,7 @@ object UnitConverter {
      * 通用表单数值格式化（最多 2 位小数），用于 kg/lb/in 这类需要比趋势卡更高精度的输入回填。
      */
     fun formatInputDecimal(value: Double): String {
-        return DecimalFormat("0.##").format(value)
+        return twoDecimalFormat.get()!!.format(value)
     }
 
     /**
@@ -112,6 +121,6 @@ object UnitConverter {
      * 通用数值格式化（最多 1 位小数）
      */
     fun formatDecimal(value: Double): String {
-        return decimalFormat.format(value)
+        return oneDecimalFormat.get()!!.format(value)
     }
 }

@@ -7,6 +7,9 @@ import com.zero.common.R
 import com.zero.common.mmkv.MMKVKeys
 import com.zero.common.mmkv.MMKVStore
 import com.zero.common.util.BabyGender
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 主题色管理：在 Activity 创建前把主题色 overlay 叠到 AppTheme 上。
@@ -38,6 +41,10 @@ object ThemeManager {
     fun colorForGender(gender: String?): ThemeColor =
         if (BabyGender.normalize(gender) == BabyGender.GIRL) ThemeColor.ROSE else ThemeColor.OCEAN
 
+    /** 主题色设置变更通知，供常驻抽屉在无需重建 Activity（如固定色切回跟随性别且当前宝宝同色）时刷新其他宝宝头像色。 */
+    private val _fixedColorFlow = MutableStateFlow(getFixedColor())
+    val fixedColorFlow: StateFlow<ThemeColor?> = _fixedColorFlow.asStateFlow()
+
     /** 用户指定的主题色；null 表示跟随宝宝性别（默认）。 */
     fun getFixedColor(): ThemeColor? =
         ThemeColor.fromStoreValue(MMKVStore.getString(MMKVKeys.THEME_COLOR_SETTING))
@@ -46,6 +53,7 @@ object ThemeManager {
     fun setFixedColor(color: ThemeColor?) {
         if (color == null) MMKVStore.remove(MMKVKeys.THEME_COLOR_SETTING)
         else MMKVStore.put(MMKVKeys.THEME_COLOR_SETTING, color.storeValue)
+        _fixedColorFlow.value = color
     }
 
     /** 某个宝宝在当前设置下的颜色：当前宝宝决定界面主题色，每个宝宝的头像底色也用它。 */

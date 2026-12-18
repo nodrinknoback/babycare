@@ -4,7 +4,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.recyclerview.widget.RecyclerView
-import java.util.WeakHashMap
+import com.zero.components.R
 import kotlin.math.abs
 
 /**
@@ -18,10 +18,11 @@ import kotlin.math.abs
  * 横向（|dx| ≥ 0.8|dy| 且还能往该方向滚）锁给子 View，纵向锁给父容器，直到抬手。
  */
 object HorizontalNestedScrollTouchDelegate {
-    private val attachedListeners = WeakHashMap<RecyclerView, RecyclerView.OnItemTouchListener>()
 
     fun attachTo(recyclerView: RecyclerView) {
-        attachedListeners.remove(recyclerView)?.let { recyclerView.removeOnItemTouchListener(it) }
+        // 监听挂在 View tag 上随视图同生共死，避免 WeakHashMap 中值强引用键导致无法回收。
+        (recyclerView.getTag(R.id.horizontal_nested_scroll_listener) as? RecyclerView.OnItemTouchListener)
+            ?.let(recyclerView::removeOnItemTouchListener)
 
         val lock = DirectionLock(recyclerView)
         val listener = object : RecyclerView.SimpleOnItemTouchListener() {
@@ -34,7 +35,7 @@ object HorizontalNestedScrollTouchDelegate {
                 lock.onTouchEvent(event)
             }
         }
-        attachedListeners[recyclerView] = listener
+        recyclerView.setTag(R.id.horizontal_nested_scroll_listener, listener)
         recyclerView.addOnItemTouchListener(listener)
     }
 

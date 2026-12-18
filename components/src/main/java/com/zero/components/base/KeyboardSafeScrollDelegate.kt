@@ -27,6 +27,8 @@ internal class KeyboardSafeScrollDelegate private constructor(
     private val revealGapPx = (root.resources.displayMetrics.density * REVEAL_GAP_DP).toInt()
     private val attachedEditTexts = Collections.newSetFromMap(WeakHashMap<EditText, Boolean>())
     private val scrollPaddingStates = WeakHashMap<View, ScrollPaddingState>()
+    private val pendingReveals = mutableListOf<Runnable>()
+    private var attachListener: View.OnAttachStateChangeListener? = null
     private var treeObserver: ViewTreeObserver? = null
     private var lastStableWindowBottom = 0
     private var imeAnimationRunning = false
@@ -87,6 +89,10 @@ internal class KeyboardSafeScrollDelegate private constructor(
     }
 
     fun dispose() {
+        pendingReveals.forEach(root::removeCallbacks)
+        pendingReveals.clear()
+        attachListener?.let(root::removeOnAttachStateChangeListener)
+        attachListener = null
         treeObserver?.takeIf { it.isAlive }?.removeOnGlobalFocusChangeListener(focusChangeListener)
         restoreKeyboardScrollPadding()
         attachedEditTexts.forEach { editText ->
@@ -136,9 +142,21 @@ internal class KeyboardSafeScrollDelegate private constructor(
 
     private fun scheduleReveal(editText: EditText, reason: String) {
         // 键盘已显示时切换焦点、或系统没有键盘动画时的兜底：立即滚一次，再在动画时长后补一次。
-        // 有键盘动画时这两次都会被跳过，由动画回调负责。
-        root.post { revealEditText(editText, reason) }
-        root.postDelayed({ revealEditText(editText, "$reason-delayed") }, KEYBOARD_ANIMATION_DELAY_MS)
+        // 有键盘动画时这两次都会被跳过，由动画回调负责；记录回调以便 dispose 时统一清理。
+        lateinit var immediate: Runnable
+        lateinit var delayed: Runnable
+        immediate = Runnable {
+            pendingReveals.remove(immediate)
+            revealEditText(editText, reason)
+        }
+        delayed = Runnable {
+            pendingReveals.remove(delayed)
+            revealEditText(editText, "$reason-delayed")
+        }
+        pendingReveals += immediate
+        pendingReveals += delayed
+        root.post(immediate)
+        root.postDelayed(delayed, KEYBOARD_ANIMATION_DELAY_MS)
     }
 
     private fun revealFocusedEditText() {
@@ -263,7 +281,15 @@ internal class KeyboardSafeScrollDelegate private constructor(
                 clipToPadding = (scrollParent as? ViewGroup)?.clipToPadding ?: true
             )
         }
-        val targetPaddingBottom = state.paddingBottom + imeBottom + revealGapPx
+        // 只补足滚动容器实际被键盘遮住的高度，避免把已有导航栏底边距和 IME inset 重复相加。
+        val rootRect = Rect()
+        val scrollRect = Rect()
+        val overlapBottom = if (root.getGlobalVisibleRect(rootRect) && scrollParent.getGlobalVisibleRect(scrollRect)) {
+            (scrollRect.bottom - resolveKeyboardSafeBottom(rootRect)).coerceAtLeast(0)
+        } else {
+            imeBottom
+        }
+        val targetPaddingBottom = maxOf(state.paddingBottom, overlapBottom + revealGapPx)
         if (scrollParent.paddingBottom != targetPaddingBottom) {
             // 底部输入框本身已经接近内容末尾；键盘态需要临时补足可滚空白，否则 scrollY 到底后也露不出焦点框。
             scrollParent.setPadding(
@@ -353,14 +379,17 @@ internal class KeyboardSafeScrollDelegate private constructor(
             ViewCompat.requestApplyInsets(root)
             return
         }
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        val listener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 v.removeOnAttachStateChangeListener(this)
+                if (attachListener === this) attachListener = null
                 ViewCompat.requestApplyInsets(v)
             }
 
             override fun onViewDetachedFromWindow(v: View) = Unit
-        })
+        }
+        attachListener = listener
+        root.addOnAttachStateChangeListener(listener)
     }
 
     companion object {
