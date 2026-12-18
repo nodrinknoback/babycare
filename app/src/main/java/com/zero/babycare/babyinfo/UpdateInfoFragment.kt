@@ -596,8 +596,9 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             binding.rowHeight.setError(null)
             refreshPrimaryActionState()
         })
-        // 键盘「完成」直接触发保存，避免表单填完还要再伸手去点右上角。
-        listOf(binding.rowName, binding.rowWeight, binding.rowHeight).forEach { row ->
+        // 表单末尾的出生档案数值框按键盘「完成」直接保存，免得填完还要伸手去点右上角。
+        // 名字框在最前面，按「完成」只收起键盘（系统默认行为），否则生日、性别还没填就建好了宝宝。
+        listOf(binding.rowWeight, binding.rowHeight).forEach { row ->
             row.editText.setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_DONE) {
                     val hasName = binding.rowName.value?.toString()?.trim()?.isNotEmpty() == true
