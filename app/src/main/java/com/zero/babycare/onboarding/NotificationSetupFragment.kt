@@ -44,7 +44,8 @@ class NotificationSetupFragment : BaseFragment<FragmentNotificationSetupBinding>
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
         awaitingSystemSettings = savedInstanceState?.getBoolean(KEY_AWAITING_SETTINGS) ?: false
-        binding.notificationSetupRoot.applyStatusBarPadding()
+        // 状态栏留白施加在内层滚动容器上，避免被 BaseFragment 根视图的 KeyboardSafeScrollDelegate 覆盖。
+        binding.notificationScroll.applyStatusBarPadding()
         binding.notificationActions.applyNavigationBarPadding()
         binding.tvNotificationStep.text = getString(R.string.onboarding_step_format, STEP, STEP_COUNT)
         binding.btnAllowNotifications.setOnClickListener { allow() }

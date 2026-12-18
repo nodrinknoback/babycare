@@ -23,10 +23,7 @@ class BackupReportAdapter(
         val binding: ItemBackupReportBinding = ItemBackupReportBinding.inflate(
             LayoutInflater.from(parent.context), parent, false
         )
-    ) : RecyclerView.ViewHolder(binding.root) {
-        /** 复用时先移除旧的读屏动作，避免同一行累积多个「删除」。 */
-        var deleteActionId: Int = View.NO_ID
-    }
+    ) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(context: Context, parent: ViewGroup, viewType: Int): VH = VH(parent)
 
@@ -39,14 +36,7 @@ class BackupReportAdapter(
             onItemDelete(item)
             true
         }
-        if (holder.deleteActionId != View.NO_ID) ViewCompat.removeAccessibilityAction(row, holder.deleteActionId)
-        holder.deleteActionId = ViewCompat.addAccessibilityAction(
-            row, row.context.getString(com.zero.common.R.string.action_delete)
-        ) { _, _ ->
-            onItemDelete(item)
-            true
-        }
-        // 长按在读屏里读作「删除」，而不是笼统的「长按以激活」。
+        // 只替换长按动作标签为「删除」，TalkBack 动作菜单与播报各只出现一次「删除」。
         ViewCompat.replaceAccessibilityAction(
             row, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
             row.context.getString(com.zero.common.R.string.action_delete), null

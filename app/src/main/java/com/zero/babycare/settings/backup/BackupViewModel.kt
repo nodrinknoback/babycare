@@ -217,8 +217,11 @@ class BackupViewModel internal constructor(
         )
     }
 
-    /** 写入只允许来自当前最终确认；在启动协程之前占用状态，双击不会重复导入。 */
-    fun confirmImport(promptId: String) {
+    /**
+     * 写入只允许来自当前最终确认；在启动协程之前占用状态，双击不会重复导入。
+     * @param autoArchiveOnSuccess 首次启动欢迎页导入后页面会被导航规则立即移除，需在提交后立刻归档并确认收据。
+     */
+    fun confirmImport(promptId: String, autoArchiveOnSuccess: Boolean = false) {
         if (_importState.value is UiState.Loading) return
         val prompt = currentImportPrompt(promptId) ?: return
         if (prompt.step != BackupImportPrompt.Step.CONFIRM) return
@@ -235,6 +238,9 @@ class BackupViewModel internal constructor(
                 }
                 activeImportCommitId = committed.commitId
                 _importState.value = UiState.Success(committed)
+                if (autoArchiveOnSuccess) {
+                    consumeImportResult(committed.commitId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

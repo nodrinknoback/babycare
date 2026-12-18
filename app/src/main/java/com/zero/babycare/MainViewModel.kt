@@ -34,6 +34,7 @@ import com.zero.babycare.outside.QuickEntryRequest
 import com.zero.babycare.outside.TimerNotifications
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.common.mmkv.MMKVStore
+import com.zero.common.theme.ThemeManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -106,7 +107,9 @@ class MainViewModel @JvmOverloads constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptySet())
 
     /** 抽屉的分组列表：宝宝（含其他宝宝的计时状态）、记录与管理入口，当前所在的顶层视图带选中底。 */
-    val drawerItems: StateFlow<List<DrawerItem>> = combine(babyCards, timingBabyIds, navStack) { cards, timing, stack ->
+    val drawerItems: StateFlow<List<DrawerItem>> = combine(
+        babyCards, timingBabyIds, navStack, ThemeManager.fixedColorFlow
+    ) { cards, timing, stack, _ ->
         DrawerItemsMapper.map(cards, timing, stack)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 

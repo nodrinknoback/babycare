@@ -119,6 +119,12 @@ class PageStackNavigator(
             existing[kept]?.let(::targetOf) == stack.entries[kept]) {
             kept++
         }
+        // Activity 旋转、换主题或配置变化重建时，已恢复的 Fragment 不会触发 onFragmentPreCreated；
+        // 在此为保留的根页面与二级页面补回转场，保证预测返回和滑出动画不丢失。
+        ensureTransitions(root, isEntry = false)
+        for (index in 0 until kept) {
+            existing[index]?.let { ensureTransitions(it, isEntry = true) }
+        }
         if (kept < existing.size) {
             fm.popBackStack(entryTag(kept), FragmentManager.POP_BACK_STACK_INCLUSIVE)
         }
@@ -134,6 +140,7 @@ class PageStackNavigator(
             fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         }
         val newRoot = instantiate(stack.root)
+        applyTransitions(newRoot, isEntry = false)
         fm.beginTransaction()
             .setReorderingAllowed(true)
             .replace(containerId, newRoot, TAG_ROOT)
@@ -153,6 +160,15 @@ class PageStackNavigator(
             .addToBackStack(entryTag(index))
             .commit()
         return page
+    }
+
+    /** 仅在转场缺失或动画开关变化时重新设置，避免常规刷新重复分配转场对象。 */
+    private fun ensureTransitions(fragment: Fragment, isEntry: Boolean) {
+        val animate = BabyCareMotion.areAnimationsEnabled(activity)
+        val hasUnderlay = fragment.exitTransition is PageSlideTransition && fragment.reenterTransition is PageSlideTransition
+        val hasEntry = !isEntry || (fragment.enterTransition is PageSlideTransition && fragment.returnTransition is PageSlideTransition)
+        if (animate == (hasUnderlay && hasEntry)) return
+        applyTransitions(fragment, isEntry)
     }
 
     /** 入栈页面整页滑入滑出；任何页面被盖住时错开一小段。系统关闭动画时都不设。 */

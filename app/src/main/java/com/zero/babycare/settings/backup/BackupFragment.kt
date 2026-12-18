@@ -95,7 +95,10 @@ class BackupFragment : BaseFragment<FragmentBackupBinding>(), BackPressHandler {
         binding.toolbar.bindLargeTitle(binding.tvLargeTitle, binding.scrollBackup)
 
         binding.rowExport.setOnClickListener { vm.prepareExport() }
-        binding.rowImport.setOnClickListener { openDocumentLauncher.launch(arrayOf("application/json", "text/plain")) }
+        // 部分文件管理器或网盘会把 .json 识别成 application/octet-stream，放宽 MIME 避免无法点选。
+        binding.rowImport.setOnClickListener {
+            openDocumentLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }
         binding.rowDedup.setOnClickListener { showDedupPicker(vm.dedupMinutes.value) }
         binding.btnClearReports.setOnClickListener { vm.requestReportClear() }
 

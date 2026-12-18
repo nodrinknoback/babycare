@@ -100,6 +100,23 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         super.onStop()
     }
 
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // 旋转或进程恢复后若抽屉保持打开态，需同步返回拦截并补注册预测返回跟手回调。
+        val layout = drawerLayout ?: return
+        if (layout.isDrawerOpen(GravityCompat.START)) {
+            updateBackPressAvailability(drawerVisible = true)
+            binding.navDrawer.root.post {
+                if (layout.isDrawerOpen(GravityCompat.START)) drawerPredictiveBack?.register()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        drawerPredictiveBack?.unregister()
+        super.onDestroy()
+    }
+
     /**
      * 此入口在 super.onCreate 前调用，SavedStateRegistry 尚未恢复，不能创建带 SavedStateHandle 的 ViewModel。
      * 先用缓存的主题色，宝宝数据就绪后由 [observeCurrentBaby] 校正。
@@ -138,10 +155,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             onBabyClick = ::onDrawerBabyClick,
             onEditBaby = { baby ->
                 closeDrawer()
+                // 常驻侧栏下当前页面可能有未保存的修改，先请页面确认后再跳转。
+                if (permanentDrawer && askTopPageToConfirmLeaving()) return@DrawerAdapter
                 vm.navigateTo(NavTarget.BabyInfo.edit(baby.babyId))
             },
             onAddBaby = {
                 closeDrawer()
+                if (permanentDrawer && askTopPageToConfirmLeaving()) return@DrawerAdapter
                 vm.navigateTo(NavTarget.BabyInfo.create())
             },
             onDestination = ::onDrawerDestination,
@@ -182,6 +202,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             }
 
             override fun onDrawerOpened(drawerView: View) {
+                drawerPredictiveBack?.resetTranslation()
                 vm.refreshBabyAges()
                 updateBackPressAvailability()
                 // drawerlayout 在这之后才注册它自己的返回回调，跟手回调要排在它后面。
@@ -201,15 +222,18 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     /** 抽屉面板只有一个 inset 监听：顶部让开状态栏，朝屏幕边的一侧让开横屏导航栏与挖孔，列表底部让开导航栏。 */
     private fun applyDrawerInsets(panel: View) {
+        val panelLeft = panel.paddingLeft
+        val panelTop = panel.paddingTop
+        val panelRight = panel.paddingRight
         val list = binding.navDrawer.rvDrawer
         val listBottom = list.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
             view.updatePadding(
-                left = if (rtl) 0 else bars.left,
-                top = bars.top,
-                right = if (rtl) bars.right else 0
+                left = if (rtl) panelLeft else panelLeft + bars.left,
+                top = panelTop + bars.top,
+                right = if (rtl) panelRight + bars.right else panelRight
             )
             list.updatePadding(bottom = listBottom + bars.bottom)
             insets
@@ -275,8 +299,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         var renderedRoot: NavTarget? = null
         launchInLifecycle {
             vm.navStack.collect { stack ->
-                // 首次启动换根页面（欢迎页 → 开启通知 → 首页）用截图淡出过渡；Activity 重建后的首次渲染不算。
-                val rootChanged = renderedRoot != null && renderedRoot != stack.root
+                // 首次启动换根页面（欢迎页 → 开启通知 → 首页）用截图淡出过渡；
+                // Activity 重建后的首次渲染，以及冷启动宝宝首帧尚未就绪（首帧被 PreDraw 拦截）时不截取空白画面。
+                val rootChanged = renderedRoot != null && renderedRoot != stack.root && vm.babyDataLoaded.value
                 renderedRoot = stack.root
                 if (rootChanged) ThemeSwitchTransition.crossfade(this@MainActivity) { navigator.render(stack) }
                 else navigator.render(stack)

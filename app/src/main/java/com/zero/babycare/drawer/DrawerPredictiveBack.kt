@@ -50,14 +50,19 @@ internal class DrawerPredictiveBack(
         registered = true
     }
 
+    /** 抽屉重新停稳在打开态时复位残留平移，避免预测返回中途拉回抽屉后偏移卡死。 */
+    fun resetTranslation() {
+        drawer.animate().cancel()
+        drawer.translationX = 0f
+    }
+
     /** 抽屉关闭后调用：注销回调并把平移归零。 */
     fun unregister() {
         if (registered) {
             activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
             registered = false
         }
-        drawer.animate().cancel()
-        drawer.translationX = 0f
+        resetTranslation()
     }
 
     /** 抽屉收起的方向：从左侧滑出时往左（RTL 下从右侧滑出，往右）。 */

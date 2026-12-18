@@ -20,7 +20,7 @@ data class NavStack(
      */
     fun navigate(target: NavTarget): NavStack {
         if (target == root || target is NavTarget.Dashboard && root is NavTarget.Dashboard) return copy(entries = ArrayList())
-        val index = entries.indexOf(target)
+        val index = entries.indexOfFirst { it.sameDestination(target) }
         return if (index >= 0) copy(entries = ArrayList(entries.subList(0, index + 1)))
         else copy(entries = ArrayList(entries + target))
     }

@@ -8,6 +8,7 @@
     android:background="?attr/colorBackground">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/notificationScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"

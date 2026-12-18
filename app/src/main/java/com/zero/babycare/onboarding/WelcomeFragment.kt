@@ -49,7 +49,8 @@ class WelcomeFragment : BaseFragment<FragmentWelcomeBinding>() {
         binding.welcomeActions.applyNavigationBarPadding()
         binding.btnCreateBaby.setOnClickListener { mainVm.navigateTo(NavTarget.BabyInfo.onboarding()) }
         binding.btnRestoreBackup.setOnClickListener {
-            openDocumentLauncher.launch(arrayOf("application/json", "text/plain"))
+            // 部分手机文件管理器或云盘会把 .json 标成 application/octet-stream，放宽 MIME 避免无法选择。
+            openDocumentLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         }
     }
 
@@ -107,7 +108,7 @@ class WelcomeFragment : BaseFragment<FragmentWelcomeBinding>() {
                         preview.babyCount, preview.feedingCount, preview.sleepCount, preview.eventCount, preview.childDailyCount
                     ),
                     confirmText = getString(com.zero.common.R.string.action_restore),
-                    onConfirm = { if (shownKey == prompt.id) backupVm.confirmImport(prompt.id) },
+                    onConfirm = { if (shownKey == prompt.id) backupVm.confirmImport(prompt.id, autoArchiveOnSuccess = true) },
                     onCancel = { if (shownKey == prompt.id) backupVm.cancelImport(prompt.id) }
                 ).also { handle ->
                     // 点外部、返回键关掉也算取消，释放文件授权。

@@ -23,6 +23,21 @@ sealed class NavTarget : Serializable {
     /** 获取对应的 Fragment 类 */
     abstract val fragmentClass: Class<out Fragment>
 
+    /**
+     * 判断两个导航目标是否指向同一页面实例，忽略嵌套的 returnTarget，
+     * 避免多跳后再次导航到 Statistics/Settings/Backup 时在栈中压入重复实例。
+     */
+    fun sameDestination(other: NavTarget): Boolean = when (this) {
+        Dashboard, Welcome, NotificationSetup, Growth -> this == other
+        is Statistics -> other is Statistics
+        is Settings -> other is Settings
+        is Backup -> other is Backup
+        is FeedingRecord -> other is FeedingRecord && editRecordId == other.editRecordId
+        is SleepRecord -> other is SleepRecord && editRecordId == other.editRecordId
+        is EventRecord -> other is EventRecord && eventType == other.eventType && editRecordId == other.editRecordId
+        is BabyInfo -> other is BabyInfo && mode == other.mode && babyId == other.babyId && onboarding == other.onboarding
+    }
+
     /** 概况页 */
     data object Dashboard : NavTarget() {
         override val fragmentClass = DashboardFragment::class.java
