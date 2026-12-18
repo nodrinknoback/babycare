@@ -66,16 +66,22 @@ internal object RecordFeedback {
      */
     fun showTimerSaved(activity: Activity, name: String, durationMs: Long, undo: RecordUndo.ContinueTimer) {
         var watch: Job? = null
+        // 同一槽位又开始了计时（另开了新的计时），用户正在计时，不弹系统的添加磁贴窗口。
+        var timingAgain = false
         val activityRef = WeakReference(activity)
         val snackbar = show(activity, activity.getString(R.string.timer_saved_format, name, DurationText.precise(activity, durationMs)),
-            activity.getString(R.string.continue_timing), undo, moment = BabyCareHaptics.Moment.CONFIRM, onDismissed = {
+            activity.getString(R.string.continue_timing), undo, moment = BabyCareHaptics.Moment.CONFIRM, onDismissed = { actionTaken ->
                 watch?.cancel()
-                // 等「继续计时」提示收起后再引导添加磁贴，避免系统弹窗立即盖住 5 秒继续计时入口。
-                if (undo.kind == TimerRecordKind.FEEDING) {
+                // 等「继续计时」提示收起后再引导添加磁贴，避免系统弹窗立即盖住 5 秒继续计时入口；
+                // 点了「继续计时」或又开始计时就不引导，留到下一次保存。
+                if (undo.kind == TimerRecordKind.FEEDING && !actionTaken && !timingAgain) {
                     activityRef.get()?.takeIf { !it.isFinishing && !it.isDestroyed }?.let(FeedingTileService::promptAddOnce)
                 }
             }) ?: return
-        watch = RecordUndoRunner.watchSlot(undo) { snackbar.dismiss() }
+        watch = RecordUndoRunner.watchSlot(undo) {
+            timingAgain = true
+            snackbar.dismiss()
+        }
     }
 
     private fun showUndo(activity: Activity, message: String, undo: RecordUndo, moment: BabyCareHaptics.Moment) {
@@ -83,7 +89,7 @@ internal object RecordFeedback {
     }
 
     private fun show(activity: Activity, message: String, actionText: String, undo: RecordUndo,
-        moment: BabyCareHaptics.Moment, onDismissed: (() -> Unit)? = null): Snackbar? {
+        moment: BabyCareHaptics.Moment, onDismissed: ((actionTaken: Boolean) -> Unit)? = null): Snackbar? {
         val anchor = activity.findViewById<View>(android.R.id.content) ?: return null
         BabyCareHaptics.perform(anchor, moment)
         return BabyCareSnackbar.show(anchor, message, actionText, onAction = {
@@ -91,7 +97,7 @@ internal object RecordFeedback {
             RecordUndoRunner.run(undo) { messageRes ->
                 if (anchor.isAttachedToWindow) BabyCareSnackbar.show(anchor, anchor.context.getString(messageRes))
             }
-        }, onDismissed = { onDismissed?.invoke() })
+        }, onDismissed = onDismissed)
     }
 }
 
