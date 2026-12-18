@@ -182,8 +182,8 @@
     <string name="reminder_channel_name">기록 알림</string>
     <string name="reminder_channel_description">수유 및 수면 기록 알림</string>
     <string name="reminder_notification_title">기록 알림</string>
-    <string name="reminder_feeding_content">%1$s 모유수유를 해야 할 때일 수도 있으니 기록하는 것을 잊지 마세요</string>
-    <string name="reminder_sleep_content">%1$s 아마도 잠자리에 들 시간입니다. 녹음하는 것을 잊지 마세요</string>
+    <string name="reminder_feeding_content">%1$s 수유할 시간일 수도 있으니 기록하는 것을 잊지 마세요</string>
+    <string name="reminder_sleep_content">%1$s 잠잘 시간일 수도 있으니 기록하는 것을 잊지 마세요</string>
     <string name="delete_success">성공적으로 삭제되었습니다</string>
     <string name="current_baby">현재 아기</string>
     <string name="status_timing">측정 중</string>

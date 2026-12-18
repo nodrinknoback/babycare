@@ -182,8 +182,8 @@
     <string name="reminder_channel_name">記録リマインダー</string>
     <string name="reminder_channel_description">食事と睡眠の記録のリマインダー</string>
     <string name="reminder_notification_title">記録リマインダー</string>
-    <string name="reminder_feeding_content">%1$s 授乳の時期かもしれません。忘れずに記録してください</string>
-    <string name="reminder_sleep_content">%1$s もう寝る時間でしょう、忘れずに録音してください</string>
+    <string name="reminder_feeding_content">%1$s そろそろ授乳の時間かもしれません。忘れずに記録してください</string>
+    <string name="reminder_sleep_content">%1$s そろそろ寝る時間かもしれません。忘れずに記録してください</string>
     <string name="delete_success">正常に削除されました</string>
     <string name="current_baby">現在の赤ちゃん</string>
     <string name="status_timing">計測中</string>
