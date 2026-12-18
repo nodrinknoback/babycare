@@ -26,6 +26,7 @@ import com.zero.babydata.domain.TimerMetadataCodec
 import com.zero.babydata.domain.TimerPart
 import com.zero.babydata.domain.TimerRecordKind
 import com.zero.babydata.domain.TimerRecordSnapshot
+import com.zero.babydata.domain.TimerSegment
 import com.zero.babydata.domain.TimerStatus
 import com.zero.babydata.entity.FeedingRecord
 import com.zero.babydata.entity.FeedingType
@@ -40,6 +41,8 @@ import com.zero.components.dialog.BabyCareDateTimeSheet
 import com.zero.components.dialog.ChoiceOption
 import com.zero.components.dialog.DateTimeMode
 import com.zero.components.dialog.DialogRestorer
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.CategoryIconView
 import com.zero.components.widget.FormRowView
@@ -98,12 +101,15 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         binding.actionBar.applyNavigationBarOrImeMargin()
         val target = PageStackNavigator.targetOf(this) as? NavTarget.FeedingRecord
         editRecordId = target?.editRecordId
-        val restored = savedInstanceState?.getBundle(STATE_DRAFT)
+        val stateBundle = savedInstanceState ?: consumeNightRecreateState()
+        val restored = stateBundle?.getBundle(STATE_DRAFT)
         babyId = restored?.getInt(STATE_BABY)?.takeIf { it > 0 } ?: mainVm.getCurrentBabyInfo()?.babyId
         setupToolbar()
         setupTypeChips()
         setupTimer()
         setupForms()
+        BabyCareMotion.attachPressFeedback(binding.btnPrimary)
+        BabyCareMotion.attachPressFeedback(binding.btnSecondary)
         binding.btnPrimary.setOnGuardedClickListener { onPrimary() }
         binding.btnSecondary.setOnGuardedClickListener { onSecondary() }
         binding.btnDestructive.setOnGuardedClickListener {
@@ -117,7 +123,7 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
             typeChosen = true
         }
         checkTypeChip(selectedType)
-        dialogs.restore(savedInstanceState) { key, args -> pendingDialog = key to args }
+        dialogs.restore(stateBundle) { key, args -> pendingDialog = key to args }
 
         val baby = babyId
         if (baby == null) {
@@ -126,6 +132,14 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         }
         observeData(baby)
         render()
+    }
+
+    override fun captureNightRecreateState(): Bundle? {
+        if (view == null) return null
+        return Bundle().also {
+            it.putBundle(STATE_DRAFT, captureDraft())
+            dialogs.save(it)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -233,7 +247,13 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
                     if (row === binding.rowEditLeft || row === binding.rowEditRight) renderEditTotal()
                 }
             }
-        binding.rowMixedAmount.onChanged = { if (!programmatic) markDirty() }
+        binding.rowMixedAmount.onChanged = {
+            if (!programmatic) {
+                markDirty()
+                // 未开始混合喂养时调大奶量立刻露出底部「保存」，支持仅记瓶喂奶量或继续开始计时。
+                if (!isEdit && snapshot() == null) renderActions(null, currentType(null), vm.timerLoaded.value)
+            }
+        }
         with(binding.formulaForm) {
             setSurface(FormulaFormView.Surface.PAGE)
             setSaveButtonVisible(false)
@@ -348,14 +368,19 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
     private fun renderActions(snapshot: TimerRecordSnapshot?, type: FeedingType, ready: Boolean) {
         val save = Action(R.string.save, R.drawable.ic_sym_check)
         val endAndSave = Action(R.string.timer_end_and_save, R.drawable.ic_sym_check)
+        val review = Action(R.string.timer_action_go_review, R.drawable.ic_sym_clock_4)
+        val canSaveMixedMilk = type == FeedingType.MIXED && (binding.rowMixedAmount.amountMl() ?: 0) > 0
         val (secondary, primary) = when {
             !ready -> null to null
             isEdit -> null to save.takeIf { editingRecord != null }
-            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_pause, R.drawable.ic_sym_pause) to endAndSave
-            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_resume, R.drawable.ic_sym_play) to endAndSave
-            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to save
+            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_pause, R.drawable.ic_sym_pause) to
+                if (snapshot.metadata.requiresReview) review else endAndSave
+            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_resume, R.drawable.ic_sym_play) to
+                if (snapshot.metadata.requiresReview) review else endAndSave
+            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to
+                if (snapshot.metadata.requiresReview) review else save
             snapshot != null -> null to null
-            type.isTimed() -> null to save.takeIf { backfillOpen }
+            type.isTimed() -> null to save.takeIf { backfillOpen || canSaveMixedMilk }
             else -> null to save
         }
         binding.actionBar.isVisible = primary != null || secondary != null
@@ -449,12 +474,18 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
                 binding.rowTimedNote.value = record.note
                 binding.rowMixedAmount.setAmountMl(record.feedingAmount)
             }
-            FeedingType.FORMULA -> binding.formulaForm.fill(record.feedingAmount, record.feedingStart, record.note)
+            FeedingType.FORMULA -> {
+                binding.formulaForm.fill(record.feedingAmount, record.feedingStart, record.note)
+                // 同步瞬时通用字段，编辑时在配方奶 / 辅食 / 其他之间切换不丢失时间与备注。
+                untimedTime = record.feedingStart
+                binding.rowUntimedNote.value = record.note
+            }
             FeedingType.SOLID_FOOD, FeedingType.OTHER -> {
                 binding.solidForm.fill(record)
                 binding.rowOtherName.value = record.foodName.orEmpty()
                 untimedTime = record.feedingStart
                 binding.rowUntimedNote.value = record.note
+                binding.formulaForm.fill(record.feedingAmount, record.feedingStart, record.note)
             }
         }
         programmatic = false
@@ -586,6 +617,7 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
     /** 补记、编辑和辅食 / 其他 / 配方奶表单里的时间行。 */
     private fun openFormPicker(key: String) {
         val now = System.currentTimeMillis()
+        val segments = if (isEdit) originalSegments() else emptyList()
         val (title, initial) = when (key) {
             DIALOG_BACKFILL_START -> R.string.start_time to (backfillStart ?: (now - backfillMinutes() * MINUTE_MS))
             DIALOG_EDIT_START -> R.string.start_time to editStart
@@ -599,8 +631,9 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
                 title = getString(title),
                 initialTime = initial,
                 mode = DateTimeMode.DAY_CHIP_TIME,
-                minTime = if (key == DIALOG_EDIT_END) editStart else null,
-                maxTime = if (key == DIALOG_EDIT_START) minOf(now, editEnd) else now,
+                // 多段计时记录的起止时间边界对齐首末片段，与睡眠页/活动页一致，避免滚轮选出非法区间。
+                minTime = if (key == DIALOG_EDIT_END) listOfNotNull(editStart, segments.lastOrNull()?.startAt).maxOrNull() else null,
+                maxTime = if (key == DIALOG_EDIT_START) listOfNotNull(editEnd, segments.firstOrNull()?.endAt, now).min() else now,
                 onConfirm = { time -> onFormTimePicked(key, time) }
             )
         }
@@ -666,7 +699,7 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
 
     /** 离开页面或退到后台时，把还没写进计时草稿的奶量和备注补写进去。 */
     private fun persistTimerInputs() {
-        if (view == null || isEdit || committed || busy()) return
+        if (view == null || isEdit || committed) return
         val snapshot = snapshot() ?: return
         if (snapshot.status == TimerStatus.COMPLETED) return
         val base = snapshot.feeding ?: return
@@ -674,17 +707,33 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         if (amount != base.feedingAmount || note != base.note) vm.timer.updateFeedingInputs(amount, note)
     }
 
-    /** 补记：开始时间 + 左右分钟，结束 = 开始 + 两侧之和。 */
+    /** 补记：开始时间 + 左右分钟，结束 = 开始 + 两侧之和；混合模式只填了奶量时允许直接按瞬时记录保存。 */
     private fun saveBackfill() {
         val baby = babyId ?: return
-        val left = minutesOf(binding.rowBackfillLeft)
-        val right = minutesOf(binding.rowBackfillRight)
+        val left = if (backfillOpen) minutesOf(binding.rowBackfillLeft) else 0
+        val right = if (backfillOpen) minutesOf(binding.rowBackfillRight) else 0
+        val mixedAmount = binding.rowMixedAmount.amountMl()?.takeIf { selectedType == FeedingType.MIXED && it > 0 }
+        val now = System.currentTimeMillis()
         if (left + right <= 0) {
+            if (mixedAmount != null) {
+                val start = backfillStart ?: now
+                vm.save(FeedingRecord(
+                    babyId = baby,
+                    feedingType = FeedingType.MIXED.type,
+                    feedingStart = start,
+                    feedingEnd = 0L,
+                    feedingDuration = 0L,
+                    feedingAmount = mixedAmount,
+                    note = if (backfillOpen) noteOf(binding.rowTimedNote) else "",
+                    timerData = TimerMetadataCodec.encode(TimerMetadata(basis = DurationBasis.UNMEASURED)),
+                    createdAt = now
+                ), target(baby))
+                return
+            }
             showFieldError(binding.rowBackfillLeft, R.string.breast_minutes_required)
             return
         }
         val total = (left + right) * MINUTE_MS
-        val now = System.currentTimeMillis()
         val start = backfillStart ?: (now - total)
         if (start + total > now) {
             showFieldError(binding.rowBackfillStart, R.string.backfill_ends_in_future)
@@ -692,7 +741,7 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         }
         vm.save(FeedingRecord(babyId = baby, feedingType = selectedType.type, feedingStart = start, feedingEnd = start + total,
             feedingDuration = total, feedingDurationBreastLeft = left * MINUTE_MS, feedingDurationBreastRight = right * MINUTE_MS,
-            feedingAmount = binding.rowMixedAmount.amountMl().takeIf { selectedType == FeedingType.MIXED },
+            feedingAmount = mixedAmount,
             note = noteOf(binding.rowTimedNote), createdAt = now), target(baby))
     }
 
@@ -758,9 +807,13 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
     private fun onMutationState(state: RecordMutationController.State) {
         render()
         if (state !is RecordMutationController.State.Finished) return
-        // 别的页面实例留下的结果（离开后才写完）照样要消费，否则会挡住之后的保存。
+        // 别的页面实例留下的结果（离开后才写完）照样要消费并展示反馈，但不关闭当前新打开的页面实例。
         if (state.target.draftId != draftId) {
-            if (vm.mutation.consume(state)) state.errorRes?.let(::showMessage)
+            if (vm.mutation.consume(state)) {
+                val error = state.errorRes
+                if (error != null) showMessage(error)
+                else activity?.let { showOutcomeFeedback(it, state.outcome) }
+            }
             return
         }
         if (!vm.mutation.consume(state)) return
@@ -781,25 +834,25 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         when (val outcome = state.outcome) {
             // 只停下没保存：页面已经是待保存态，超时提示就在环下面。
             RecordMutationController.Outcome.HeldForCheck -> binding.feedingScroll.smoothScrollTo(0, 0)
-            is RecordMutationController.Outcome.TimerSaved -> {
+            null -> leave()
+            else -> {
                 leave()
+                showOutcomeFeedback(activity, outcome)
+            }
+        }
+    }
+
+    private fun showOutcomeFeedback(activity: android.app.Activity, outcome: RecordMutationController.Outcome?) {
+        when (outcome) {
+            is RecordMutationController.Outcome.TimerSaved -> {
                 val type = (outcome.record as? StoredRecord.Feeding)?.record?.feedingType ?: FeedingType.BREAST.type
                 RecordFeedback.showTimerSaved(activity, getString(FeedingType.fromType(type).displayNameResId), outcome.durationMs,
                     RecordUndo.ContinueTimer(TimerRecordKind.FEEDING, outcome.record.babyId, outcome.record.recordId))
             }
-            is RecordMutationController.Outcome.Added -> {
-                leave()
-                RecordFeedback.showAdded(activity, outcome.record)
-            }
-            is RecordMutationController.Outcome.Edited -> {
-                leave()
-                RecordFeedback.showEdited(activity, outcome.before, outcome.after)
-            }
-            is RecordMutationController.Outcome.Deleted -> {
-                leave()
-                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
-            }
-            null -> leave()
+            is RecordMutationController.Outcome.Added -> RecordFeedback.showAdded(activity, outcome.record)
+            is RecordMutationController.Outcome.Edited -> RecordFeedback.showEdited(activity, outcome.before, outcome.after)
+            is RecordMutationController.Outcome.Deleted -> RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
+            RecordMutationController.Outcome.HeldForCheck, null -> Unit
         }
     }
 
@@ -829,8 +882,8 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
             built.feedingEnd != original.feedingEnd ||
             built.feedingDurationBreastLeft != original.feedingDurationBreastLeft ||
             built.feedingDurationBreastRight != original.feedingDurationBreastRight ||
-            built.feedingAmount != original.feedingAmount || built.note != original.note ||
-            built.solidFoodType != original.solidFoodType || built.foodName.orEmpty() != original.foodName.orEmpty() ||
+            built.feedingAmount != original.feedingAmount || built.note != original.note.trim() ||
+            built.solidFoodType != original.solidFoodType || built.foodName.orEmpty() != original.foodName.orEmpty().trim() ||
             built.isFirstTime != original.isFirstTime
     }
 
@@ -939,6 +992,10 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         else -> listOf(current)
     }
 
+    private fun originalSegments(): List<TimerSegment> = editingRecord?.timerData
+        ?.let { runCatching { TimerMetadataCodec.decode(it) }.getOrNull() }
+        ?.takeIf { it.basis == DurationBasis.SEGMENTED }?.segments.orEmpty()
+
     private fun segmented(): Boolean = editingRecord?.timerData?.let {
         runCatching { TimerMetadataCodec.decode(it)?.basis == DurationBasis.SEGMENTED }.getOrDefault(false)
     } == true
@@ -963,13 +1020,14 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
     }
 
     private fun showFieldError(row: FormRowView, messageRes: Int) {
+        BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         row.setError(getString(messageRes))
         row.requestFocus()
     }
 
     private fun showMessage(messageRes: Int) {
         val anchor = view ?: return
-        BabyCareSnackbar.show(anchor, getString(messageRes))
+        BabyCareSnackbar.show(anchor, getString(messageRes), anchorView = binding.actionBar)
     }
 
     private companion object {

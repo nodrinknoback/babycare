@@ -17,7 +17,13 @@ import com.zero.components.base.NightDimmingController
  */
 abstract class TimerPageFragment<VB : ViewBinding> : BaseFragment<VB>() {
 
-    private val nightDimming = NightDimmingController(this)
+    private val nightDimming = NightDimmingController(this, ::captureNightRecreateState)
+
+    /** 调光切换重建 View 前暂存未保存的表单草稿和弹窗状态；子类按需覆盖。 */
+    protected open fun captureNightRecreateState(): Bundle? = null
+
+    /** 取出调光切换重建 View 前暂存的状态（仅消费一次）。 */
+    protected fun consumeNightRecreateState(): Bundle? = nightDimming.consumeRecreateState()
 
     override fun onGetLayoutInflater(savedInstanceState: Bundle?): LayoutInflater =
         nightDimming.wrapInflater(super.onGetLayoutInflater(savedInstanceState))

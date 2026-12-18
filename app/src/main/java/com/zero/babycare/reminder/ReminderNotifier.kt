@@ -1,6 +1,7 @@
 package com.zero.babycare.reminder
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,6 +27,7 @@ import com.zero.babydata.domain.BabyDataHelper.repository
 import com.zero.babydata.entity.BabyInfo
 import com.zero.common.mmkv.MMKVKeys
 import com.zero.common.mmkv.MMKVStore
+import com.zero.common.util.OutsideDisplaySetting
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -178,28 +180,28 @@ object ReminderNotifier {
     private fun notificationTag(babyId: Int) = "$TAG_PREFIX$babyId"
 
     private fun sendFeedingNotification(context: Context, baby: BabyInfo): Boolean {
+        val fallback = context.getAppString(com.zero.babycare.R.string.app_name)
+        val displayName = if (OutsideDisplaySetting.isShowNameEnabled() && baby.name.isNotBlank()) baby.name.trim() else fallback
         return postNotification(
             context = context,
             baby = baby,
             type = ReminderType.FEEDING,
             title = context.getAppString(com.zero.common.R.string.reminder_notification_title),
-            content = context.getAppString(
-                com.zero.common.R.string.reminder_feeding_content,
-                baby.name.ifBlank { context.getAppString(com.zero.babycare.R.string.app_name) }
-            )
+            content = context.getAppString(com.zero.common.R.string.reminder_feeding_content, displayName),
+            publicContent = context.getAppString(com.zero.common.R.string.reminder_feeding_content, fallback)
         )
     }
 
     private fun sendSleepNotification(context: Context, baby: BabyInfo): Boolean {
+        val fallback = context.getAppString(com.zero.babycare.R.string.app_name)
+        val displayName = if (OutsideDisplaySetting.isShowNameEnabled() && baby.name.isNotBlank()) baby.name.trim() else fallback
         return postNotification(
             context = context,
             baby = baby,
             type = ReminderType.SLEEP,
             title = context.getAppString(com.zero.common.R.string.reminder_notification_title),
-            content = context.getAppString(
-                com.zero.common.R.string.reminder_sleep_content,
-                baby.name.ifBlank { context.getAppString(com.zero.babycare.R.string.app_name) }
-            )
+            content = context.getAppString(com.zero.common.R.string.reminder_sleep_content, displayName),
+            publicContent = context.getAppString(com.zero.common.R.string.reminder_sleep_content, fallback)
         )
     }
 
@@ -209,7 +211,8 @@ object ReminderNotifier {
         baby: BabyInfo,
         type: ReminderType,
         title: String,
-        content: String
+        content: String,
+        publicContent: String
     ): Boolean {
         createChannelIfNeeded(context)
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -227,7 +230,7 @@ object ReminderNotifier {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        fun buildNotification(text: String) = NotificationCompat.Builder(context, CHANNEL_ID)
             // 通知小图标由 SystemUI 在 App 主题外加载：用纯白单色的 ic_stat_*，按提醒类别区分。
             .setSmallIcon(
                 when (type) {
@@ -236,13 +239,22 @@ object ReminderNotifier {
                 }
             )
             .setContentTitle(title)
-            .setContentText(content)
+            .setContentText(text)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addAction(startAction(context, baby, type))
-            .addAction(0, context.getAppString(com.zero.babycare.R.string.reminder_action_snooze),
-                ReminderActionReceiver.snoozeIntent(context, baby.babyId, type))
+            .addAction(
+                NotificationCompat.Action.Builder(
+                    0,
+                    context.getAppString(com.zero.babycare.R.string.reminder_action_snooze),
+                    ReminderActionReceiver.snoozeIntent(context, baby.babyId, type)
+                ).setAuthenticationRequired(false).build()
+            )
+        // 锁屏隐藏敏感内容时使用不带宝宝姓名的公开版本，与计时通知保持同一隐私口径。
+        val notification = buildNotification(content)
+            .setPublicVersion(buildNotification(publicContent).build())
             .build()
 
         // 权限在调用前已经显式复核；这里仍捕获系统状态竞态，失败时不更新已提醒来源。
@@ -258,13 +270,17 @@ object ReminderNotifier {
      */
     private fun startAction(context: Context, baby: BabyInfo, type: ReminderType): NotificationCompat.Action =
         when (type) {
-            ReminderType.FEEDING -> NotificationCompat.Action(0,
+            ReminderType.FEEDING -> NotificationCompat.Action.Builder(
+                0,
                 context.getAppString(com.zero.babycare.R.string.action_start_feeding),
-                OutsideEntry.pendingIntent(context, QuickEntry.START_FEEDING, baby.babyId, baby.stableId, fromReminder = true))
-            ReminderType.SLEEP -> NotificationCompat.Action(0,
+                OutsideEntry.pendingIntent(context, QuickEntry.START_FEEDING, baby.babyId, baby.stableId, fromReminder = true)
+            ).setAuthenticationRequired(true).build()
+            ReminderType.SLEEP -> NotificationCompat.Action.Builder(
+                0,
                 context.getAppString(com.zero.common.R.string.timer_action_start_sleep),
                 TimerActionReceiver.pendingIntent(context,
-                    TimerActionRequest(TimerActionRequest.Command.START_SLEEP, baby.babyId, TimerRecordKind.SLEEP)))
+                    TimerActionRequest(TimerActionRequest.Command.START_SLEEP, baby.babyId, TimerRecordKind.SLEEP))
+            ).setAuthenticationRequired(false).build()
         }
 
     private fun createChannelIfNeeded(context: Context) {
@@ -276,6 +292,7 @@ object ReminderNotifier {
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = context.getAppString(com.zero.common.R.string.reminder_channel_description)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         manager.createNotificationChannel(channel)
     }

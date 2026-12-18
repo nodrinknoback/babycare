@@ -29,7 +29,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/content_gap_small"
-            android:maxLines="1"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.BabyCare.Label"
             tools:text="预计小睡" />
     </LinearLayout>
@@ -39,8 +40,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_gap_small"
+        android:ellipsize="end"
         android:fontFeatureSettings="tnum"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textAppearance="@style/TextAppearance.BabyCare.Heading2"
         tools:text="17:32–18:13" />
 

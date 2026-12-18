@@ -71,12 +71,26 @@ object TimerTransitions {
             clockAnchor = if (first.endAt == null) now else metadata.clockAnchor)
     }
 
-    /** 结束时间修改只触及末段；暂停后的确认原值不重算有效总量。 */
+    /** 结束时间修改只触及末段；待核对状态下即使用户未改分钟，确认也会解除 ESTIMATED 标记。 */
     fun editEnd(metadata: TimerMetadata, endAt: Long, now: TimerClockSnapshot): TimerMetadata {
         val last = metadata.segments.lastOrNull() ?: invalid()
-        if (last.endAt == endAt) return metadata
-        valid(endAt >= last.startAt && endAt <= now.wallTimeMs)
-        val replacement = last.copy(endAt = endAt, durationMs = endAt - last.startAt, source = TimerSegmentSource.MANUAL)
+        if (last.endAt == endAt && !metadata.requiresReview && last.source != TimerSegmentSource.ESTIMATED) {
+            return metadata
+        }
+        // 时钟回拨导致末段估算起点晚于当前时间时，允许用户通过显式修改结束时间把末段起点一起收回，避免多段待核对死锁。
+        val previousEnd = metadata.segments.dropLast(1).lastOrNull()?.endAt ?: 0L
+        val resolvedStart = if (last.source == TimerSegmentSource.ESTIMATED && last.startAt > endAt && endAt >= previousEnd) {
+            endAt
+        } else {
+            last.startAt
+        }
+        valid(endAt >= resolvedStart && endAt <= now.wallTimeMs)
+        val replacement = last.copy(
+            startAt = resolvedStart,
+            endAt = endAt,
+            durationMs = endAt - resolvedStart,
+            source = TimerSegmentSource.MANUAL
+        )
         val segments = metadata.segments.dropLast(1) + replacement
         return metadata.copy(segments = segments, clockAnchor = null,
             requiresReview = segments.any { it.source == TimerSegmentSource.ESTIMATED })

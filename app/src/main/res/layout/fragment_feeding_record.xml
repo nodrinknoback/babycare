@@ -72,18 +72,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/content_gap_large" />
 
-            <!-- 未开始时的「补记」：展开开始时间和左右两侧分钟数 -->
-            <Button
-                android:id="@+id/btnBackfill"
-                style="@style/Widget.BabyCare.Button.Plain"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/content_gap_medium"
-                android:text="@string/timer_backfill"
-                android:visibility="gone"
-                tools:visibility="visible" />
-
             <com.zero.components.widget.GroupLayout
                 android:id="@+id/groupBackfill"
                 android:layout_width="match_parent"
@@ -198,6 +186,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </com.zero.components.widget.GroupLayout>
+
+            <!-- 未开始时的「补记」：放在混合奶量行下方，视觉动线顺畅不夹在计时区和奶量之间 -->
+            <Button
+                android:id="@+id/btnBackfill"
+                style="@style/Widget.BabyCare.Button.Plain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/content_gap_medium"
+                android:text="@string/timer_backfill"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
             <!-- 母乳、混合的备注：补记、待保存和编辑时出现 -->
             <com.zero.components.widget.GroupLayout

@@ -23,9 +23,11 @@ import com.zero.common.R
 import com.zero.common.util.DurationText
 import com.zero.common.util.UnitConfig
 import com.zero.common.util.UnitConverter
+import com.zero.components.motion.BabyCareHaptics
 import com.zero.components.widget.BabyCareSnackbar
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Job
+import java.lang.ref.WeakReference
 
 /**
  * 记录写入后的胶囊反馈（docs/ui-guidelines.md「确认与撤销」）：
@@ -36,17 +38,27 @@ import kotlinx.coroutines.Job
  */
 internal object RecordFeedback {
 
-    fun showAdded(activity: Activity, record: StoredRecord) = showUndo(activity,
+    fun showAdded(activity: Activity, record: StoredRecord) = showUndo(
+        activity,
         activity.getString(R.string.record_added_format, RecordLabels.of(activity, record)),
-        RecordUndo.RemoveInserted(record.kind, record.babyId, record.recordId))
+        RecordUndo.RemoveInserted(record.kind, record.babyId, record.recordId),
+        moment = BabyCareHaptics.Moment.CONFIRM
+    )
 
-    fun showDeleted(activity: Activity, undo: RecordUndo.RestoreDeleted) = showUndo(activity,
-        activity.getString(R.string.record_deleted_format, RecordLabels.of(activity, undo.deleted.snapshot)), undo)
+    fun showDeleted(activity: Activity, undo: RecordUndo.RestoreDeleted) = showUndo(
+        activity,
+        activity.getString(R.string.record_deleted_format, RecordLabels.of(activity, undo.deleted.snapshot)),
+        undo,
+        moment = BabyCareHaptics.Moment.REJECT
+    )
 
     /** 「已修改 睡眠 1小时1分 · 撤销」：按改后的内容称呼，撤销时按改前的快照写回。 */
-    fun showEdited(activity: Activity, before: StoredRecord, after: StoredRecord) = showUndo(activity,
+    fun showEdited(activity: Activity, before: StoredRecord, after: StoredRecord) = showUndo(
+        activity,
         activity.getString(R.string.record_updated_format, RecordLabels.of(activity, after)),
-        RecordUndo.RevertEdit(before))
+        RecordUndo.RevertEdit(before),
+        moment = BabyCareHaptics.Moment.CONFIRM
+    )
 
     /**
      * 计时「结束并保存」后：只给「继续计时」，不做删除式撤销（docs/ui-guidelines.md）。
@@ -54,21 +66,28 @@ internal object RecordFeedback {
      */
     fun showTimerSaved(activity: Activity, name: String, durationMs: Long, undo: RecordUndo.ContinueTimer) {
         var watch: Job? = null
+        val activityRef = WeakReference(activity)
         val snackbar = show(activity, activity.getString(R.string.timer_saved_format, name, DurationText.precise(activity, durationMs)),
-            activity.getString(R.string.continue_timing), undo, onDismissed = { watch?.cancel() }) ?: return
+            activity.getString(R.string.continue_timing), undo, moment = BabyCareHaptics.Moment.CONFIRM, onDismissed = {
+                watch?.cancel()
+                // 等「继续计时」提示收起后再引导添加磁贴，避免系统弹窗立即盖住 5 秒继续计时入口。
+                if (undo.kind == TimerRecordKind.FEEDING) {
+                    activityRef.get()?.takeIf { !it.isFinishing && !it.isDestroyed }?.let(FeedingTileService::promptAddOnce)
+                }
+            }) ?: return
         watch = RecordUndoRunner.watchSlot(undo) { snackbar.dismiss() }
-        // 第一次保存喂奶计时后提示一次添加「喂奶计时」磁贴（不在开始计时时问，那多半是半夜）
-        if (undo.kind == TimerRecordKind.FEEDING) FeedingTileService.promptAddOnce(activity)
     }
 
-    private fun showUndo(activity: Activity, message: String, undo: RecordUndo) {
-        show(activity, message, activity.getString(R.string.undo), undo)
+    private fun showUndo(activity: Activity, message: String, undo: RecordUndo, moment: BabyCareHaptics.Moment) {
+        show(activity, message, activity.getString(R.string.undo), undo, moment = moment)
     }
 
     private fun show(activity: Activity, message: String, actionText: String, undo: RecordUndo,
-        onDismissed: (() -> Unit)? = null): Snackbar? {
+        moment: BabyCareHaptics.Moment, onDismissed: (() -> Unit)? = null): Snackbar? {
         val anchor = activity.findViewById<View>(android.R.id.content) ?: return null
+        BabyCareHaptics.perform(anchor, moment)
         return BabyCareSnackbar.show(anchor, message, actionText, onAction = {
+            BabyCareHaptics.perform(anchor, BabyCareHaptics.Moment.REJECT)
             RecordUndoRunner.run(undo) { messageRes ->
                 if (anchor.isAttachedToWindow) BabyCareSnackbar.show(anchor, anchor.context.getString(messageRes))
             }

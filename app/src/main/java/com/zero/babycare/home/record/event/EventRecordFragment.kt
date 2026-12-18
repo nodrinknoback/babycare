@@ -44,6 +44,8 @@ import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareDateTimeSheet
 import com.zero.components.dialog.DateTimeMode
 import com.zero.components.dialog.DialogRestorer
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.FormRowView
 import kotlinx.coroutines.flow.combine
@@ -101,11 +103,14 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
         val target = PageStackNavigator.targetOf(this) as? NavTarget.EventRecord
         editRecordId = target?.editRecordId
         eventType = target?.eventType ?: 0
-        val restored = savedInstanceState?.getBundle(STATE_DRAFT)
+        val stateBundle = savedInstanceState ?: consumeNightRecreateState()
+        val restored = stateBundle?.getBundle(STATE_DRAFT)
         babyId = restored?.getInt(STATE_BABY)?.takeIf { it > 0 } ?: mainVm.getCurrentBabyInfo()?.babyId
         binding.toolbar.showBackButton { handleBack() }
         setupTimer()
         setupForms()
+        BabyCareMotion.attachPressFeedback(binding.btnPrimary)
+        BabyCareMotion.attachPressFeedback(binding.btnSecondary)
         binding.btnPrimary.setOnGuardedClickListener { onPrimary() }
         binding.btnSecondary.setOnGuardedClickListener { onSecondary() }
         binding.btnDestructive.setOnGuardedClickListener {
@@ -113,7 +118,7 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
             if (isEdit) deleteRecord() else confirmDiscardTimer()
         }
         if (restored != null) restoreDraft(restored)
-        dialogs.restore(savedInstanceState) { key, args -> pendingDialog = key to args }
+        dialogs.restore(stateBundle) { key, args -> pendingDialog = key to args }
 
         val baby = babyId
         // 只有 6 种计时活动进这个页面；新建时必须带上活动类型，编辑时类型以记录为准。
@@ -125,6 +130,14 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
         applyType()
         observeData(baby)
         render()
+    }
+
+    override fun captureNightRecreateState(): Bundle? {
+        if (view == null) return null
+        return Bundle().also {
+            it.putBundle(STATE_DRAFT, captureDraft())
+            dialogs.save(it)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -270,13 +283,17 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
     private fun renderActions(snapshot: TimerRecordSnapshot?, ready: Boolean) {
         val save = Action(R.string.save, R.drawable.ic_sym_check)
         val endAndSave = Action(R.string.timer_end_and_save, R.drawable.ic_sym_check)
+        val review = Action(R.string.timer_action_go_review, R.drawable.ic_sym_clock_4)
         val start = Action(R.string.timer_action_start, R.drawable.ic_sym_play)
         val (secondary, primary) = when {
             !ready -> null to null
             isEdit -> null to save.takeIf { editingRecord != null }
-            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_pause, R.drawable.ic_sym_pause) to endAndSave
-            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_resume, R.drawable.ic_sym_play) to endAndSave
-            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to save
+            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_pause, R.drawable.ic_sym_pause) to
+                if (snapshot.metadata.requiresReview) review else endAndSave
+            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_resume, R.drawable.ic_sym_play) to
+                if (snapshot.metadata.requiresReview) review else endAndSave
+            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to
+                if (snapshot.metadata.requiresReview) review else save
             snapshot != null -> null to null
             // 展开补记后主按钮是「保存」，「开始计时」留在次按钮。
             backfillOpen -> start to save
@@ -346,6 +363,7 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
 
     private fun startTimer() {
         val baby = babyId ?: return
+        BabyCareHaptics.perform(binding.btnPrimary, BabyCareHaptics.Moment.CONFIRM)
         val now = System.currentTimeMillis()
         // 补记时写了备注又改成直接开始：备注带进这次计时。
         val note = if (binding.groupNote.isVisible) noteOf() else ""
@@ -506,7 +524,7 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
 
     /** 离开页面或退到后台时，把还没写进计时草稿的备注补写进去（通知上「结束」保存时也带上）。 */
     private fun persistTimerNote() {
-        if (view == null || isEdit || committed || busy()) return
+        if (view == null || isEdit || committed) return
         val snapshot = snapshot() ?: return
         if (snapshot.status == TimerStatus.COMPLETED) return
         val base = snapshot.event ?: return
@@ -570,9 +588,13 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
     private fun onMutationState(state: RecordMutationController.State) {
         render()
         if (state !is RecordMutationController.State.Finished) return
-        // 别的页面实例留下的结果（离开后才写完）照样要消费，否则会挡住之后的保存。
+        // 别的页面实例留下的结果（离开后才写完）照样要消费并展示反馈，但不关闭当前新打开的实例。
         if (state.target.draftId != draftId) {
-            if (vm.mutation.consume(state)) state.errorRes?.let(::showMessage)
+            if (vm.mutation.consume(state)) {
+                val error = state.errorRes
+                if (error != null) showMessage(error)
+                else activity?.let { showOutcomeFeedback(it, state.outcome) }
+            }
             return
         }
         if (!vm.mutation.consume(state)) return
@@ -590,24 +612,24 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
         if (state.outcome != RecordMutationController.Outcome.HeldForCheck) committed = true
         when (val outcome = state.outcome) {
             RecordMutationController.Outcome.HeldForCheck -> binding.eventScroll.smoothScrollTo(0, 0)
-            is RecordMutationController.Outcome.TimerSaved -> {
-                leave()
-                RecordFeedback.showTimerSaved(activity, typeName(), outcome.durationMs,
-                    RecordUndo.ContinueTimer(TimerRecordKind.EVENT, outcome.record.babyId, outcome.record.recordId, eventType))
-            }
-            is RecordMutationController.Outcome.Added -> {
-                leave()
-                RecordFeedback.showAdded(activity, outcome.record)
-            }
-            is RecordMutationController.Outcome.Edited -> {
-                leave()
-                RecordFeedback.showEdited(activity, outcome.before, outcome.after)
-            }
-            is RecordMutationController.Outcome.Deleted -> {
-                leave()
-                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
-            }
             null -> leave()
+            else -> {
+                leave()
+                showOutcomeFeedback(activity, outcome)
+            }
+        }
+    }
+
+    private fun showOutcomeFeedback(activity: android.app.Activity, outcome: RecordMutationController.Outcome?) {
+        when (outcome) {
+            is RecordMutationController.Outcome.TimerSaved -> RecordFeedback.showTimerSaved(
+                activity, typeName(), outcome.durationMs,
+                RecordUndo.ContinueTimer(TimerRecordKind.EVENT, outcome.record.babyId, outcome.record.recordId, eventType)
+            )
+            is RecordMutationController.Outcome.Added -> RecordFeedback.showAdded(activity, outcome.record)
+            is RecordMutationController.Outcome.Edited -> RecordFeedback.showEdited(activity, outcome.before, outcome.after)
+            is RecordMutationController.Outcome.Deleted -> RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
+            RecordMutationController.Outcome.HeldForCheck, null -> Unit
         }
     }
 
@@ -739,13 +761,14 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
     private fun noteOf(): String = binding.rowNote.value?.toString()?.trim().orEmpty()
 
     private fun showFieldError(row: FormRowView, messageRes: Int) {
+        BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         row.setError(getString(messageRes))
         row.requestFocus()
     }
 
     private fun showMessage(messageRes: Int) {
         val anchor = view ?: return
-        BabyCareSnackbar.show(anchor, getString(messageRes))
+        BabyCareSnackbar.show(anchor, getString(messageRes), anchorView = binding.actionBar)
     }
 
     private companion object {

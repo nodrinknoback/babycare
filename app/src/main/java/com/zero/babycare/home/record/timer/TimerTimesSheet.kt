@@ -102,12 +102,16 @@ class TimerTimesSheet : BabyCareSheet() {
                 onConfirm = { spec.callbacks.onEditStart(it) }
             )
         } else {
+            // 时钟回拨导致末段起点晚于现在时，下限退回到前一段结束时间（或无下限），避免区间倒置崩溃与死锁。
+            val lastStart = segments.lastOrNull()?.startAt
+            val safeMin = lastStart?.takeIf { it <= now }
+                ?: segments.dropLast(1).lastOrNull()?.endAt?.takeIf { it <= now }
             BabyCareDateTimeSheet.show(
                 context = requireContext(),
                 title = getString(CommonR.string.endTime),
-                initialTime = snapshot.endAt ?: now,
+                initialTime = (snapshot.endAt ?: now).coerceAtMost(now),
                 mode = DateTimeMode.DAY_CHIP_TIME,
-                minTime = segments.lastOrNull()?.startAt,
+                minTime = safeMin,
                 maxTime = now,
                 onConfirm = { spec.callbacks.onEditEnd(it) }
             )

@@ -1,10 +1,12 @@
 package com.zero.babycare.home.record
 
 import com.blankj.utilcode.util.LogUtils
+import com.blankj.utilcode.util.Utils
 import com.zero.babycare.home.BabyRecordChangeBus
 import com.zero.babydata.domain.*
 import com.zero.babydata.entity.EventRecord
 import com.zero.babydata.entity.FeedingRecord
+import com.zero.babydata.entity.FeedingType
 import com.zero.babydata.entity.SleepRecord
 import com.zero.babydata.room.BabyRepository
 import com.zero.babydata.domain.TimerRecordSnapshot
@@ -72,20 +74,24 @@ internal class PersistentTimerEditor(
     fun stop() = change { repository().timers.stop(it.ref, TimerClock.snapshot()) }
     fun switchPart(part: TimerPart) = change { repository().timers.switchPart(it.ref, part, TimerClock.snapshot()) }
     fun updateFeedingType(type: Int) = change { snapshot ->
-        repository().timers.updateDraft(snapshot.ref, feeding = requireNotNull(snapshot.feeding).copy(feedingType = type))
+        val feeding = requireNotNull(snapshot.feeding)
+        // 从混合切回纯母乳时清空奶量，避免隐藏字段随记录入库。
+        val amount = if (type == FeedingType.MIXED.type) feeding.feedingAmount else null
+        repository().timers.updateDraft(snapshot.ref, feeding = feeding.copy(feedingType = type, feedingAmount = amount))
     }
 
-    /** 计时中填的混合奶量和备注写进计时草稿：离开页面不丢，通知上「结束」时也带上。 */
-    fun updateFeedingInputs(amountMl: Int?, note: String) = change { snapshot ->
-        repository().timers.updateDraft(snapshot.ref,
-            feeding = requireNotNull(snapshot.feeding).copy(feedingAmount = amountMl, note = note))
+    /** 计时中填的混合奶量和备注写进计时草稿：通过互斥锁排队持久化，不因前序计时命令忙碌而被丢弃。 */
+    fun updateFeedingInputs(amountMl: Int?, note: String) = persistDraft { snapshot ->
+        val feeding = requireNotNull(snapshot.feeding)
+        val amount = if (feeding.feedingType == FeedingType.MIXED.type) amountMl else feeding.feedingAmount
+        repository().timers.updateDraft(snapshot.ref, feeding = feeding.copy(feedingAmount = amount, note = note))
     }
     /** 计时中写的睡眠备注写进计时草稿，理由同 [updateFeedingInputs]。 */
-    fun updateSleepNote(note: String) = change { snapshot ->
+    fun updateSleepNote(note: String) = persistDraft { snapshot ->
         repository().timers.updateDraft(snapshot.ref, sleep = requireNotNull(snapshot.sleep).copy(note = note))
     }
     /** 活动计时中写的备注：离开页面时补写进计时草稿，通知上「结束」保存时也带上。 */
-    fun updateEventNote(note: String) = change { snapshot ->
+    fun updateEventNote(note: String) = persistDraft { snapshot ->
         repository().timers.updateDraft(snapshot.ref, event = requireNotNull(snapshot.event).copy(note = note))
     }
     fun discard() {
@@ -116,18 +122,49 @@ internal class PersistentTimerEditor(
         command { action(snapshot) }
     }
 
+    /**
+     * 后台补写草稿（如页面 onStop 同步备注/奶量）：排队等待锁内最新快照再写，
+     * 避免被正在进行的暂停/换侧命令拦截丢弃，且用锁内最新 revision 防止 STALE_REVISION。
+     */
+    private fun persistDraft(action: suspend (TimerRecordSnapshot) -> TimerRecordSnapshot) {
+        val expectedSession = mutableState.value.snapshot?.ref?.sessionId ?: return
+        val token = generation
+        scope.launch {
+            mutex.withLock {
+                val current = mutableState.value.snapshot
+                if (current == null || current.ref.sessionId != expectedSession ||
+                    current.status == com.zero.babydata.domain.TimerStatus.COMPLETED
+                ) return@withLock
+                try {
+                    val result = withContext(Dispatchers.IO) { action(current) }
+                    if (generation == token) {
+                        mutableState.value = mutableState.value.copy(snapshot = result)
+                    }
+                    notifyChanged(result.ref.babyId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    LogUtils.w("计时草稿同步失败：${failure.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
     private fun command(action: suspend () -> TimerRecordSnapshot?) {
         if (mutableState.value.busy) return
         val token = generation
         val before = mutableState.value
-        before.babyId?.let(::notifyChanged)
         mutableState.value = before.copy(busy = true, errorRes = null)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock {
                 try {
-                    val result = withContext(Dispatchers.IO) { action() }
-                    if (generation == token) mutableState.value = before.copy(snapshot = result)
-                    before.babyId?.let(::notifyChanged)
+                    val result = withContext(Dispatchers.IO) {
+                        // 极早期冷启动可能早于 Application 异步时钟初始化，写入前兜底读一次 bootCount。
+                        TimerClock.ensureInitialized(Utils.getApp())
+                        action()
+                    }
+                    if (generation == token) mutableState.value = before.copy(snapshot = result, busy = false, errorRes = null)
+                    (result?.ref?.babyId ?: before.babyId)?.let(::notifyChanged)
                     LogUtils.i("计时状态已保存：${result?.status?.name ?: "已放弃"}")
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: Exception) {
@@ -158,7 +195,10 @@ internal class PersistentTimerEditor(
         val token = generation
         val snapshot = mutableState.value.snapshot ?: return@withLock null
         checkIdentity(snapshot, expectedSessionId)
-        val stopped = withContext(Dispatchers.IO) { repository().timers.stop(snapshot.ref, TimerClock.snapshot()) }
+        val stopped = withContext(Dispatchers.IO) {
+            TimerClock.ensureInitialized(Utils.getApp())
+            repository().timers.stop(snapshot.ref, TimerClock.snapshot())
+        }
         if (token == generation) mutableState.value = mutableState.value.copy(snapshot = stopped, busy = false)
         notifyChanged(stopped.ref.babyId)
         stopped

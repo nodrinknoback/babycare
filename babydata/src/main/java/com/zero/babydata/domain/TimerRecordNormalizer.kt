@@ -79,8 +79,15 @@ internal object TimerRecordNormalizer {
             metadata = TimerMetadata(basis = DurationBasis.MANUAL_INTERVAL)
         }
         if (metadata.basis == DurationBasis.SEGMENTED && json == originalJson) {
-            metadata = TimerTransitions.editStart(metadata, start, now)
-            metadata = TimerTransitions.editEnd(metadata, end, now)
+            // 单段已完成记录往后整体平移（新开始 > 旧结束）时需先扩结束时间，再移开始时间，避免误判起点越过旧终点。
+            val firstEnd = metadata.segments.firstOrNull()?.endAt
+            metadata = if (metadata.segments.size == 1 && firstEnd != null && start > firstEnd) {
+                val movedEnd = TimerTransitions.editEnd(metadata, end, now)
+                TimerTransitions.editStart(movedEnd, start, now)
+            } else {
+                val movedStart = TimerTransitions.editStart(metadata, start, now)
+                TimerTransitions.editEnd(movedStart, end, now)
+            }
         }
         return metadata
     }

@@ -19,6 +19,8 @@ import com.zero.common.R as CommonR
 import com.zero.common.ext.getThemeColor
 import com.zero.common.util.DurationText
 import com.zero.common.util.TimerClock
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.CategoryIconView
 import com.zero.components.widget.TimerRingView
 
@@ -91,9 +93,20 @@ class TimerSectionView @JvmOverloads constructor(
         binding.timerReviewBanner.setOnClickListener { click { onReviewClick() } }
         binding.btnTimerStartAt.setOnClickListener { click { onStartAtClick() } }
         binding.btnTimerAdjustEnd.setOnClickListener { click { onAdjustEndClick() } }
-        left.root.setOnClickListener { click { onSideClick(TimerPart.LEFT) } }
-        right.root.setOnClickListener { click { onSideClick(TimerPart.RIGHT) } }
+        left.root.setOnClickListener {
+            click {
+                BabyCareHaptics.perform(left.root, if (snapshot == null) BabyCareHaptics.Moment.CONFIRM else BabyCareHaptics.Moment.SEGMENT_TICK)
+                onSideClick(TimerPart.LEFT)
+            }
+        }
+        right.root.setOnClickListener {
+            click {
+                BabyCareHaptics.perform(right.root, if (snapshot == null) BabyCareHaptics.Moment.CONFIRM else BabyCareHaptics.Moment.SEGMENT_TICK)
+                onSideClick(TimerPart.RIGHT)
+            }
+        }
         listOf(left.root, right.root).forEach { side ->
+            BabyCareMotion.attachPressFeedback(side)
             ViewCompat.setAccessibilityDelegate(side, object : AccessibilityDelegateCompat() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -112,6 +125,7 @@ class TimerSectionView @JvmOverloads constructor(
         this.snapshot = snapshot
         this.interactive = interactive
         val state = ringState(snapshot)
+        binding.timerRing.requiresReview = snapshot?.metadata?.requiresReview == true
         binding.timerRing.setState(state, elapsed(snapshot))
         binding.timerReviewBanner.visibility = if (snapshot?.metadata?.requiresReview == true) View.VISIBLE else View.GONE
 

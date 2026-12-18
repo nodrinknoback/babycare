@@ -22,6 +22,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -51,10 +53,12 @@ internal class OtherRecordsController(
 
     private val channel = Channel<Result>(Channel.BUFFERED)
     val results: Flow<Result> = channel.receiveAsFlow()
-    private var job: Job? = null
+    private var openJob: Job? = null
+    // 写库操作（保存 / 删除）按锁串行执行，避免面板已收起后因前序读写尚未结束而静默丢单。
+    private val writeMutex = Mutex()
 
     /** 打开面板前读一次：常用 4 项按近 30 天次数排序，里程碑取第一次达成的日期。 */
-    fun openSheet(babyId: Int) = run(R.string.data_load_failed) {
+    fun openSheet(babyId: Int) = runOpen(R.string.data_load_failed) {
         val end = now()
         val counts = repository().getEventRecordsBetween(babyId, end - OtherRecordsCatalog.FREQUENT_WINDOW_MS, end)
             .groupingBy { it.type }.eachCount()
@@ -74,7 +78,7 @@ internal class OtherRecordsController(
             channel.trySend(Result.OpenTimer(type))
             return
         }
-        run(R.string.data_load_failed) {
+        runOpen(R.string.data_load_failed) {
             val previous = repository().getLatestEventRecordsByType(babyId, type, 1).firstOrNull()
             Result.OpenForm(EventFormSheet.Form.create(type, presetTime = null, previous = previous))
         }
@@ -86,14 +90,14 @@ internal class OtherRecordsController(
     }
 
     /** 时间轴点瞬时事件：读出整行再打开小表单的编辑态。 */
-    fun openEdit(recordId: Int) = run(R.string.data_load_failed) {
+    fun openEdit(recordId: Int) = runOpen(R.string.data_load_failed) {
         val record = repository().getEventRecordById(recordId)
             ?: throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
         Result.OpenForm(EventFormSheet.Form.edit(record))
     }
 
     /** eventId 为 0 是新增（「已记录 … · 撤销」），否则是修改（「已修改 … · 撤销」）。 */
-    fun save(babyId: Int, record: EventRecord) = run(R.string.save_failed) {
+    fun save(babyId: Int, record: EventRecord) = runWrite(R.string.save_failed) {
         if (record.eventId == 0) {
             Result.Added(quickRecords.addEvent(record.copy(babyId = babyId)))
         } else {
@@ -105,7 +109,7 @@ internal class OtherRecordsController(
     }
 
     /** 删除不弹确认，靠「已删除 … · 撤销」挽回。 */
-    fun delete(record: EventRecord) = run(R.string.record_delete_failed) {
+    fun delete(record: EventRecord) = runWrite(R.string.record_delete_failed) {
         val deleted = repository().deleteRecordForUndo(TimerRecordKind.EVENT, record.eventId, record.babyId)
             ?: throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
         notifyChanged(record.babyId)
@@ -113,16 +117,17 @@ internal class OtherRecordsController(
     }
 
     /** 统计页时间线长按「删除」：喂奶、睡眠、事件都走这里，同样靠「已删除 … · 撤销」挽回。 */
-    fun deleteRecord(kind: TimerRecordKind, recordId: Int, babyId: Int) = run(R.string.record_delete_failed) {
+    fun deleteRecord(kind: TimerRecordKind, recordId: Int, babyId: Int) = runWrite(R.string.record_delete_failed) {
         val deleted = repository().deleteRecordForUndo(kind, recordId, babyId)
             ?: throw RecordWriteException(RecordWriteFailure.RECORD_DELETED)
         notifyChanged(babyId)
         Result.Deleted(deleted)
     }
 
-    private fun run(@StringRes failureRes: Int, action: suspend () -> Result) {
-        if (job?.isActive == true) return
-        job = scope.launch {
+    /** 打开面板 / 表单的只读查询：重复连点时忽略，避免弹出两层面板。 */
+    private fun runOpen(@StringRes failureRes: Int, action: suspend () -> Result) {
+        if (openJob?.isActive == true) return
+        openJob = scope.launch {
             val result = try {
                 withContext(Dispatchers.IO) { action() }
             } catch (cancelled: CancellationException) {
@@ -132,6 +137,23 @@ internal class OtherRecordsController(
                 Result.Failed(failureRes)
             }
             channel.send(result)
+        }
+    }
+
+    /** 写入与删除：串行排队，确保用户已确认的提交一定落库并返回反馈。 */
+    private fun runWrite(@StringRes failureRes: Int, action: suspend () -> Result) {
+        scope.launch {
+            writeMutex.withLock {
+                val result = try {
+                    withContext(Dispatchers.IO) { action() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    FailureLog.warning(FailureLog.QUICK_RECORD) { failure.javaClass.simpleName }
+                    Result.Failed(failureRes)
+                }
+                channel.send(result)
+            }
         }
     }
 

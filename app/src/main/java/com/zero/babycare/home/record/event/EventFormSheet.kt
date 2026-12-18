@@ -47,6 +47,7 @@ import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.dialog.BabyCareSheet
 import com.zero.components.dialog.ChoiceOption
 import com.zero.components.dialog.DateTimeMode
+import com.zero.components.motion.BabyCareHaptics
 import com.zero.components.widget.FormRowView
 import com.zero.common.R as CommonR
 
@@ -590,11 +591,22 @@ class EventFormSheet : BabyCareSheet() {
         val original = form.original
         val extra: EventExtraData? = when {
             EventType.isDiaper(type) -> diaperData(original)
-            type == EventType.HEALTH_TEMPERATURE -> TemperatureData(
-                numberInput?.number(text(Field.VALUE)) ?: return fail(Field.VALUE, CommonR.string.temperature_value_required),
-                location)
-            EventType.isGrowth(type) ->
-                numberInput?.growth(text(Field.VALUE)) ?: return fail(Field.VALUE, CommonR.string.event_value_required)
+            type == EventType.HEALTH_TEMPERATURE -> {
+                val value = numberInput?.number(text(Field.VALUE))
+                    ?: return fail(Field.VALUE, CommonR.string.temperature_value_required)
+                if (value !in MIN_TEMPERATURE_C..MAX_TEMPERATURE_C) {
+                    return fail(Field.VALUE, CommonR.string.measurement_value_invalid)
+                }
+                TemperatureData(value, location)
+            }
+            EventType.isGrowth(type) -> {
+                val growth = numberInput?.growth(text(Field.VALUE))
+                    ?: return fail(Field.VALUE, CommonR.string.event_value_required)
+                if (!isValidGrowthMeasurement(type, growth)) {
+                    return fail(Field.VALUE, CommonR.string.measurement_value_invalid)
+                }
+                growth
+            }
             type == EventType.HEALTH_MEDICINE -> MedicineData(
                 text(Field.NAME).ifEmpty { return fail(Field.NAME, CommonR.string.medicine_name_hint) },
                 text(Field.DOSAGE).ifEmpty { null }, medicineUnit)
@@ -636,6 +648,7 @@ class EventFormSheet : BabyCareSheet() {
 
     private fun fail(field: Field, messageRes: Int): EventRecord? {
         val row = rows[field] ?: return null
+        BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         if (binding?.groupMore?.let { row.parent === it } == true && !moreOpen) {
             moreOpen = true
             renderMore()
@@ -643,6 +656,20 @@ class EventFormSheet : BabyCareSheet() {
         row.setError(getString(messageRes))
         focus(row)
         return null
+    }
+
+    /** 校验成长测量值处于合理生理范围，防止 0 或极端误输入污染成长曲线纵轴与 WHO 百分位。 */
+    private fun isValidGrowthMeasurement(eventType: Int, data: GrowthData): Boolean {
+        if (!data.value.isFinite() || data.value <= 0.0) return false
+        return when (eventType) {
+            EventType.GROWTH_WEIGHT ->
+                UnitConverter.weightToDisplay(data.value, data.unit, UnitConfig.WEIGHT_UNIT_KG) in MIN_WEIGHT_KG..MAX_WEIGHT_KG
+            EventType.GROWTH_HEIGHT ->
+                UnitConverter.heightToDisplay(data.value, data.unit, UnitConfig.HEIGHT_UNIT_CM) in MIN_HEIGHT_CM..MAX_HEIGHT_CM
+            EventType.GROWTH_HEAD ->
+                UnitConverter.heightToDisplay(data.value, data.unit, UnitConfig.HEIGHT_UNIT_CM) in MIN_HEAD_CM..MAX_HEAD_CM
+            else -> true
+        }
     }
 
     private fun hasEditableExtra(type: Int): Boolean =
@@ -721,6 +748,14 @@ class EventFormSheet : BabyCareSheet() {
         private const val PICK_UNIT = "unit"
 
         private const val TEMPERATURE_UNIT = "celsius"
+        private const val MIN_TEMPERATURE_C = 30.0
+        private const val MAX_TEMPERATURE_C = 45.0
+        private const val MIN_WEIGHT_KG = 0.2
+        private const val MAX_WEIGHT_KG = 60.0
+        private const val MIN_HEIGHT_CM = 20.0
+        private const val MAX_HEIGHT_CM = 180.0
+        private const val MIN_HEAD_CM = 15.0
+        private const val MAX_HEAD_CM = 80.0
         private const val MAX_NUMBER = 6
         private const val MAX_NAME = 50
         private const val MAX_TEXT = 200

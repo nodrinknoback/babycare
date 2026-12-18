@@ -1,5 +1,6 @@
 package com.zero.babycare.home.record
 
+import com.blankj.utilcode.util.Utils
 import com.zero.babycare.home.BabyRecordChangeBus
 import com.zero.babydata.domain.BabyDataHelper
 import com.zero.babydata.domain.TimerCalculations
@@ -148,16 +149,20 @@ internal class QuickTimerCommands(
             ?.takeIf { sessionId == null || it.ref.sessionId == sessionId }
     }
 
-    /** 与记录页保存前的时间校验一致：起止都有、不在未来、结束晚于开始。 */
+    /** 与记录页保存前的时间校验一致：起止都有、不在未来（含 1 秒校时容差）、结束晚于开始。 */
     private fun hasValidTimes(snapshot: TimerRecordSnapshot): Boolean {
-        val now = System.currentTimeMillis()
+        val allowedNow = System.currentTimeMillis() + CLOCK_TOLERANCE_MS
         val end = snapshot.endAt ?: return false
-        return snapshot.startAt in 1..now && end <= now && end > snapshot.startAt
+        return snapshot.startAt in 1..allowedNow && end <= allowedNow && end > snapshot.startAt
     }
 
     private suspend fun command(babyId: Int, action: suspend () -> Outcome): Outcome = mutex.withLock {
         val outcome = try {
-            withContext(Dispatchers.IO) { action() }
+            withContext(Dispatchers.IO) {
+                // 后台入口（通知按钮、小组件、磁贴）进程刚拉起时确保计时基准时钟已初始化。
+                TimerClock.ensureInitialized(Utils.getApp())
+                action()
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -172,5 +177,6 @@ internal class QuickTimerCommands(
     internal companion object {
         /** 喂奶超过 2 小时多半是忘了结束，交给记录页确认（与记录页的长时长确认同一阈值）；计时通知按它显示「去核对」 */
         const val MAX_QUICK_FEEDING_MS = 120L * 60L * 1000L
+        private const val CLOCK_TOLERANCE_MS = 1_000L
     }
 }

@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Date
 import java.time.Instant
@@ -78,7 +80,8 @@ class DashboardViewModel : BaseViewModel() {
 
     private val quickTimer = QuickTimerCommands()
     private val quickRecords = QuickRecordCommands()
-    private var commandJob: Job? = null
+    private val commandMutex = Mutex()
+    private var timerCommandJob: Job? = null
 
     /** 「其他记录」面板、小表单和尿布补充详情：结果由页面收集后弹面板或显示胶囊提示。 */
     internal val otherRecords = OtherRecordsController(viewModelScope, quickRecords = quickRecords)
@@ -174,41 +177,44 @@ class DashboardViewModel : BaseViewModel() {
             createdAt = System.currentTimeMillis()))
     }
 
-    /** 瞬时新增：提交中再点被忽略（防连点的第二道锁），保存后给「已记录 … · 撤销」。 */
+    /** 瞬时新增（尿布、配方奶面板已确认提交）：按锁串行执行，不因前序任务未结束而静默丢弃用户输入。 */
     private fun runAdd(action: suspend (babyId: Int) -> StoredRecord) {
         val babyId = currentBaby?.babyId ?: return
-        if (commandJob?.isActive == true) return
-        commandJob = viewModelScope.launch {
-            val event = try {
-                Event.Added(action(babyId))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                Event.Failed(com.zero.common.R.string.save_failed)
+        viewModelScope.launch {
+            commandMutex.withLock {
+                val event = try {
+                    Event.Added(action(babyId))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Event.Failed(com.zero.common.R.string.save_failed)
+                }
+                _events.send(event)
             }
-            _events.send(event)
         }
     }
 
-    /** 提交中只执行一次，半夜连点不会产生重复记录；结果经 BabyRecordChangeBus 刷新首页。 */
+    /** 计时开始 / 结束按钮：提交中忽略连点，半夜双击不会产生重复记录；结果经 BabyRecordChangeBus 刷新首页。 */
     private fun runCommand(openOnStart: TimerRecordKind? = null, action: suspend (babyId: Int) -> QuickTimerCommands.Outcome) {
         val babyId = currentBaby?.babyId ?: return
-        if (commandJob?.isActive == true) return
-        commandJob = viewModelScope.launch {
-            val event = try {
-                when (val outcome = action(babyId)) {
-                    is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType,
-                        outcome.durationMs, outcome.babyId, outcome.recordId)
-                    is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
-                    QuickTimerCommands.Outcome.Started -> openOnStart?.let(Event::OpenTimer)
-                    QuickTimerCommands.Outcome.Changed, QuickTimerCommands.Outcome.Gone -> null
+        if (timerCommandJob?.isActive == true) return
+        timerCommandJob = viewModelScope.launch {
+            commandMutex.withLock {
+                val event = try {
+                    when (val outcome = action(babyId)) {
+                        is QuickTimerCommands.Outcome.Saved -> Event.Saved(outcome.kind, outcome.feedingType,
+                            outcome.durationMs, outcome.babyId, outcome.recordId)
+                        is QuickTimerCommands.Outcome.NeedsPage -> Event.OpenTimer(outcome.kind)
+                        QuickTimerCommands.Outcome.Started -> openOnStart?.let(Event::OpenTimer)
+                        QuickTimerCommands.Outcome.Changed, QuickTimerCommands.Outcome.Gone -> null
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Event.Failed(com.zero.common.R.string.save_failed)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                Event.Failed(com.zero.common.R.string.save_failed)
+                event?.let { _events.send(it) }
             }
-            event?.let { _events.send(it) }
         }
     }
 

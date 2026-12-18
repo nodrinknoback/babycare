@@ -37,6 +37,8 @@ import com.zero.components.dialog.BabyCareAlertDialog
 import com.zero.components.dialog.BabyCareDateTimeSheet
 import com.zero.components.dialog.DateTimeMode
 import com.zero.components.dialog.DialogRestorer
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.CategoryIconView
 import com.zero.components.widget.FormRowView
@@ -97,12 +99,15 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
         binding.actionBar.applyNavigationBarOrImeMargin()
         val target = PageStackNavigator.targetOf(this) as? NavTarget.SleepRecord
         editRecordId = target?.editRecordId
-        val restored = savedInstanceState?.getBundle(STATE_DRAFT)
+        val stateBundle = savedInstanceState ?: consumeNightRecreateState()
+        val restored = stateBundle?.getBundle(STATE_DRAFT)
         babyId = restored?.getInt(STATE_BABY)?.takeIf { it > 0 } ?: mainVm.getCurrentBabyInfo()?.babyId
         binding.toolbar.title = getString(R.string.sleeping)
         binding.toolbar.showBackButton { handleBack() }
         setupTimer()
         setupForms()
+        BabyCareMotion.attachPressFeedback(binding.btnPrimary)
+        BabyCareMotion.attachPressFeedback(binding.btnSecondary)
         binding.btnPrimary.setOnGuardedClickListener { onPrimary() }
         binding.btnSecondary.setOnGuardedClickListener { onSecondary() }
         binding.btnDestructive.setOnGuardedClickListener {
@@ -110,7 +115,7 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
             if (isEdit) deleteRecord() else confirmDiscardTimer()
         }
         if (restored != null) restoreDraft(restored)
-        dialogs.restore(savedInstanceState) { key, args -> pendingDialog = key to args }
+        dialogs.restore(stateBundle) { key, args -> pendingDialog = key to args }
 
         val baby = babyId
         if (baby == null) {
@@ -119,6 +124,14 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
         }
         observeData(baby)
         render()
+    }
+
+    override fun captureNightRecreateState(): Bundle? {
+        if (view == null) return null
+        return Bundle().also {
+            it.putBundle(STATE_DRAFT, captureDraft())
+            dialogs.save(it)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -263,13 +276,17 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
     private fun renderActions(snapshot: TimerRecordSnapshot?, ready: Boolean) {
         val save = Action(R.string.save, R.drawable.ic_sym_check)
         val wake = Action(R.string.timer_sleep_finish, R.drawable.ic_sym_sun)
+        val review = Action(R.string.timer_action_go_review, R.drawable.ic_sym_clock_4)
         val start = Action(R.string.timer_action_start_sleep, R.drawable.ic_sym_moon)
         val (secondary, primary) = when {
             !ready -> null to null
             isEdit -> null to save.takeIf { editingRecord != null }
-            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_sleep_awake, R.drawable.ic_sym_pause) to wake
-            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_sleep_again, R.drawable.ic_sym_moon) to wake
-            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to save
+            snapshot?.status == TimerStatus.RUNNING -> Action(R.string.timer_sleep_awake, R.drawable.ic_sym_pause) to
+                if (snapshot.metadata.requiresReview) review else wake
+            snapshot?.status == TimerStatus.PAUSED -> Action(R.string.timer_sleep_again, R.drawable.ic_sym_moon) to
+                if (snapshot.metadata.requiresReview) review else wake
+            snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to
+                if (snapshot.metadata.requiresReview) review else save
             snapshot != null -> null to null
             // 展开补记后主按钮是「保存」，「开始睡觉」留在次按钮。
             backfillOpen -> start to save
@@ -329,7 +346,8 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
 
     /** 分段明细：睡着、醒着交替，一段一行；进行中的最后一段写到「现在」，不逐秒刷新。 */
     private fun renderSegments(metadata: TimerMetadata, status: TimerStatus?) {
-        val context = requireContext()
+        // 使用容器自带的 Context，保证深夜调光重建为夜间主题时动态添加的行也沿用深色配色。
+        val context = binding.groupSegments.context
         val asleep = getString(AppR.string.dashboard_state_asleep)
         val awake = getString(AppR.string.dashboard_state_awake)
         fun range(start: Long, end: Long?): String = getString(R.string.time_range_format, RecordTimeText.short(context, start),
@@ -386,6 +404,7 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
 
     private fun startSleep() {
         val baby = babyId ?: return
+        BabyCareHaptics.perform(binding.btnPrimary, BabyCareHaptics.Moment.CONFIRM)
         val now = System.currentTimeMillis()
         // 补记时写了备注又改成直接开始：备注带进这次计时。
         val note = if (binding.groupNote.isVisible) noteOf() else ""
@@ -544,7 +563,7 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
 
     /** 离开页面或退到后台时，把还没写进计时草稿的备注补写进去（通知上「醒了」保存时也带上）。 */
     private fun persistTimerNote() {
-        if (view == null || isEdit || committed || busy()) return
+        if (view == null || isEdit || committed) return
         val snapshot = snapshot() ?: return
         if (snapshot.status == TimerStatus.COMPLETED) return
         val base = snapshot.sleep ?: return
@@ -604,9 +623,13 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
     private fun onMutationState(state: RecordMutationController.State) {
         render()
         if (state !is RecordMutationController.State.Finished) return
-        // 别的页面实例留下的结果（离开后才写完）照样要消费，否则会挡住之后的保存。
+        // 别的页面实例留下的结果（离开后才写完）照样要消费并给出胶囊反馈，但不关闭当前新打开的实例。
         if (state.target.draftId != draftId) {
-            if (vm.mutation.consume(state)) state.errorRes?.let(::showMessage)
+            if (vm.mutation.consume(state)) {
+                val error = state.errorRes
+                if (error != null) showMessage(error)
+                else activity?.let { showOutcomeFeedback(it, state.outcome) }
+            }
             return
         }
         if (!vm.mutation.consume(state)) return
@@ -624,24 +647,24 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
         if (state.outcome != RecordMutationController.Outcome.HeldForCheck) committed = true
         when (val outcome = state.outcome) {
             RecordMutationController.Outcome.HeldForCheck -> binding.sleepScroll.smoothScrollTo(0, 0)
-            is RecordMutationController.Outcome.TimerSaved -> {
-                leave()
-                RecordFeedback.showTimerSaved(activity, getString(R.string.sleeping), outcome.durationMs,
-                    RecordUndo.ContinueTimer(TimerRecordKind.SLEEP, outcome.record.babyId, outcome.record.recordId))
-            }
-            is RecordMutationController.Outcome.Added -> {
-                leave()
-                RecordFeedback.showAdded(activity, outcome.record)
-            }
-            is RecordMutationController.Outcome.Edited -> {
-                leave()
-                RecordFeedback.showEdited(activity, outcome.before, outcome.after)
-            }
-            is RecordMutationController.Outcome.Deleted -> {
-                leave()
-                RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
-            }
             null -> leave()
+            else -> {
+                leave()
+                showOutcomeFeedback(activity, outcome)
+            }
+        }
+    }
+
+    private fun showOutcomeFeedback(activity: android.app.Activity, outcome: RecordMutationController.Outcome?) {
+        when (outcome) {
+            is RecordMutationController.Outcome.TimerSaved -> RecordFeedback.showTimerSaved(
+                activity, getString(R.string.sleeping), outcome.durationMs,
+                RecordUndo.ContinueTimer(TimerRecordKind.SLEEP, outcome.record.babyId, outcome.record.recordId)
+            )
+            is RecordMutationController.Outcome.Added -> RecordFeedback.showAdded(activity, outcome.record)
+            is RecordMutationController.Outcome.Edited -> RecordFeedback.showEdited(activity, outcome.before, outcome.after)
+            is RecordMutationController.Outcome.Deleted -> RecordFeedback.showDeleted(activity, RecordUndo.RestoreDeleted(outcome.deleted))
+            RecordMutationController.Outcome.HeldForCheck, null -> Unit
         }
     }
 
@@ -774,13 +797,14 @@ class SleepRecordFragment : TimerPageFragment<FragmentSleepRecordBinding>(), Bac
     private fun noteOf(): String = binding.rowNote.value?.toString()?.trim().orEmpty()
 
     private fun showFieldError(row: FormRowView, messageRes: Int) {
+        BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         row.setError(getString(messageRes))
         row.requestFocus()
     }
 
     private fun showMessage(messageRes: Int) {
         val anchor = view ?: return
-        BabyCareSnackbar.show(anchor, getString(messageRes))
+        BabyCareSnackbar.show(anchor, getString(messageRes), anchorView = binding.actionBar)
     }
 
     private companion object {

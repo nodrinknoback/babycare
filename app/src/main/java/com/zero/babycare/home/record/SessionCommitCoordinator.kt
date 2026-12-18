@@ -142,18 +142,22 @@ internal class SessionCommitCoordinator(
 
     /** 表单语法由输入控件提示；跨字段与时间约束在任务边界统一校验。 */
     private fun validateTime(start: Long, end: Long, unmeasured: Boolean) {
-        val now = System.currentTimeMillis()
+        // 允许 1 秒以内的 NTP 校时微幅偏差，与 TimerTransitions 的时钟漂移容差保持一致。
+        val allowedNow = System.currentTimeMillis() + CLOCK_TOLERANCE_MS
         fun invalid(message: Int, field: RecordMutationController.Field): Nothing =
             throw RecordMutationController.ValidationFailure(message, field)
         if (start <= 0L) invalid(R.string.start_time_required, RecordMutationController.Field.START)
-        if (start > now) invalid(R.string.time_cannot_be_future, RecordMutationController.Field.START)
+        if (start > allowedNow) invalid(R.string.time_cannot_be_future, RecordMutationController.Field.START)
         if (unmeasured) return
         if (end <= 0L) invalid(R.string.end_time_required, RecordMutationController.Field.END)
-        if (end > now) invalid(R.string.time_cannot_be_future, RecordMutationController.Field.END)
+        if (end > allowedNow) invalid(R.string.time_cannot_be_future, RecordMutationController.Field.END)
         if (end <= start) invalid(R.string.end_time_must_after_start, RecordMutationController.Field.END)
     }
 
-    private companion object { const val MAX_FEEDING_DURATION_MS = 120L * 60L * 1000L }
+    private companion object {
+        const val MAX_FEEDING_DURATION_MS = 120L * 60L * 1000L
+        const val CLOCK_TOLERANCE_MS = 1_000L
+    }
 
     data class Recovery(
         val target: RecordMutationController.Target,

@@ -47,6 +47,8 @@ object TimerNotifications {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
+    // 保护已划掉会话集合的读改写原子性，避免 restore / markDismissed 与 render 并发覆盖。
+    private val dismissedLock = Any()
     private val refreshes = MutableStateFlow(0)
     @Volatile private var started = false
 
@@ -95,10 +97,13 @@ object TimerNotifications {
     /** 首页「在通知栏显示」：恢复这个宝宝被划掉的计时通知。 */
     fun restore(babyId: Int) {
         val prefix = "$babyId/"
-        val dismissed = loadDismissed()
-        if (dismissed.none { it.startsWith(prefix) }) return
-        saveDismissed(dismissed.filterNotTo(mutableSetOf()) { it.startsWith(prefix) })
-        refresh()
+        val changed = synchronized(dismissedLock) {
+            val dismissed = loadDismissed()
+            if (dismissed.none { it.startsWith(prefix) }) return@synchronized false
+            saveDismissed(dismissed.filterNotTo(mutableSetOf()) { it.startsWith(prefix) })
+            true
+        }
+        if (changed) refresh()
     }
 
     fun consumeMultiBabyHint() {
@@ -107,7 +112,9 @@ object TimerNotifications {
     }
 
     internal fun markDismissed(babyId: Int, sessionId: String) {
-        saveDismissed(loadDismissed() + entry(babyId, sessionId))
+        synchronized(dismissedLock) {
+            saveDismissed(loadDismissed() + entry(babyId, sessionId))
+        }
         refresh()
     }
 
@@ -132,9 +139,12 @@ object TimerNotifications {
         TimerClock.ensureInitialized(context)
         // 会话结束（保存、放弃、宝宝被删）后清掉划掉记录，下次计时照常显示。
         val live = timers.mapTo(mutableSetOf()) { entry(it.ref.babyId, it.ref.sessionId) }
-        val stored = loadDismissed()
-        val dismissed = stored.filterTo(mutableSetOf()) { it in live }
-        if (dismissed != stored) saveDismissed(dismissed)
+        val dismissed = synchronized(dismissedLock) {
+            val stored = loadDismissed()
+            val active = stored.filterTo(mutableSetOf()) { it in live }
+            if (active != stored) saveDismissed(active)
+            active
+        }
 
         val canShow = OutsideDisplaySetting.isLiveTimerEnabled() && TimerNotifier.canPost(context)
         val showName = OutsideDisplaySetting.isShowNameEnabled()

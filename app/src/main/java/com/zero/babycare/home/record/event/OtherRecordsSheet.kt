@@ -19,6 +19,7 @@ import com.zero.babycare.databinding.SheetOtherRecordsBinding
 import com.zero.babycare.home.record.RecordTimeText
 import com.zero.common.ext.setOnGuardedClickListener
 import com.zero.components.dialog.BabyCareSheet
+import com.zero.components.motion.BabyCareMotion
 import com.zero.common.R as CommonR
 
 /**
@@ -53,6 +54,11 @@ class OtherRecordsSheet : BabyCareSheet() {
     private var onPick: ((Int) -> Unit)? = null
 
     override val detent: Detent get() = Detent.LARGE
+
+    override val groupedSurface: Boolean get() = true
+
+    /** 半展略抬高到 58%，让「常用」和整组「健康（含症状）」完整落在导航栏上方，下一组标题自然露头提示可上拉。 */
+    override val halfExpandedRatio: Float get() = 0.58f
 
     override fun hasContent(): Boolean = data != null && onPick != null
 
@@ -101,6 +107,7 @@ class OtherRecordsSheet : BabyCareSheet() {
                 info.className = Button::class.java.name
             }
         })
+        BabyCareMotion.attachPressFeedback(item.root)
         item.root.setOnGuardedClickListener {
             val pick = onPick ?: return@setOnGuardedClickListener
             dismiss()

@@ -63,8 +63,10 @@ internal object DashboardDurationMapper {
             )
         }
 
+        // 运行中的计时以已落库的 requiresReview 为准（与活动计时、通知一致）；
+        // 重启或时钟同步期间不提前拦截为待核对，避免首页隐藏结束按钮。
         fun OngoingSession.state(): DashboardData.OngoingState = when {
-            displayMetadata()?.requiresReview == true -> DashboardData.OngoingState.NEEDS_REVIEW
+            snapshot?.metadata?.requiresReview == true -> DashboardData.OngoingState.NEEDS_REVIEW
             status == SessionStatus.RUNNING -> DashboardData.OngoingState.RUNNING
             status == SessionStatus.PAUSED -> DashboardData.OngoingState.PAUSED
             else -> DashboardData.OngoingState.STOPPED

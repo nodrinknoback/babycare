@@ -51,6 +51,8 @@ import com.zero.components.base.applyNavigationBarPadding
 import com.zero.components.dialog.BabyCareActionSheet
 import com.zero.components.dialog.DialogRestorer
 import com.zero.components.dialog.SheetAction
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.CategoryIconView
 import java.time.LocalDate
@@ -107,6 +109,7 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         setupRecentRows()
         binding.statusBody.setOnClickListener { openStatusRecord() }
         // 开始 / 结束计时 500ms 防连点：半夜双击时第二下会落在刚翻转出的「醒了」「结束」上，记下一条 0 秒的记录
+        BabyCareMotion.attachPressFeedback(binding.btnStatusAction)
         binding.btnStatusAction.setOnGuardedClickListener { onStatusAction() }
         binding.btnShowInNotification.setOnClickListener { vm.showTimerNotifications() }
         binding.btnFirstFeeding.setOnClickListener { mainVm.navigateTo(NavTarget.FeedingRecord()) }
@@ -172,6 +175,10 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     override fun onDestroyView() {
         dialogs.dismiss()
         binding.chStatusTimer.stop()
+        // 停止并发计时横条里的 Chronometer，避免销毁视图后定时器继续空跑。
+        for (i in 0 until binding.timerBars.childCount) {
+            (binding.timerBars.getChildAt(i).tag as? ItemDashboardTimerBarBinding)?.chTimerValue?.stop()
+        }
         super.onDestroyView()
     }
 
@@ -327,19 +334,25 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
 
     private fun onStatusAction() {
         when (val action = status?.action ?: return) {
-            Action.StartSleep -> vm.startSleep()
-            is Action.Finish -> vm.finishTimer(action.kind.recordKind())
+            Action.StartSleep -> {
+                BabyCareHaptics.perform(binding.btnStatusAction, BabyCareHaptics.Moment.CONFIRM)
+                vm.startSleep()
+            }
+            is Action.Finish -> {
+                BabyCareHaptics.perform(binding.btnStatusAction, BabyCareHaptics.Moment.CONFIRM)
+                vm.finishTimer(action.kind.recordKind())
+            }
             is Action.GoSave -> openTimer(action.kind, null)
             is Action.GoReview -> openTimer(action.kind, null)
         }
     }
 
-    /** 点状态卡主体进对应记录页：计时中回到计时，醒着补记睡眠，还没有记录时先记喂奶。 */
+    /** 点状态卡主体进对应记录页：计时中回到计时，醒着补记睡眠，只记过喂奶时回喂奶页，还没有记录时先记喂奶。 */
     private fun openStatusRecord() {
         when (val headline = status?.headline ?: return) {
             is Headline.Timing -> openTimer(headline.kind, null)
-            is Headline.Awake, is Headline.SinceFeeding -> mainVm.navigateTo(NavTarget.SleepRecord())
-            Headline.Empty -> mainVm.navigateTo(NavTarget.FeedingRecord())
+            is Headline.Awake -> mainVm.navigateTo(NavTarget.SleepRecord())
+            is Headline.SinceFeeding, Headline.Empty -> mainVm.navigateTo(NavTarget.FeedingRecord())
         }
     }
 
@@ -417,7 +430,21 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
                 bindPredictionColumn(binding.predictSecond, items[1])
             }
         }
-        // 预测带作为一个读屏焦点：逐项读名称、区间和倒计时，点按动作是「查看预测依据」。
+        // 预测带作为一个读屏焦点：有预测时屏蔽内部子节点并声明点击动作；空/待积累态不注册无效点击动作。
+        if (items.isNotEmpty()) {
+            binding.predictionColumns.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            binding.predictionSingle.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            ViewCompat.replaceAccessibilityAction(
+                binding.predictionBand,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                getString(R.string.dashboard_prediction_details)
+            ) { _, _ -> showPredictionSheet(); true }
+        } else {
+            ViewCompat.removeAccessibilityAction(
+                binding.predictionBand,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK.id
+            )
+        }
         binding.predictionBand.contentDescription = items.joinToString("；") {
             listOf(getString(predictionLabel(it.kind)), rangeText(it), countdownText(it.countdown)).joinToString("，")
         }.ifEmpty { null }
@@ -484,14 +511,24 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         val data = state.data
         val noRecord = getString(R.string.dashboard_no_record_yet)
         with(binding.rowFeeding) {
-            bindSince(tvRecordSince, data.lastFeedingEndTime, state.nowMillis)
+            val ongoingState = data.ongoingFeedingState
+            if (ongoingState != null) {
+                tvRecordSince.isVisible = true
+                tvRecordSince.text = stateText(ongoingState)
+            } else {
+                bindSince(tvRecordSince, data.lastFeedingEndTime, state.nowMillis)
+            }
             val count = getString(CommonR.string.today_count, data.feedingCount)
             tvRecordSummary.text = when {
-                data.lastFeedingEndTime == null && data.feedingCount == 0 && data.ongoingFeedingState == null -> noRecord
+                data.lastFeedingEndTime == null && data.feedingCount == 0 && ongoingState == null -> noRecord
+                // 仅有一条尚未保存的进行中喂奶时，不出现「今日 0 次 · 5分」的矛盾表述。
+                data.feedingCount == 0 && ongoingState != null ->
+                    if (data.displayFeedingMinutes > 0L) getString(CommonR.string.timer_total_format, compactDuration(data.displayFeedingMinutes))
+                    else count
                 // 当天有瓶喂时显示奶量，否则显示喂奶总时长。
                 data.hasBottleToday -> dotPair(count, feedingAmountText(data.todayMilkMl))
                 // 总时长不足 1 分钟（或只有辅食这类不计时的记录）只写次数，不写「0分」
-                data.displayFeedingMinutes == 0L -> count
+                data.displayFeedingMinutes == 0L || data.feedingCount == 0 -> count
                 else -> dotPair(count, compactDuration(data.displayFeedingMinutes))
             }
         }
@@ -526,10 +563,12 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         mainVm.consumeQuickEntry()
         val top = mainVm.navStack.value.top
         when (pending.entry) {
-            QuickEntry.START_FEEDING -> if (top !is NavTarget.FeedingRecord) startFeedingFromOutside(state.data)
+            // 仅当栈顶已经是「新建/实时计时」页时跳过；若正在编辑历史记录仍允许响应外部「开始」入口。
+            QuickEntry.START_FEEDING ->
+                if (top !is NavTarget.FeedingRecord || top.editRecordId != null) startFeedingFromOutside(state.data)
             QuickEntry.RECORD_DIAPER -> showDiaperSheet(null)
             QuickEntry.START_SLEEP -> when {
-                top is NavTarget.SleepRecord -> Unit
+                top is NavTarget.SleepRecord && top.editRecordId == null -> Unit
                 state.data.ongoingSleepState != null -> openTimer(Kind.SLEEP, null)
                 else -> vm.startSleep(openPage = isHidden)
             }

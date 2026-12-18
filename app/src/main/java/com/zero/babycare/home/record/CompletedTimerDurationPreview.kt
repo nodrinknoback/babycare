@@ -32,10 +32,19 @@ internal object CompletedTimerDurationPreview {
             ?: return Result.failure(IllegalArgumentException("计时明细无效"))
         if (metadata.basis != DurationBasis.SEGMENTED) return null
         return runCatching {
-            val adjustedStart = try { TimerTransitions.editStart(metadata, startAt, now) }
-                catch (error: TimerOperationException) { throw InvalidRange(true, error) }
-            try { TimerTransitions.editEnd(adjustedStart, endAt, now) }
-                catch (error: TimerOperationException) { throw InvalidRange(false, error) }
+            val firstEnd = metadata.segments.firstOrNull()?.endAt
+            if (metadata.segments.size == 1 && firstEnd != null && startAt > firstEnd) {
+                // 单段计时整体向后平移时，先调整结束时间再调整开始时间，与 TimerRecordNormalizer 保持一致。
+                val adjustedEnd = try { TimerTransitions.editEnd(metadata, endAt, now) }
+                    catch (error: TimerOperationException) { throw InvalidRange(false, error) }
+                try { TimerTransitions.editStart(adjustedEnd, startAt, now) }
+                    catch (error: TimerOperationException) { throw InvalidRange(true, error) }
+            } else {
+                val adjustedStart = try { TimerTransitions.editStart(metadata, startAt, now) }
+                    catch (error: TimerOperationException) { throw InvalidRange(true, error) }
+                try { TimerTransitions.editEnd(adjustedStart, endAt, now) }
+                    catch (error: TimerOperationException) { throw InvalidRange(false, error) }
+            }
         }
     }
 }

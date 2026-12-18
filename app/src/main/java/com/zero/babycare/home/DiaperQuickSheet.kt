@@ -2,6 +2,7 @@ package com.zero.babycare.home
 
 import android.content.Context
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +24,8 @@ import com.zero.components.dialog.BabyCareDateTimeSheet
 import com.zero.components.dialog.BabyCareDialogHandle
 import com.zero.components.dialog.BabyCareSheet
 import com.zero.components.dialog.DateTimeMode
+import com.zero.components.motion.BabyCareHaptics
+import com.zero.components.motion.BabyCareMotion
 import com.zero.components.widget.CategoryIconView
 import com.zero.common.R as CommonR
 import com.zero.components.R as ComponentsR
@@ -48,6 +51,8 @@ class DiaperQuickSheet : BabyCareSheet() {
     private var reopenPicker = false
     private var binding: SheetDiaperQuickBinding? = null
 
+    override val groupedSurface: Boolean get() = true
+
     override fun hasContent(): Boolean = spec != null
 
     override fun onCreateSheetView(inflater: LayoutInflater, container: ViewGroup): View {
@@ -69,12 +74,13 @@ class DiaperQuickSheet : BabyCareSheet() {
     /** 四个按钮排成 2 × 2（方案概念稿）：按钮够大、「上次 11分钟前」不会在词中间折行。 */
     private fun buildTiles(container: LinearLayout, spec: Spec) {
         val gap = resources.getDimensionPixelSize(CommonR.dimen.content_gap_medium)
+        val anyHint = DIAPER_TYPES.any { spec.lastTimes[it] != null }
         DIAPER_TYPES.chunked(COLUMNS).forEachIndexed { rowIndex, types ->
             val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
             container.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (rowIndex > 0) topMargin = gap })
             types.forEachIndexed { column, type ->
-                val tile = createTile(row, type, spec)
+                val tile = createTile(row, type, spec, alignToTop = anyHint)
                 row.addView(tile)
                 // 同一行等高：没有「上次」的按钮（从没记过）不比旁边矮一截。
                 tile.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -85,18 +91,31 @@ class DiaperQuickSheet : BabyCareSheet() {
         }
     }
 
-    private fun createTile(parent: ViewGroup, type: Int, spec: Spec): View {
+    private fun createTile(parent: ViewGroup, type: Int, spec: Spec, alignToTop: Boolean): View {
         val context = parent.context
         val subtype = requireNotNull(EventSubtype.fromType(type))
         val tile = LayoutInflater.from(context).inflate(ComponentsR.layout.item_babycare_action_tile, parent, false)
+        // 有任一格显示「上次」时四格统一顶部对齐并保留副文占位，避免无副文的「干净」图标基线偏低。
+        if (alignToTop && tile is LinearLayout) {
+            tile.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        }
         val label = getString(if (type == EventType.DIAPER_DRY) CommonR.string.diaper_quick_dry else subtype.nameResId)
         tile.findViewById<TextView>(ComponentsR.id.action_label).text = label
         val hint = spec.lastTimes[type]?.let {
             getString(CommonR.string.diaper_last_format, DateUtils.getTimeDifference(context, it))
         }
         tile.findViewById<TextView>(ComponentsR.id.action_hint).apply {
-            text = hint
-            visibility = if (hint == null) View.GONE else View.VISIBLE
+            if (hint != null) {
+                text = hint
+                visibility = View.VISIBLE
+            } else if (alignToTop) {
+                text = "\u00A0"
+                visibility = View.INVISIBLE
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            } else {
+                text = null
+                visibility = View.GONE
+            }
         }
         tile.findViewById<CategoryIconView>(ComponentsR.id.action_icon).apply {
             visibility = View.VISIBLE
@@ -113,13 +132,16 @@ class DiaperQuickSheet : BabyCareSheet() {
         // 长按的读屏动作写成「补充详情」，TalkBack 用户不必猜长按做什么。
         ViewCompat.replaceAccessibilityAction(tile, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
             detailsLabel, null)
+        BabyCareMotion.attachPressFeedback(tile)
         tile.setOnGuardedClickListener {
+            BabyCareHaptics.perform(tile, BabyCareHaptics.Moment.CONFIRM)
             // 先关面板再保存：保存后的胶囊提示出现在首页，不会被面板挡住。
             val time = spec.time
             dismiss()
             spec.onRecord(type, time)
         }
         tile.setOnLongClickListener {
+            BabyCareHaptics.perform(tile, BabyCareHaptics.Moment.LONG_PRESS)
             val time = spec.time
             dismiss()
             spec.onDetails(type, time)
