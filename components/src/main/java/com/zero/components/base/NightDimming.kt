@@ -138,21 +138,16 @@ object NightDimming {
 
     /**
      * 调光时的窗口亮度。只在手动亮度时降到当前的 60%：自动亮度已经按暗环境调低，强行设值可能反而更亮；
-     * 部分 API 29+ 厂商设备使用 1023/4095 扩展量程，系统隐藏资源读不到时按常见量程回退。
+     * 读到的亮度超出系统报告的量程（个别厂商改过量程）时同样不覆盖：真实量程可能是 2047、8191 等，
+     * 按猜的量程折算会把页面调得比原来还亮。
      */
     internal fun dimmedBrightness(context: Context): Float? {
         val resolver = context.contentResolver
         val mode = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         if (mode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) return null
         val current = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, -1)
-        if (current <= 0) return null
-        val configuredMax = brightnessSettingMax()
-        val max = when {
-            current <= configuredMax -> configuredMax
-            current <= 1023 -> 1023
-            current <= 4095 -> 4095
-            else -> return null
-        }
+        val max = brightnessSettingMax()
+        if (current <= 0 || current > max) return null
         return (current.toFloat() / max * BRIGHTNESS_FACTOR).coerceAtLeast(MIN_BRIGHTNESS)
     }
 
