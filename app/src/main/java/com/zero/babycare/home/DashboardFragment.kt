@@ -554,7 +554,8 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
     /**
      * 小组件、快捷方式、磁贴和提醒按钮交给首页的动作：等首页内容按那个宝宝加载好再执行，执行一次就清掉。
      * 首页可能被别的页面盖着（同一个宝宝时页面栈不动）：面板照样弹在最上面，要看结果的动作会打开对应页面。
-     * 喂奶页 / 睡眠页已经在最上面时不再入栈第二个，也不在它下面开始计时，页面里没保存的输入保持原样。
+     * 喂奶页 / 睡眠页不叠两层：栈顶已是新建或计时页时什么都不做，页面里没保存的输入保持原样；
+     * 栈顶是同类的编辑页时先关掉它再开始（见 [leaveSameKindEditPage]）。
      */
     private fun runPendingQuickEntry() {
         val pending = mainVm.pendingQuickEntry.value ?: return
@@ -563,17 +564,32 @@ class DashboardFragment : BaseFragment<FragmentDashboardBinding>() {
         mainVm.consumeQuickEntry()
         val top = mainVm.navStack.value.top
         when (pending.entry) {
-            // 仅当栈顶已经是「新建/实时计时」页时跳过；若正在编辑历史记录仍允许响应外部「开始」入口。
-            QuickEntry.START_FEEDING ->
-                if (top !is NavTarget.FeedingRecord || top.editRecordId != null) startFeedingFromOutside(state.data)
+            QuickEntry.START_FEEDING -> when {
+                top is NavTarget.FeedingRecord && top.editRecordId == null -> Unit
+                top is NavTarget.FeedingRecord && !leaveSameKindEditPage() -> Unit
+                else -> startFeedingFromOutside(state.data)
+            }
             QuickEntry.RECORD_DIAPER -> showDiaperSheet(null)
             QuickEntry.START_SLEEP -> when {
                 top is NavTarget.SleepRecord && top.editRecordId == null -> Unit
+                top is NavTarget.SleepRecord && !leaveSameKindEditPage() -> Unit
                 state.data.ongoingSleepState != null -> openTimer(Kind.SLEEP, null)
                 else -> vm.startSleep(openPage = isHidden)
             }
             else -> Unit
         }
+    }
+
+    /**
+     * 喂奶页、睡眠页共用 Activity 级的 ViewModel，同类页面叠两层时，上层的保存结果会先被下层编辑页消费，
+     * 上层保存后关不掉。所以先关掉栈顶的同类编辑页；它有没保存的修改时交给它确认（「放弃这次修改？」），
+     * 这次入口不再继续，返回 false。
+     */
+    private fun leaveSameKindEditPage(): Boolean {
+        val host = activity as? MainActivity ?: return false
+        if (host.askTopPageToConfirmLeaving()) return false
+        mainVm.navigateBack()
+        return true
     }
 
     /**

@@ -268,10 +268,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     /**
-     * 常驻侧栏一直能点（侧滑抽屉只在首页能拉出，没有这个问题）：当前页面有没保存的修改时，
-     * 先交给它确认（「放弃这次修改？」），这一下不切换。返回 true 表示页面拦下了。
+     * 不经过返回键就要离开当前页面时（常驻侧栏切换、App 外入口关掉同类编辑页）：页面有没保存的修改时，
+     * 先交给它确认（「放弃这次修改？」），这一下不继续。返回 true 表示页面拦下了。
+     * 侧滑抽屉只在首页能拉出，不需要这一步。
      */
-    private fun askTopPageToConfirmLeaving(): Boolean {
+    fun askTopPageToConfirmLeaving(): Boolean {
         val top = navigator.topFragment
         if (top !is BackPressHandler || !top.interceptsSystemBack()) return false
         top.onSystemBackPressed()

@@ -159,6 +159,12 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
         super.onDestroyView()
     }
 
+    /** 被盖住期间没处理的保存结果，重新露出时补处理一次，免得一直挂着挡住之后的保存。 */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && view != null) onMutationState(vm.mutation.state.value)
+    }
+
     // ---------------------------------------------------------------- 初始化
 
     private fun setupTimer() {
@@ -588,6 +594,8 @@ class EventRecordFragment : TimerPageFragment<FragmentEventRecordBinding>(), Bac
     private fun onMutationState(state: RecordMutationController.State) {
         render()
         if (state !is RecordMutationController.State.Finished) return
+        // 被别的页面盖住时不处理：这时调用 leave() 会把盖在上面的页面退掉，结果留到重新露出时再处理。
+        if (isHidden) return
         // 别的页面实例留下的结果（离开后才写完）照样要消费并展示反馈，但不关闭当前新打开的实例。
         if (state.target.draftId != draftId) {
             if (vm.mutation.consume(state)) {
