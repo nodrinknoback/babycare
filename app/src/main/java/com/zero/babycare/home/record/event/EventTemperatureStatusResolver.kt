@@ -1,7 +1,6 @@
 package com.zero.babycare.home.record.event
 
 import androidx.annotation.ColorRes
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zero.babydata.entity.TemperatureData
 import com.zero.common.R
@@ -36,31 +35,26 @@ object EventTemperatureStatusResolver {
 enum class EventTemperatureStatus(
     @param:StringRes val labelResId: Int,
     @param:ColorRes val colorResId: Int,
-    @param:DrawableRes val iconResId: Int,
     @param:StringRes val warningResId: Int?
 ) {
     LowTemperature(
         labelResId = R.string.temperature_low,
         colorResId = R.color.status_warning,
-        iconResId = R.drawable.ic_info_circle,
         warningResId = R.string.temperature_low_warning
     ),
     Normal(
         labelResId = R.string.temperature_normal,
         colorResId = R.color.text_secondary,
-        iconResId = R.drawable.ic_check,
         warningResId = null
     ),
     LowFever(
         labelResId = R.string.temperature_low_fever,
         colorResId = R.color.status_warning,
-        iconResId = R.drawable.ic_info_circle,
         warningResId = R.string.temperature_warning
     ),
     HighFever(
         labelResId = R.string.temperature_high_fever,
         colorResId = R.color.status_danger,
-        iconResId = R.drawable.ic_alert_triangle,
         warningResId = R.string.temperature_danger
     )
 }
