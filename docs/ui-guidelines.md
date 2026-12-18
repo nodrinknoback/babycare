@@ -90,8 +90,8 @@ MDC 1.14 是引擎，外观来自 `Widget.BabyCare.*` 和 `components` 的控件
 - 旋转、分屏和窗口尺寸变化都会重建页面，弹窗不能因此消失。由 ViewModel 状态驱动的弹窗（备份导入确认、失败说明、欢迎页恢复）本来就会重放；其余页面级面板和提示框用 `DialogRestorer`：弹出时 `show(key) { … }`，`onSaveInstanceState` 里 `save`，initView 里 `restore` 按 key 重新弹出（需要先有数据的，等内容渲染或表单恢复后再弹），`onDestroyView` 里 `dismiss`。只记仍在显示的弹窗，选完立即重建的面板（主题色、深色模式）不会再弹出；面板里再打开的下一层用 `argsProvider` 写进参数（如调光时段面板里的时间面板）。页面不要在 `onPause` 里关页面级弹窗：旋转时 `onPause` 早于保存状态。
 - 面板高度：`Detent.FIT` 按内容高度；`Detent.LARGE` 先停半屏、可上拉到全高，长内容放在面板内的 NestedScrollView 里滚动。
 - 面板里有滚轮、可滚列表等需要竖向拖动的内容时，用 `protectFromSheetDrag(view)` 包起来，手指在上面时面板不跟着下拉，只能拖抓手和顶栏关闭。
-- 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。
-- 二到四个互斥动作、点一下就执行（如「从哪一侧开始」）用 `BabyCareActionSheet.show(context, title, actions, columns, onSelected)`：分组面板（`groupedSurface = true`）上的圆角卡片方块，可带类别图标和一行提示（如「上次」），点按即关闭并执行，没有「确定」。要先选再确认的设置项仍用选项面板。
+- 单选用 `BabyCareChoiceSheet.show(context, title, options, selectedValue, onSelected)`：分组列表式选项、行尾打勾、标签靠起始边。默认先选再点「确定」；选了马上能看到效果的设置（主题色、深色模式、统计的作息起点）传 `instantSelect = true`，不显示「确定」，点选即生效并收起。选项可带色块圆点：`ChoiceOption.swatchColor` 画单色，再给 `secondarySwatchColor` 就画对半双色（「跟随性别」的海蓝 / 玫瑰）；带色块时分隔线从文字处开始。
+- 二到四个互斥动作、点一下就执行（如「从哪一侧开始」）用 `BabyCareActionSheet.show(context, title, actions, columns, onSelected)`：分组面板（`groupedSurface = true`）上的圆角卡片方块，可带类别图标和一行提示（如「上次」），点按即关闭并执行，没有「确定」。有当前值的设置项用选项面板，它能在行尾标出当前选中项。
 - 整页阅读的长文本（隐私政策、开源许可）用 `BabyCareTextSheet.show(context, title, body)`：抓手 + 标题 + 可滚动正文，先停半屏、上拉全高，不用提示框。
 - 时间用 `BabyCareDateTimeSheet.show(context, title, initialTime, mode, minTime, maxTime, …)`。记录时间默认 `DateTimeMode.DAY_CHIP_TIME`（今天、昨天等日期 chip + 时、分两列滚轮）；只选时间用 `TIME`。结束时间用 `minTime` 限制不早于开始，不在确认后再报错。
 - 列表条目的长按菜单用 `BabyCareActionMenu.show(anchor, items)`：贴着条目靠行尾弹出一列动作（「编辑」「删除」，删除用 `destructive = true` 红字），放不下时翻到条目上方，带长按触感；它是一次性的，旋转后不恢复，页面在 `onDestroyView` 里调用返回值的 `dismiss()`。不用整页对话框或 `ListPopupWindow`。
@@ -298,7 +298,7 @@ adb shell am start -n com.zero.babycare/.debug.ComponentShowcaseActivity --es ov
 ### 设置、资料与备份
 
 - 设置是大标题页，五组：外观（主题色、深色模式、语言、深夜护眼调光开关与调光时段，组下说明调光只作用于计时页）、锁屏与通知（锁屏实时计时、通知和小组件显示名字、记录提醒）、记录（单位）、数据（备份与恢复，副标题写上次导出时间）、关于（隐私政策、开源许可、版本）。全 App 只有这里一个提醒开关。
-- 主题色和深色模式用选项面板；值真的变化才重建，重建前截图、新界面盖上截图再淡出（`ThemeSwitchTransition`），页面栈随 SavedStateHandle 恢复，回来仍停在设置页。深色设置在 `App.onCreate` 生效（`DarkModeSetting`）：Android 12 起交给 `UiModeManager.setApplicationNightMode`，启动画面也按它上色；更低版本用 `AppCompatDelegate.setDefaultNightMode`。
+- 主题色和深色模式用点选即生效的选项面板（`instantSelect`）；值真的变化才重建，重建前截图、新界面盖上截图再淡出（`ThemeSwitchTransition`），页面栈随 SavedStateHandle 恢复，回来仍停在设置页。深色设置在 `App.onCreate` 生效（`DarkModeSetting`）：Android 12 起交给 `UiModeManager.setApplicationNightMode`，启动画面也按它上色；更低版本用 `AppCompatDelegate.setDefaultNightMode`。
 - 单位和调光时段这类「改了就生效」的设置用无「确定」的面板：单位面板三行分段控件；调光时段面板是「开始」「结束」两行（点开只选时间）加 3 个预设 chip（20:00–07:00、21:00–06:00、全天），起止相同就是全天。
 - 「通知和小组件显示名字」默认关：关着时 App 外只写「喂奶计时」这类标题；锁屏实时计时默认开。
 - 设置、资料、备份的行完整显示标题、说明和当前值，不按固定行数省略；窄窗或大字号时尾部值与开关换到下一行，空值不占行。

@@ -353,6 +353,8 @@ BabyCare 的产品理念是不可改变且具有最高优先级的基础：记�
 | 页面底 `colorBackground` | #F2F2F7 | #000000 | 白卡对页面底 1.12:1，分区靠底色差、留白和组标题 |
 | 卡片 `colorSurface` | #FFFFFF | #1C1C1E | 卡片、分组列表、面板、提示框 |
 | 填充 `colorFill` | #E9E9EE | #2C2C2E | 分段轨道、进度槽、圆形图标按钮、未选中 chip |
+| 分组面板底 `colorSheetGroupedBackground` | #F2F2F7 | #1C1C1E | 里面放卡片的面板（其他记录、一键尿布、动作面板）的底：浅色同页面底，深色抬到卡片色，压在纯黑页面上也分得开 |
+| 分组面板卡片 `colorSheetGroupedSurface` | #FFFFFF | #2C2C2E | 这类面板里的卡片和方块：浅色同卡片，深色再亮一档，和面板底拉开层次 |
 | 分隔线 `colorSeparator` | #D9D9DE | #38383A | 0.5dp 细线，只作装饰，不承担控件边界 |
 | 控件描边 `colorControlBorder` | #8E8E93 | #7C7C82 | 需要边界的控件（未选中的单选圈、输入框），3.3 / 4.1:1 |
 | 主文字 `colorTextPrimary` | #1C1C1E | #F5F5F7 | 17.0 / 15.6:1 |
@@ -445,7 +447,7 @@ BabyCare 的产品理念是不可改变且具有最高优先级的基础：记�
 | 位置 | 浅色 | 深色 | 实现 |
 |---|---|---|---|
 | 顶栏（滚动后） | 卡片色 88%，下缘 16dp 渐隐，不画分隔线 | #1C1C1E 88%，同样渐隐 | `BaseToolbar` 大标题模式 |
-| 底部面板 | 不透明白卡，背后压暗 24% | 不透明深卡，压暗 45% | `BabyCareSheet`，`scrim_sheet` |
+| 底部面板 | 不透明白卡（分组面板用页面底色，里面放白卡），背后压暗 24% | 不透明深卡，压暗 45% | `BabyCareSheet`，`scrim_sheet`；分组面板 `groupedSurface = true` |
 | 提示框 | 不透明，背后压暗 28% | 不透明，压暗 48% | `BabyCareAlertDialog`，`scrim_alert` |
 
 ## Shapes
@@ -510,8 +512,8 @@ MDC 只当引擎，外观都在 `common` 的 `Widget.BabyCare.*` 样式和 `comp
 | 状态标签 | 填充色胶囊 + 二级文字，只写状态（如「计时中」），不用主题色或类别色 | `Widget.BabyCare.Tag` |
 | 头像 | 圆底一个字：中日韩名字取最后一个字，其他取首字母；底色按宝宝性别取主题色；还没有名字时是中性灰底宝宝图标 | `AvatarView` |
 | 底部面板 | 抓手、「取消 · 标题 · 确定」顶栏、顶部 28dp 圆角、底色铺到导航栏后面；两档高度；手指在滚轮或列表上时不响应下拉 | `BabyCareSheet` |
-| 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾 | `BabyCareChoiceSheet` |
-| 动作面板 | 2–4 个填充色圆角方块，点按即执行，可带类别图标和一行提示 | `BabyCareActionSheet` |
+| 选项面板 | 分组列表式单选，标签靠起始边，选中行尾打勾；选了马上能看到效果的设置点选即生效、不显示「确定」；选项可带单色或对半双色色块 | `BabyCareChoiceSheet` |
+| 动作面板 | 分组面板上 2–4 个圆角卡片方块，点按即执行，可带类别图标和一行提示 | `BabyCareActionSheet` |
 | 日期时间面板 | 日期 chip + 时、分两列滚轮；另有只选时间等模式 | `BabyCareDateTimeSheet` |
 | 长文本面板 | 抓手 + 居中标题 + 可滚动正文，先半屏、上拉全高；隐私政策、开源许可 | `BabyCareTextSheet` |
 | 提示框 | 只用于不可逆操作；标题左对齐，按钮全宽上下排列，破坏性按钮红字 | `BabyCareAlertDialog` |
