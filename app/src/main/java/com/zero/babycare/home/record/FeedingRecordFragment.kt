@@ -247,13 +247,7 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
                     if (row === binding.rowEditLeft || row === binding.rowEditRight) renderEditTotal()
                 }
             }
-        binding.rowMixedAmount.onChanged = {
-            if (!programmatic) {
-                markDirty()
-                // 未开始混合喂养时调大奶量立刻露出底部「保存」，支持仅记瓶喂奶量或继续开始计时。
-                if (!isEdit && snapshot() == null) renderActions(null, currentType(null), vm.timerLoaded.value)
-            }
-        }
+        binding.rowMixedAmount.onChanged = { if (!programmatic) markDirty() }
         with(binding.formulaForm) {
             setSurface(FormulaFormView.Surface.PAGE)
             setSaveButtonVisible(false)
@@ -369,7 +363,6 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         val save = Action(R.string.save, R.drawable.ic_sym_check)
         val endAndSave = Action(R.string.timer_end_and_save, R.drawable.ic_sym_check)
         val review = Action(R.string.timer_action_go_review, R.drawable.ic_sym_clock_4)
-        val canSaveMixedMilk = type == FeedingType.MIXED && (binding.rowMixedAmount.amountMl() ?: 0) > 0
         val (secondary, primary) = when {
             !ready -> null to null
             isEdit -> null to save.takeIf { editingRecord != null }
@@ -380,7 +373,8 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
             snapshot?.status == TimerStatus.STOPPED -> Action(R.string.timer_adjust_time, null) to
                 if (snapshot.metadata.requiresReview) review else save
             snapshot != null -> null to null
-            type.isTimed() -> null to save.takeIf { backfillOpen || canSaveMixedMilk }
+            // 母乳、混合要计时：没开始计时只能展开「补记」填时长后保存，只记奶量的瓶喂走配方奶。
+            type.isTimed() -> null to save.takeIf { backfillOpen }
             else -> null to save
         }
         binding.actionBar.isVisible = primary != null || secondary != null
@@ -707,29 +701,14 @@ class FeedingRecordFragment : TimerPageFragment<FragmentFeedingRecordBinding>(),
         if (amount != base.feedingAmount || note != base.note) vm.timer.updateFeedingInputs(amount, note)
     }
 
-    /** 补记：开始时间 + 左右分钟，结束 = 开始 + 两侧之和；混合模式只填了奶量时允许直接按瞬时记录保存。 */
+    /** 补记：开始时间 + 左右分钟，结束 = 开始 + 两侧之和；混合的奶量没填或为 0 时留空，不记 0。 */
     private fun saveBackfill() {
         val baby = babyId ?: return
-        val left = if (backfillOpen) minutesOf(binding.rowBackfillLeft) else 0
-        val right = if (backfillOpen) minutesOf(binding.rowBackfillRight) else 0
+        val left = minutesOf(binding.rowBackfillLeft)
+        val right = minutesOf(binding.rowBackfillRight)
         val mixedAmount = binding.rowMixedAmount.amountMl()?.takeIf { selectedType == FeedingType.MIXED && it > 0 }
         val now = System.currentTimeMillis()
         if (left + right <= 0) {
-            if (mixedAmount != null) {
-                val start = backfillStart ?: now
-                vm.save(FeedingRecord(
-                    babyId = baby,
-                    feedingType = FeedingType.MIXED.type,
-                    feedingStart = start,
-                    feedingEnd = 0L,
-                    feedingDuration = 0L,
-                    feedingAmount = mixedAmount,
-                    note = if (backfillOpen) noteOf(binding.rowTimedNote) else "",
-                    timerData = TimerMetadataCodec.encode(TimerMetadata(basis = DurationBasis.UNMEASURED)),
-                    createdAt = now
-                ), target(baby))
-                return
-            }
             showFieldError(binding.rowBackfillLeft, R.string.breast_minutes_required)
             return
         }
