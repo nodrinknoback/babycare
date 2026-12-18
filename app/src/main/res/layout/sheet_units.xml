@@ -18,21 +18,21 @@
         android:text="@string/settings_units"
         android:textAppearance="@style/TextAppearance.BabyCare.Heading2" />
 
-    <LinearLayout
+    <!-- 大字号或窄屏下使用 AdaptiveTrailingLayout 自动改为上下排列，避免标签与分段控件互相挤压 -->
+    <com.zero.components.widget.AdaptiveTrailingLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_gap_large"
-        android:gravity="center_vertical"
         android:minHeight="@dimen/list_row_min_height"
-        android:orientation="horizontal"
         android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingEnd="@dimen/page_horizontal_padding">
+        android:paddingTop="@dimen/content_gap_small"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:paddingBottom="@dimen/content_gap_small">
 
         <TextView
             android:id="@+id/tvUnitFeeding"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/feeding_amount"
             android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
 
@@ -40,7 +40,7 @@
             android:id="@+id/segUnitFeeding"
             android:layout_width="@dimen/segmented_compact_width"
             android:layout_height="wrap_content" />
-    </LinearLayout>
+    </com.zero.components.widget.AdaptiveTrailingLayout>
 
     <View
         android:layout_width="match_parent"
@@ -50,20 +50,19 @@
         android:layout_marginBottom="@dimen/content_gap_small"
         android:background="?attr/colorSeparator" />
 
-    <LinearLayout
+    <com.zero.components.widget.AdaptiveTrailingLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:minHeight="@dimen/list_row_min_height"
-        android:orientation="horizontal"
         android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingEnd="@dimen/page_horizontal_padding">
+        android:paddingTop="@dimen/content_gap_small"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:paddingBottom="@dimen/content_gap_small">
 
         <TextView
             android:id="@+id/tvUnitWeight"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/event_growth_weight"
             android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
 
@@ -71,7 +70,7 @@
             android:id="@+id/segUnitWeight"
             android:layout_width="@dimen/segmented_compact_width"
             android:layout_height="wrap_content" />
-    </LinearLayout>
+    </com.zero.components.widget.AdaptiveTrailingLayout>
 
     <View
         android:layout_width="match_parent"
@@ -81,20 +80,19 @@
         android:layout_marginBottom="@dimen/content_gap_small"
         android:background="?attr/colorSeparator" />
 
-    <LinearLayout
+    <com.zero.components.widget.AdaptiveTrailingLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:minHeight="@dimen/list_row_min_height"
-        android:orientation="horizontal"
         android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingEnd="@dimen/page_horizontal_padding">
+        android:paddingTop="@dimen/content_gap_small"
+        android:paddingEnd="@dimen/page_horizontal_padding"
+        android:paddingBottom="@dimen/content_gap_small">
 
         <TextView
             android:id="@+id/tvUnitHeight"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/event_growth_height"
             android:textAppearance="@style/TextAppearance.BabyCare.Body1" />
 
@@ -102,5 +100,5 @@
             android:id="@+id/segUnitHeight"
             android:layout_width="@dimen/segmented_compact_width"
             android:layout_height="wrap_content" />
-    </LinearLayout>
+    </com.zero.components.widget.AdaptiveTrailingLayout>
 </LinearLayout>

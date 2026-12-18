@@ -4,9 +4,11 @@ import androidx.annotation.StringRes
 import com.zero.common.mmkv.MMKVKeys
 import com.zero.common.mmkv.MMKVStore
 import com.zero.components.base.vm.BaseViewModel
+import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.reminder.ReminderScheduler
 import com.zero.babycare.outside.OutsideSurfaces
 import com.zero.babycare.outside.TimerNotifications
+import com.zero.babycare.outside.TimerNotifier
 import com.blankj.utilcode.util.Utils
 import com.zero.common.theme.DarkModeSetting
 import com.zero.common.theme.NightDimmingSetting
@@ -30,10 +32,13 @@ class SettingsViewModel : BaseViewModel() {
      * 读取本地缓存并构建 UI 状态
      */
     private fun loadState(): SettingsUiState {
+        val app = Utils.getApp()
         // 提醒必须由用户明确开启，首次安装不主动调度或发送通知。
         val reminderEnabled = MMKVStore.getBoolean(MMKVKeys.SETTINGS_REMINDER_ENABLED, false)
         return SettingsUiState(
             reminderEnabled = reminderEnabled,
+            reminderCanPost = ReminderNotifier.canPostNotifications(app),
+            liveTimerCanPost = TimerNotifier.canPost(app),
             feedingUnit = FeedingUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_FEEDING_UNIT, null)),
             weightUnit = WeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_WEIGHT_UNIT, null)),
             heightUnit = HeightUnit.fromValue(MMKVStore.getString(MMKVKeys.SETTINGS_HEIGHT_UNIT, null)),
@@ -58,14 +63,20 @@ class SettingsViewModel : BaseViewModel() {
      * 更新提醒开关
      */
     fun setReminderEnabled(enabled: Boolean) {
+        val app = Utils.getApp()
         // 保存并重新规划一次，避免 View 层直接操作系统服务
-        ReminderScheduler.setEnabled(Utils.getApp(), enabled)
-        _settingsState.value = _settingsState.value.copy(reminderEnabled = enabled)
+        ReminderScheduler.setEnabled(app, enabled)
+        _settingsState.value = _settingsState.value.copy(
+            reminderEnabled = enabled,
+            reminderCanPost = ReminderNotifier.canPostNotifications(app)
+        )
     }
 
     fun setFeedingUnit(unit: FeedingUnit) {
         MMKVStore.put(MMKVKeys.SETTINGS_FEEDING_UNIT, unit.storeValue)
         _settingsState.value = _settingsState.value.copy(feedingUnit = unit)
+        // 小组件和磁贴里会展示今日奶量，切换 ml / oz 后立即重画外部入口。
+        OutsideSurfaces.refresh()
     }
 
     fun setWeightUnit(unit: WeightUnit) {
@@ -110,7 +121,10 @@ class SettingsViewModel : BaseViewModel() {
 
     fun setLiveTimerEnabled(enabled: Boolean) {
         OutsideDisplaySetting.setLiveTimerEnabled(enabled)
-        _settingsState.value = _settingsState.value.copy(liveTimerEnabled = enabled)
+        _settingsState.value = _settingsState.value.copy(
+            liveTimerEnabled = enabled,
+            liveTimerCanPost = TimerNotifier.canPost(Utils.getApp())
+        )
         // 关掉后撤掉全部计时通知，打开后按 Room 补发
         TimerNotifications.refresh()
     }
@@ -129,6 +143,10 @@ class SettingsViewModel : BaseViewModel() {
  */
 data class SettingsUiState(
     val reminderEnabled: Boolean,
+    /** 系统总通知开关、权限及提醒渠道是否可用；纳入状态确保从系统设置返回后 StateFlow 必发变更。 */
+    val reminderCanPost: Boolean,
+    /** 锁屏实时计时渠道及通知权限是否可用。 */
+    val liveTimerCanPost: Boolean,
     val feedingUnit: FeedingUnit,
     val weightUnit: WeightUnit,
     val heightUnit: HeightUnit,

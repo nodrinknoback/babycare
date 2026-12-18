@@ -58,6 +58,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_palette"
                     app:rowTitle="@string/settings_theme_color" />
 
                 <com.zero.components.widget.ListRowView
@@ -65,6 +66,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_moon"
                     app:rowTitle="@string/settings_dark_mode" />
 
                 <com.zero.components.widget.ListRowView
@@ -72,6 +74,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_globe"
                     app:rowTitle="@string/settings_language" />
 
                 <com.zero.components.widget.ListRowView
@@ -79,6 +82,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="toggle"
+                    app:rowIcon="@drawable/ic_sym_sun"
                     app:rowTitle="@string/settings_night_dimming" />
 
                 <com.zero.components.widget.ListRowView
@@ -86,6 +90,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_clock_4"
                     app:rowTitle="@string/settings_night_dimming_period" />
             </com.zero.components.widget.GroupLayout>
 
@@ -108,6 +113,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="toggle"
+                    app:rowIcon="@drawable/ic_sym_timer"
                     app:rowSubtitle="@string/settings_live_timer_summary"
                     app:rowTitle="@string/settings_live_timer" />
 
@@ -116,6 +122,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="toggle"
+                    app:rowIcon="@drawable/ic_sym_user"
                     app:rowSubtitle="@string/settings_show_name_outside_summary"
                     app:rowTitle="@string/settings_show_name_outside" />
 
@@ -124,6 +131,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="toggle"
+                    app:rowIcon="@drawable/ic_sym_bell"
                     app:rowSubtitle="@string/settings_reminder_switch_summary"
                     app:rowTitle="@string/settings_reminder_switch_title" />
             </com.zero.components.widget.GroupLayout>
@@ -143,6 +151,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_ruler"
                     app:rowTitle="@string/settings_units" />
             </com.zero.components.widget.GroupLayout>
 
@@ -161,6 +170,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_archive"
                     app:rowTitle="@string/settings_backup_restore" />
             </com.zero.components.widget.GroupLayout>
 
@@ -179,6 +189,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_shield_check"
                     app:rowTitle="@string/privacy_policy_title" />
 
                 <com.zero.components.widget.ListRowView
@@ -186,6 +197,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="chevron"
+                    app:rowIcon="@drawable/ic_sym_copy_check"
                     app:rowTitle="@string/settings_licenses" />
 
                 <com.zero.components.widget.ListRowView
@@ -193,6 +205,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:rowAccessory="none"
+                    app:rowIcon="@drawable/ic_sym_info"
                     app:rowTitle="@string/settings_about_version" />
             </com.zero.components.widget.GroupLayout>
         </LinearLayout>

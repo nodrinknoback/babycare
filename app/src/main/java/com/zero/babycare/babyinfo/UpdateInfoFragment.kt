@@ -5,6 +5,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.EditorInfo
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.activityViewModels
 import com.zero.babycare.MainActivity
@@ -26,6 +27,7 @@ import com.zero.components.dialog.BabyCareDateTimeSheet
 import com.zero.components.dialog.DialogRestorer
 import com.zero.components.dialog.ChoiceOption
 import com.zero.components.dialog.DateTimeMode
+import com.zero.components.motion.BabyCareHaptics
 import com.zero.components.widget.BabyCareSnackbar
 import com.zero.components.widget.FormRowView
 import com.zero.components.widget.ToolbarAction
@@ -55,6 +57,18 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         private const val DIALOG_DISCARD = "discard"
         private const val DIALOG_BLOOD_TYPE = "blood_type"
         private const val DIALOG_BIRTHDAY = "birthday"
+        private const val STATE_BIRTH_EXPANDED = "birth_profile_expanded"
+
+        /** 血型使用语言无关的稳定编码，展示时再映射为当前语言文案，切换语言不破坏旧记录。 */
+        private const val BLOOD_UNKNOWN_CODE = "UNKNOWN"
+        private val BLOOD_TYPE_OPTIONS = listOf(
+            "A" to com.zero.common.R.string.blood_type_a,
+            "B" to com.zero.common.R.string.blood_type_b,
+            "AB" to com.zero.common.R.string.blood_type_ab,
+            "O" to com.zero.common.R.string.blood_type_o,
+            BLOOD_UNKNOWN_CODE to com.zero.common.R.string.blood_type_unknown
+        )
+        private val LEGACY_UNKNOWN_BLOOD_LABELS = setOf("未知", "unknown", "不明", "알 수 없음")
     }
 
     // 页面出栈即销毁，但保存在 ViewModel 里进行，离开页面后要继续完成：作用域放在 Activity 上。
@@ -85,6 +99,8 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     private var pendingDialogKey: String? = null
     private var primaryActionText: String = ""
     private var lastInterceptsBack = false
+    /** 首次启动模式下手动展开出生档案后跨旋转保留展开态。 */
+    private var birthProfileExpanded = false
 
     override fun initView(view: View, savedInstanceState: Bundle?) {
         super.initView(view, savedInstanceState)
@@ -108,12 +124,14 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         }
         binding.rowBirthExpand.setOnClickListener { expandBirthProfile() }
         binding.btnDeleteBaby.setOnClickListener { showDeleteConfirm() }
+        birthProfileExpanded = savedInstanceState?.getBoolean(STATE_BIRTH_EXPANDED) ?: false
         bindFormWatchers()
         dialogs.restore(savedInstanceState) { key, _ -> pendingDialogKey = key }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_BIRTH_EXPANDED, birthProfileExpanded)
         dialogs.save(outState)
     }
 
@@ -243,10 +261,11 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         primaryActionText = getString(if (baby != null) com.zero.common.R.string.save else com.zero.common.R.string.finish)
         binding.btnDeleteBaby.visibility = if (baby != null) View.VISIBLE else View.GONE
         baby?.let { binding.btnDeleteBaby.text = getString(R.string.delete_baby_named, it.name) }
-        setBirthProfileCollapsed(target.onboarding)
+        setBirthProfileCollapsed(target.onboarding && !birthProfileExpanded)
     }
 
     private fun setBirthProfileCollapsed(collapsed: Boolean) {
+        if (!collapsed) birthProfileExpanded = true
         binding.groupBirthExpand.visibility = if (collapsed) View.VISIBLE else View.GONE
         binding.tvBirthTitle.visibility = if (collapsed) View.GONE else View.VISIBLE
         binding.groupBirth.visibility = if (collapsed) View.GONE else View.VISIBLE
@@ -288,8 +307,27 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
     }
 
     private fun renderBloodType(value: String) {
-        bloodType = value
-        binding.rowBloodType.value = value
+        bloodType = normalizeBloodTypeCode(value)
+        binding.rowBloodType.value = bloodTypeDisplayLabel(bloodType)
+    }
+
+    private fun normalizeBloodTypeCode(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        val upper = trimmed.uppercase()
+        if (upper in setOf("A", "B", "AB", "O", BLOOD_UNKNOWN_CODE)) return upper
+        if (trimmed.lowercase() in LEGACY_UNKNOWN_BLOOD_LABELS ||
+            trimmed == getString(com.zero.common.R.string.blood_type_unknown)
+        ) {
+            return BLOOD_UNKNOWN_CODE
+        }
+        return trimmed
+    }
+
+    private fun bloodTypeDisplayLabel(code: String): String {
+        if (code.isEmpty()) return ""
+        val match = BLOOD_TYPE_OPTIONS.firstOrNull { it.first == code }
+        return match?.let { getString(it.second) } ?: code
     }
 
     /** 头像：名字里的一个字 + 底色（主题色跟随性别时按这里选的性别，固定主题色时用该色）。 */
@@ -300,10 +338,22 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         binding.avatarProfile.setCircleColor(ContextCompat.getColor(requireContext(), color.brandColorRes))
     }
 
-    /** 出生体重 / 身高的单位跟随设置页；输入框里的值由 ViewModel 按同一单位换算。 */
+    /** 出生体重 / 身高的单位跟随设置页；同步写入输入框读屏标签，TalkBack 可直接听出当前单位。 */
     private fun bindUnitLabels(unitState: BabyInfoUnitState) {
-        binding.rowWeight.suffix = getString(unitState.weightUnitLabelResId)
-        binding.rowHeight.suffix = getString(unitState.heightUnitLabelResId)
+        val weightUnit = getString(unitState.weightUnitLabelResId)
+        val heightUnit = getString(unitState.heightUnitLabelResId)
+        binding.rowWeight.suffix = weightUnit
+        binding.rowHeight.suffix = heightUnit
+        binding.rowWeight.editText.contentDescription = getString(
+            com.zero.common.R.string.accessibility_pair_format,
+            getString(com.zero.common.R.string.babyWeight),
+            weightUnit
+        )
+        binding.rowHeight.editText.contentDescription = getString(
+            com.zero.common.R.string.accessibility_pair_format,
+            getString(com.zero.common.R.string.babyHeight),
+            heightUnit
+        )
     }
 
     // ==================== 保存与删除 ====================
@@ -345,6 +395,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
         if (isHidden || activeTargetKey != target.key() || vm.isSavePending || mainVm.isDeletingBaby(editingBaby?.babyId)) return
         val name = binding.rowName.value?.toString()?.trim().orEmpty()
         if (name.isEmpty()) {
+            BabyCareHaptics.perform(binding.rowName, BabyCareHaptics.Moment.REJECT)
             binding.rowName.setError(getString(com.zero.common.R.string.nameIsNullTip))
             return
         }
@@ -377,6 +428,7 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
 
     /** 数值不合法：错误写在行下，并展开出生档案、聚焦到这一行。 */
     private fun showFieldError(row: FormRowView) {
+        BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         setBirthProfileCollapsed(false)
         row.setError(getString(com.zero.common.R.string.measurement_value_invalid))
         row.editText.requestFocus()
@@ -451,17 +503,10 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
 
     private fun showBloodTypeSheet() {
         val acceptsCallback = currentFormGuard()
-        val labels = listOf(
-            com.zero.common.R.string.blood_type_a,
-            com.zero.common.R.string.blood_type_b,
-            com.zero.common.R.string.blood_type_ab,
-            com.zero.common.R.string.blood_type_o,
-            com.zero.common.R.string.blood_type_unknown
-        ).map { getString(it) }
         dialogs.show(DIALOG_BLOOD_TYPE) { BabyCareChoiceSheet.show(
             context = requireContext(),
             title = getString(com.zero.common.R.string.babyBloodType),
-            options = labels.map { ChoiceOption(it, it) },
+            options = BLOOD_TYPE_OPTIONS.map { (code, labelRes) -> ChoiceOption(code, getString(labelRes)) },
             selectedValue = bloodType.takeIf { it.isNotBlank() },
             onSelected = {
                 if (acceptsCallback()) {
@@ -481,6 +526,15 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             initialTime = initialTime,
             mode = DateTimeMode.DATE_TIME,
             maxTime = System.currentTimeMillis(),
+            clearText = if (birthdayTimestamp != null) getString(com.zero.common.R.string.action_clear) else null,
+            onClear = if (birthdayTimestamp != null) {
+                {
+                    if (acceptsCallback()) {
+                        renderBirthdayInput(null)
+                        refreshPrimaryActionState()
+                    }
+                }
+            } else null,
             onConfirm = { timestamp ->
                 if (acceptsCallback()) {
                     renderBirthdayInput(timestamp)
@@ -542,6 +596,20 @@ class UpdateInfoFragment : BaseFragment<FragmentUpdateInfoBinding>(), BackPressH
             binding.rowHeight.setError(null)
             refreshPrimaryActionState()
         })
+        // 键盘「完成」直接触发保存，避免表单填完还要再伸手去点右上角。
+        listOf(binding.rowName, binding.rowWeight, binding.rowHeight).forEach { row ->
+            row.editText.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    val hasName = binding.rowName.value?.toString()?.trim()?.isNotEmpty() == true
+                    val hasChanges = currentSnapshot() != initialSnapshot
+                    if (hasName && (!isEditMode || hasChanges)) {
+                        saveBabyInfo()
+                        return@setOnEditorActionListener true
+                    }
+                }
+                false
+            }
+        }
     }
 
     /** 文字变化后回调；视图已销毁时不处理。 */

@@ -22,6 +22,7 @@ import com.zero.babycare.databinding.FragmentSettingsBinding
 import com.zero.babycare.navigation.BackPressHandler
 import com.zero.babycare.navigation.NavTarget
 import com.zero.babycare.navigation.showBackUnlessTopLevel
+import com.zero.babycare.outside.TimerNotifier
 import com.zero.babycare.reminder.ReminderNotifier
 import com.zero.babycare.theme.ThemeSwitchTransition
 import com.zero.babycare.settings.backup.BackupTimeText
@@ -59,15 +60,29 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     private val mainVm by activityViewModels<MainViewModel>()
     // 页面上的面板和提示框：旋转、分屏重建后按记录重新弹出。
     private val dialogs = DialogRestorer()
+    private enum class PermissionTarget { REMINDER, LIVE_TIMER }
+    private var pendingPermissionTarget: PermissionTarget? = null
+    private var loadingLicenses = false
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            // 通知权限结果决定是否真正开启提醒，避免无权限时「假开启」。
-            if (granted && ReminderNotifier.canPostNotifications(requireContext())) {
-                vm.setReminderEnabled(true)
+            val target = pendingPermissionTarget ?: PermissionTarget.REMINDER
+            pendingPermissionTarget = null
+            val context = requireContext()
+            // 通知权限结果决定是否真正开启提醒或锁屏实时计时，避免无权限时「假开启」。
+            val allowed = granted && when (target) {
+                PermissionTarget.REMINDER -> ReminderNotifier.canPostNotifications(context)
+                PermissionTarget.LIVE_TIMER -> TimerNotifier.canPost(context)
+            }
+            if (allowed) {
+                when (target) {
+                    PermissionTarget.REMINDER -> vm.setReminderEnabled(true)
+                    PermissionTarget.LIVE_TIMER -> vm.setLiveTimerEnabled(true)
+                }
             } else {
+                vm.reload()
                 render(vm.settingsState.value)
-                showNotificationSettingsDialog()
+                showNotificationSettingsDialog(target)
             }
         }
 
@@ -96,8 +111,12 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
             DIALOG_DIMMING -> showDimmingPeriodSheet(
                 args?.getString(ARG_DIMMING_EDITING)?.let(NightDimmingSheet.Editing::valueOf) ?: NightDimmingSheet.Editing.NONE
             )
-            DIALOG_PERMISSION_RATIONALE -> showPermissionRationale()
-            DIALOG_NOTIFICATION_SETTINGS -> showNotificationSettingsDialog()
+            DIALOG_PERMISSION_RATIONALE -> showPermissionRationale(
+                args?.getString(ARG_PERMISSION_TARGET)?.let(PermissionTarget::valueOf) ?: PermissionTarget.REMINDER
+            )
+            DIALOG_NOTIFICATION_SETTINGS -> showNotificationSettingsDialog(
+                args?.getString(ARG_PERMISSION_TARGET)?.let(PermissionTarget::valueOf) ?: PermissionTarget.REMINDER
+            )
             DIALOG_UNITS -> showUnitsSheet()
             DIALOG_PRIVACY -> showPrivacyPolicy()
             DIALOG_LICENSES -> showLicenses()
@@ -128,7 +147,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         binding.rowLanguage.setOnClickListener { showLanguagePicker() }
         binding.rowNightDimming.onCheckedChange = vm::setNightDimmingEnabled
         binding.rowDimmingPeriod.setOnClickListener { showDimmingPeriodSheet() }
-        binding.rowLiveTimer.onCheckedChange = vm::setLiveTimerEnabled
+        binding.rowLiveTimer.onCheckedChange = ::handleLiveTimerToggle
         binding.rowShowName.onCheckedChange = vm::setShowNameOutside
         binding.rowReminder.onCheckedChange = ::handleReminderToggle
         binding.rowUnits.setOnClickListener { showUnitsSheet() }
@@ -136,9 +155,8 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         binding.rowPrivacy.setOnClickListener { showPrivacyPolicy() }
         binding.rowLicenses.setOnClickListener { showLicenses() }
         binding.rowVersion.value = AppUtils.getAppVersionName()
-        // 版本行只读：读屏能读到，但不是按钮。
-        binding.rowVersion.isClickable = false
-        binding.rowVersion.foreground = null
+        // 版本行只读：使用 isStatic 保证读屏不将其朗读为按钮且无水波纹。
+        binding.rowVersion.isStatic = true
     }
 
     private fun render(state: SettingsUiState) {
@@ -148,13 +166,18 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         binding.rowNightDimming.isChecked = state.nightDimmingEnabled
         binding.rowDimmingPeriod.isEnabled = state.nightDimmingEnabled
         binding.rowDimmingPeriod.value = periodLabel(state.dimmingStartMinutes, state.dimmingEndMinutes)
+        val liveTimerBlocked = state.liveTimerEnabled && !state.liveTimerCanPost
         binding.rowLiveTimer.isChecked = state.liveTimerEnabled
+        binding.rowLiveTimer.subtitle = getString(
+            if (liveTimerBlocked) com.zero.common.R.string.settings_notifications_blocked
+            else R.string.settings_live_timer_summary
+        )
         binding.rowShowName.isChecked = state.showNameOutside
         // 打开了但系统通知被关掉时如实说明，开关保持用户的选择。
-        val blocked = state.reminderEnabled && !ReminderNotifier.canPostNotifications(requireContext())
+        val reminderBlocked = state.reminderEnabled && !state.reminderCanPost
         binding.rowReminder.isChecked = state.reminderEnabled
         binding.rowReminder.subtitle = getString(
-            if (blocked) com.zero.common.R.string.settings_notifications_blocked
+            if (reminderBlocked) com.zero.common.R.string.settings_notifications_blocked
             else com.zero.common.R.string.settings_reminder_switch_summary
         )
         binding.rowUnits.value = listOf(state.feedingUnit.labelResId, state.weightUnit.labelResId, state.heightUnit.labelResId)
@@ -179,13 +202,23 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
     }
 
     private fun showThemeColorPicker() {
-        // 选项值包一层：「跟随宝宝性别」是 null，和面板「没有指定选中项」的默认值区分开。
-        val options = listOf<ThemeManager.ThemeColor?>(null) + ThemeManager.ThemeColor.entries
+        val context = requireContext()
+        val ocean = ContextCompat.getColor(context, ThemeManager.ThemeColor.OCEAN.brandColorRes)
+        val rose = ContextCompat.getColor(context, ThemeManager.ThemeColor.ROSE.brandColorRes)
+        // 选项值包一层：「跟随宝宝性别」是 null，带海蓝/玫瑰双色预览点；点选即刻生效。
+        val options = (listOf<ThemeManager.ThemeColor?>(null) + ThemeManager.ThemeColor.entries).map { color ->
+            if (color == null) {
+                ChoiceOption(ThemeChoice(null), themeColorLabel(null), swatchColor = ocean, secondarySwatchColor = rose)
+            } else {
+                ChoiceOption(ThemeChoice(color), themeColorLabel(color), swatchColor = ContextCompat.getColor(context, color.brandColorRes))
+            }
+        }
         dialogs.show(DIALOG_THEME_COLOR) { BabyCareChoiceSheet.show(
-            context = requireContext(),
+            context = context,
             title = getString(R.string.settings_theme_color),
-            options = options.map { ChoiceOption(ThemeChoice(it), themeColorLabel(it)) },
+            options = options,
             selectedValue = ThemeChoice(vm.settingsState.value.themeColor),
+            instantSelect = true,
             onSelected = { choice ->
                 if (choice.color == vm.settingsState.value.themeColor) return@show
                 vm.setThemeColor(choice.color)
@@ -203,6 +236,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
             title = getString(R.string.settings_dark_mode),
             options = DarkModeSetting.Mode.entries.map { ChoiceOption(it, getString(darkModeLabel(it))) },
             selectedValue = vm.settingsState.value.darkMode,
+            instantSelect = true,
             onSelected = { mode ->
                 if (mode == vm.settingsState.value.darkMode) return@show
                 val nightNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -261,18 +295,44 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     // ==================== 锁屏与通知 ====================
 
-    /** 提醒开关：没有通知权限时先申请，系统通知被关掉时引导去系统设置，避免「假开启」。 */
+    /** 提醒开关：已开但系统通知被拦截时点击行直接引导去恢复权限，不默默关掉；新开启时先校验权限避免假开启。 */
     private fun handleReminderToggle(enabled: Boolean) {
+        val state = vm.settingsState.value
         if (!enabled) {
+            if (state.reminderEnabled && !state.reminderCanPost) {
+                binding.rowReminder.isChecked = true
+                showNotificationSettingsDialog(PermissionTarget.REMINDER)
+                return
+            }
             vm.setReminderEnabled(false)
             return
         }
         // 开关先回到真实状态，权限结果出来后再由状态刷新。
-        binding.rowReminder.isChecked = vm.settingsState.value.reminderEnabled
+        binding.rowReminder.isChecked = state.reminderEnabled
         when {
-            !hasNotificationPermission() -> requestNotificationPermission()
-            !ReminderNotifier.canPostNotifications(requireContext()) -> showNotificationSettingsDialog()
+            !hasNotificationPermission() -> requestNotificationPermission(PermissionTarget.REMINDER)
+            !ReminderNotifier.canPostNotifications(requireContext()) -> showNotificationSettingsDialog(PermissionTarget.REMINDER)
             else -> vm.setReminderEnabled(true)
+        }
+    }
+
+    /** 锁屏实时计时开关：与提醒一致，缺少通知权限或渠道被禁用时先申请权限 / 引导设置。 */
+    private fun handleLiveTimerToggle(enabled: Boolean) {
+        val state = vm.settingsState.value
+        if (!enabled) {
+            if (state.liveTimerEnabled && !state.liveTimerCanPost) {
+                binding.rowLiveTimer.isChecked = true
+                showNotificationSettingsDialog(PermissionTarget.LIVE_TIMER)
+                return
+            }
+            vm.setLiveTimerEnabled(false)
+            return
+        }
+        binding.rowLiveTimer.isChecked = state.liveTimerEnabled
+        when {
+            !hasNotificationPermission() -> requestNotificationPermission(PermissionTarget.LIVE_TIMER)
+            !TimerNotifier.canPost(requireContext()) -> showNotificationSettingsDialog(PermissionTarget.LIVE_TIMER)
+            else -> vm.setLiveTimerEnabled(true)
         }
     }
 
@@ -281,33 +341,46 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
             ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
-    private fun requestNotificationPermission() {
+    private fun requestNotificationPermission(target: PermissionTarget) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        pendingPermissionTarget = target
         // 用户拒绝过一次：先说明用途，再交给系统弹窗。
-        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) showPermissionRationale()
+        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) showPermissionRationale(target)
         else notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun showPermissionRationale() {
+    private fun permissionTitleRes(target: PermissionTarget): Int = when (target) {
+        PermissionTarget.REMINDER -> com.zero.common.R.string.settings_reminder_switch_title
+        PermissionTarget.LIVE_TIMER -> R.string.settings_live_timer
+    }
+
+    private fun showPermissionRationale(target: PermissionTarget) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        dialogs.show(DIALOG_PERMISSION_RATIONALE) { BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(com.zero.common.R.string.settings_reminder_switch_title),
-            content = getString(com.zero.common.R.string.settings_notification_permission_rationale),
-            confirmText = getString(com.zero.common.R.string.notification_allow_action),
-            onConfirm = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        ) }
+        dialogs.show(DIALOG_PERMISSION_RATIONALE, argsProvider = { bundleOf(ARG_PERMISSION_TARGET to target.name) }) {
+            BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(permissionTitleRes(target)),
+                content = getString(com.zero.common.R.string.settings_notification_permission_rationale),
+                confirmText = getString(com.zero.common.R.string.notification_allow_action),
+                onConfirm = {
+                    pendingPermissionTarget = target
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            )
+        }
     }
 
     /** 系统总开关、渠道关闭或永久拒绝都给一个能恢复的入口。 */
-    private fun showNotificationSettingsDialog() {
-        dialogs.show(DIALOG_NOTIFICATION_SETTINGS) { BabyCareAlertDialog.showConfirm(
-            context = requireContext(),
-            title = getString(com.zero.common.R.string.settings_reminder_switch_title),
-            content = getString(com.zero.common.R.string.settings_notifications_blocked),
-            confirmText = getString(com.zero.common.R.string.settings_open_notification_settings),
-            onConfirm = { startActivity(notificationSettingsIntent()) }
-        ) }
+    private fun showNotificationSettingsDialog(target: PermissionTarget) {
+        dialogs.show(DIALOG_NOTIFICATION_SETTINGS, argsProvider = { bundleOf(ARG_PERMISSION_TARGET to target.name) }) {
+            BabyCareAlertDialog.showConfirm(
+                context = requireContext(),
+                title = getString(permissionTitleRes(target)),
+                content = getString(com.zero.common.R.string.settings_notifications_blocked),
+                confirmText = getString(com.zero.common.R.string.settings_open_notification_settings),
+                onConfirm = { startActivity(notificationSettingsIntent()) }
+            )
+        }
     }
 
     private fun notificationSettingsIntent(): Intent =
@@ -336,18 +409,25 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         }
     }
 
-    /** 开源许可：一句致谢（随语言）+ 许可原文（英文，随安装包提供）。 */
+    /** 开源许可：一句致谢（随语言）+ 许可原文（英文，随安装包提供）；防连点并在弹窗前复查页面存活状态。 */
     private fun showLicenses() {
-        val context = requireContext()
+        if (loadingLicenses) return
+        loadingLicenses = true
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            val notices = withContext(Dispatchers.IO) {
-                LICENSE_ASSETS.joinToString("\n\n") { name ->
-                    runCatching { context.assets.open(name).bufferedReader().use { it.readText().trim() } }.getOrDefault("")
+            try {
+                val notices = withContext(Dispatchers.IO) {
+                    LICENSE_ASSETS.joinToString("\n\n") { name ->
+                        runCatching { appContext.assets.open(name).bufferedReader().use { it.readText().trim() } }.getOrDefault("")
+                    }
                 }
-            }
-            dialogs.show(DIALOG_LICENSES) {
-                BabyCareTextSheet.show(context, getString(R.string.settings_licenses),
-                    getString(R.string.licenses_intro) + "\n\n" + notices)
+                if (!isAdded || view == null || parentFragmentManager.isStateSaved) return@launch
+                dialogs.show(DIALOG_LICENSES) {
+                    BabyCareTextSheet.show(requireContext(), getString(R.string.settings_licenses),
+                        getString(R.string.licenses_intro) + "\n\n" + notices)
+                }
+            } finally {
+                loadingLicenses = false
             }
         }
     }
@@ -376,3 +456,4 @@ private const val DIALOG_UNITS = "units"
 private const val DIALOG_PRIVACY = "privacy"
 private const val DIALOG_LICENSES = "licenses"
 private const val ARG_DIMMING_EDITING = "dimming_editing"
+private const val ARG_PERMISSION_TARGET = "permission_target"
