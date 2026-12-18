@@ -5,13 +5,9 @@
     android:id="@+id/flLeftActionRoot"
     android:layout_width="@dimen/min_touch_target"
     android:layout_height="@dimen/toolbar_height"
-    android:background="?attr/selectableItemBackgroundBorderless"
-    android:paddingStart="@dimen/content_gap_large"
-    android:paddingEnd="@dimen/content_gap_large"
-    android:paddingTop="@dimen/page_horizontal_padding"
-    android:paddingBottom="@dimen/page_horizontal_padding">
+    android:background="?attr/selectableItemBackgroundBorderless">
 
-    <!-- 左侧动作图标，统一 24dp 规格 -->
+    <!-- 左侧动作图标，统一 24dp 规格；靠 layout_gravity 居中在 48×56 的点按区域里，不另设内边距 -->
     <ImageView
         android:id="@+id/ivLeftActionIcon"
         android:layout_width="@dimen/icon_size_standard"
