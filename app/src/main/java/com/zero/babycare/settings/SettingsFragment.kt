@@ -295,20 +295,17 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
 
     // ==================== 锁屏与通知 ====================
 
-    /** 提醒开关：已开但系统通知被拦截时点击行直接引导去恢复权限，不默默关掉；新开启时先校验权限避免假开启。 */
+    /**
+     * 提醒开关：关闭随时生效（通知被系统拦截时也要能关掉）；新开启时先校验权限，避免假开启。
+     * 已开但被拦截时，副标题提示去系统设置恢复。
+     */
     private fun handleReminderToggle(enabled: Boolean) {
-        val state = vm.settingsState.value
         if (!enabled) {
-            if (state.reminderEnabled && !state.reminderCanPost) {
-                binding.rowReminder.isChecked = true
-                showNotificationSettingsDialog(PermissionTarget.REMINDER)
-                return
-            }
             vm.setReminderEnabled(false)
             return
         }
         // 开关先回到真实状态，权限结果出来后再由状态刷新。
-        binding.rowReminder.isChecked = state.reminderEnabled
+        binding.rowReminder.isChecked = vm.settingsState.value.reminderEnabled
         when {
             !hasNotificationPermission() -> requestNotificationPermission(PermissionTarget.REMINDER)
             !ReminderNotifier.canPostNotifications(requireContext()) -> showNotificationSettingsDialog(PermissionTarget.REMINDER)
@@ -316,19 +313,13 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding>(), BackPressHandl
         }
     }
 
-    /** 锁屏实时计时开关：与提醒一致，缺少通知权限或渠道被禁用时先申请权限 / 引导设置。 */
+    /** 锁屏实时计时开关：与提醒一致，关闭随时生效；新开启时缺少通知权限或渠道被禁用，先申请权限 / 引导设置。 */
     private fun handleLiveTimerToggle(enabled: Boolean) {
-        val state = vm.settingsState.value
         if (!enabled) {
-            if (state.liveTimerEnabled && !state.liveTimerCanPost) {
-                binding.rowLiveTimer.isChecked = true
-                showNotificationSettingsDialog(PermissionTarget.LIVE_TIMER)
-                return
-            }
             vm.setLiveTimerEnabled(false)
             return
         }
-        binding.rowLiveTimer.isChecked = state.liveTimerEnabled
+        binding.rowLiveTimer.isChecked = vm.settingsState.value.liveTimerEnabled
         when {
             !hasNotificationPermission() -> requestNotificationPermission(PermissionTarget.LIVE_TIMER)
             !TimerNotifier.canPost(requireContext()) -> showNotificationSettingsDialog(PermissionTarget.LIVE_TIMER)
