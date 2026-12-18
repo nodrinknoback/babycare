@@ -50,6 +50,8 @@ import com.zero.components.dialog.DateTimeMode
 import com.zero.components.motion.BabyCareHaptics
 import com.zero.components.widget.FormRowView
 import com.zero.common.R as CommonR
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * 「其他记录」的小表单面板：体温、用药、疫苗、就医、症状、体重 / 身高 / 头围、里程碑，
@@ -595,7 +597,7 @@ class EventFormSheet : BabyCareSheet() {
                 val value = numberInput?.number(text(Field.VALUE))
                     ?: return fail(Field.VALUE, CommonR.string.temperature_value_required)
                 if (value !in MIN_TEMPERATURE_C..MAX_TEMPERATURE_C) {
-                    return fail(Field.VALUE, CommonR.string.measurement_value_invalid)
+                    return fail(Field.VALUE, rangeMessage(MIN_TEMPERATURE_C, MAX_TEMPERATURE_C))
                 }
                 TemperatureData(value, location)
             }
@@ -603,7 +605,7 @@ class EventFormSheet : BabyCareSheet() {
                 val growth = numberInput?.growth(text(Field.VALUE))
                     ?: return fail(Field.VALUE, CommonR.string.event_value_required)
                 if (!isValidGrowthMeasurement(type, growth)) {
-                    return fail(Field.VALUE, CommonR.string.measurement_value_invalid)
+                    return fail(Field.VALUE, growthRangeMessage())
                 }
                 growth
             }
@@ -646,14 +648,16 @@ class EventFormSheet : BabyCareSheet() {
         ).also { it.extraData = extraJson }
     }
 
-    private fun fail(field: Field, messageRes: Int): EventRecord? {
+    private fun fail(field: Field, messageRes: Int): EventRecord? = fail(field, getString(messageRes))
+
+    private fun fail(field: Field, message: String): EventRecord? {
         val row = rows[field] ?: return null
         BabyCareHaptics.perform(row, BabyCareHaptics.Moment.REJECT)
         if (binding?.groupMore?.let { row.parent === it } == true && !moreOpen) {
             moreOpen = true
             renderMore()
         }
-        row.setError(getString(messageRes))
+        row.setError(message)
         focus(row)
         return null
     }
@@ -661,16 +665,42 @@ class EventFormSheet : BabyCareSheet() {
     /** 校验成长测量值处于合理生理范围，防止 0 或极端误输入污染成长曲线纵轴与 WHO 百分位。 */
     private fun isValidGrowthMeasurement(eventType: Int, data: GrowthData): Boolean {
         if (!data.value.isFinite() || data.value <= 0.0) return false
-        return when (eventType) {
-            EventType.GROWTH_WEIGHT ->
-                UnitConverter.weightToDisplay(data.value, data.unit, UnitConfig.WEIGHT_UNIT_KG) in MIN_WEIGHT_KG..MAX_WEIGHT_KG
-            EventType.GROWTH_HEIGHT ->
-                UnitConverter.heightToDisplay(data.value, data.unit, UnitConfig.HEIGHT_UNIT_CM) in MIN_HEIGHT_CM..MAX_HEIGHT_CM
-            EventType.GROWTH_HEAD ->
-                UnitConverter.heightToDisplay(data.value, data.unit, UnitConfig.HEIGHT_UNIT_CM) in MIN_HEAD_CM..MAX_HEAD_CM
-            else -> true
-        }
+        val range = growthRange(eventType) ?: return true
+        return convertGrowth(eventType, data.value, data.unit, standardGrowthUnit(eventType)) in range
     }
+
+    /** 成长测量的合理范围，按标准单位（体重 kg，身长、头围 cm）。 */
+    private fun growthRange(eventType: Int): ClosedFloatingPointRange<Double>? = when (eventType) {
+        EventType.GROWTH_WEIGHT -> MIN_WEIGHT_KG..MAX_WEIGHT_KG
+        EventType.GROWTH_HEIGHT -> MIN_HEIGHT_CM..MAX_HEIGHT_CM
+        EventType.GROWTH_HEAD -> MIN_HEAD_CM..MAX_HEAD_CM
+        else -> null
+    }
+
+    private fun standardGrowthUnit(eventType: Int): String =
+        if (eventType == EventType.GROWTH_WEIGHT) UnitConfig.WEIGHT_UNIT_KG else UnitConfig.HEIGHT_UNIT_CM
+
+    private fun convertGrowth(eventType: Int, value: Double, fromUnit: String, toUnit: String): Double =
+        if (eventType == EventType.GROWTH_WEIGHT) UnitConverter.weightToDisplay(value, fromUnit, toUnit)
+        else UnitConverter.heightToDisplay(value, fromUnit, toUnit)
+
+    /** 成长测量值超出范围时的提示，上下限换算成用户当前选的单位（kg / lb、cm / in）。 */
+    private fun growthRangeMessage(): String {
+        val range = growthRange(type) ?: return getString(CommonR.string.measurement_value_invalid)
+        val from = standardGrowthUnit(type)
+        val to = growthUnit()
+        return rangeMessage(convertGrowth(type, range.start, from, to), convertGrowth(type, range.endInclusive, from, to))
+    }
+
+    /**
+     * 「请输入 a–b 之间的数值」。上下限向内取到 1 位小数（下限进位、上限舍去）：
+     * 换算成 lb / in 后若四舍五入，提示里的数字自己就会被拒（如 0.2 kg ≈ 0.44 lb 显示成 0.4）。
+     */
+    private fun rangeMessage(min: Double, max: Double): String = getString(
+        CommonR.string.measurement_value_out_of_range,
+        UnitConverter.formatDecimal(ceil(min * 10 - ROUNDING_TOLERANCE) / 10),
+        UnitConverter.formatDecimal(floor(max * 10 + ROUNDING_TOLERANCE) / 10)
+    )
 
     private fun hasEditableExtra(type: Int): Boolean =
         EventType.isDiaper(type) || EventType.isGrowth(type) || EventType.isMilestone(type) ||
@@ -756,6 +786,8 @@ class EventFormSheet : BabyCareSheet() {
         private const val MAX_HEIGHT_CM = 180.0
         private const val MIN_HEAD_CM = 15.0
         private const val MAX_HEAD_CM = 80.0
+        /** 浮点换算后 x*10 可能是 6.0000000001 这类值，向内取整前先容掉这点误差。 */
+        private const val ROUNDING_TOLERANCE = 1e-6
         private const val MAX_NUMBER = 6
         private const val MAX_NAME = 50
         private const val MAX_TEXT = 200

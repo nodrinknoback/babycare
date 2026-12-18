@@ -4982,6 +4982,16 @@
           "ja": "寝る時間かもしれません。忘れずに記録してください",
           "ko": "잠잘 시간일 수도 있으니 기록하는 것을 잊지 마세요"
         }
+      },
+      {
+        "codeKey": "measurement_value_out_of_range",
+        "language": {
+          "zh-Hans": "请输入 %1$s–%2$s 之间的数值",
+          "en": "Enter a value between %1$s and %2$s",
+          "zh-Hant": "請輸入 %1$s–%2$s 之間的數值",
+          "ja": "%1$s〜%2$s の範囲で入力してください",
+          "ko": "%1$s~%2$s 사이의 값을 입력해 주세요"
+        }
       }
     ],
     "app": [
