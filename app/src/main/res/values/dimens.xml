@@ -8,8 +8,9 @@
 
     <!-- 统计页主体最大宽度，避免横屏时日历和时间轴被拉得过散。 -->
     <dimen name="statistics_content_max_width">520dp</dimen>
-    <!-- 统计两栏：页面内容宽度（不含左右页边距）达到 600dp 即左右排，平板开 280dp 常驻侧栏也能触发双栏 -->
-    <dimen name="statistics_two_pane_min_width">600dp</dimen>
+    <!-- 统计两栏：页面内容宽度（不含左右页边距）至少这么宽才左右排，日视图起始栏 42% 能放下 7 个 40dp 的日期格；
+         周 / 月 / 年视图共用同一门槛（降到 600dp 时，折叠屏展开宽度下月历格不到 40dp，大字号下 KPI 文字被拆开）；两栏时内容列最宽 -->
+    <dimen name="statistics_two_pane_min_width">720dp</dimen>
     <dimen name="statistics_two_pane_max_width">1040dp</dimen>
 
 
