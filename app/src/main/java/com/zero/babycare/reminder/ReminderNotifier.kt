@@ -180,30 +180,37 @@ object ReminderNotifier {
     private fun notificationTag(babyId: Int) = "$TAG_PREFIX$babyId"
 
     private fun sendFeedingNotification(context: Context, baby: BabyInfo): Boolean {
-        val fallback = context.getAppString(com.zero.babycare.R.string.app_name)
-        val displayName = if (OutsideDisplaySetting.isShowNameEnabled() && baby.name.isNotBlank()) baby.name.trim() else fallback
+        val anonymous = context.getAppString(com.zero.common.R.string.reminder_feeding_content_no_name)
         return postNotification(
             context = context,
             baby = baby,
             type = ReminderType.FEEDING,
             title = context.getAppString(com.zero.common.R.string.reminder_notification_title),
-            content = context.getAppString(com.zero.common.R.string.reminder_feeding_content, displayName),
-            publicContent = context.getAppString(com.zero.common.R.string.reminder_feeding_content, fallback)
+            content = shownName(baby)?.let { context.getAppString(com.zero.common.R.string.reminder_feeding_content, it) }
+                ?: anonymous,
+            publicContent = anonymous
         )
     }
 
     private fun sendSleepNotification(context: Context, baby: BabyInfo): Boolean {
-        val fallback = context.getAppString(com.zero.babycare.R.string.app_name)
-        val displayName = if (OutsideDisplaySetting.isShowNameEnabled() && baby.name.isNotBlank()) baby.name.trim() else fallback
+        val anonymous = context.getAppString(com.zero.common.R.string.reminder_sleep_content_no_name)
         return postNotification(
             context = context,
             baby = baby,
             type = ReminderType.SLEEP,
             title = context.getAppString(com.zero.common.R.string.reminder_notification_title),
-            content = context.getAppString(com.zero.common.R.string.reminder_sleep_content, displayName),
-            publicContent = context.getAppString(com.zero.common.R.string.reminder_sleep_content, fallback)
+            content = shownName(baby)?.let { context.getAppString(com.zero.common.R.string.reminder_sleep_content, it) }
+                ?: anonymous,
+            publicContent = anonymous
         )
     }
+
+    /**
+     * 正文里写的宝宝名字：App 外默认不显示名字，只有打开「通知和小组件显示名字」时才写，否则用不带名字的文案。
+     * 锁屏公开版本始终不带名字。
+     */
+    private fun shownName(baby: BabyInfo): String? =
+        baby.name.trim().takeIf { it.isNotEmpty() && OutsideDisplaySetting.isShowNameEnabled() }
 
     @SuppressLint("MissingPermission")
     private fun postNotification(
